@@ -1,0 +1,412 @@
+[
+  {
+    "status_code": 200,
+    "batch_size": 36,
+    "response": {
+      "kind": "youtube#channelListResponse",
+      "etag": "kzEgB3YiPh1P_mLFLOtXtCTXPa8",
+      "pageInfo": {
+        "totalResults": 36,
+        "resultsPerPage": 5
+      },
+      "items": [
+        {
+          "kind": "youtube#channel",
+          "etag": "TRRhBh2cwo752lsnmpEiaFVfavc",
+          "id": "UC8yvw5d2_e--XXt8uw0aMTg",
+          "statistics": {
+            "viewCount": "1471938",
+            "subscriberCount": "8360",
+            "hiddenSubscriberCount": false,
+            "videoCount": "210"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "zK7mSL89P6O5MSQUpxpZx0tv6mc",
+          "id": "UCgCe46jkHHRGqfXuvKNSG6w",
+          "statistics": {
+            "viewCount": "368839",
+            "subscriberCount": "2290",
+            "hiddenSubscriberCount": false,
+            "videoCount": "90"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "xG7O1BYUGgXKCxlKNveoRwI0pP4",
+          "id": "UC4w1X5WWKe5TJ7d10ByVKgQ",
+          "statistics": {
+            "viewCount": "929457",
+            "subscriberCount": "4220",
+            "hiddenSubscriberCount": false,
+            "videoCount": "324"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "xV5ROKsYv4FuonPnxFzmmGuT3iw",
+          "id": "UCzQkobSqlBEBn8er05YAIUw",
+          "statistics": {
+            "viewCount": "2118595",
+            "subscriberCount": "9310",
+            "hiddenSubscriberCount": false,
+            "videoCount": "224"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "sw5JYL_TqT5o_5BEhgXAZs8VODs",
+          "id": "UCIz9HwniE6VR7mn5fmoHAtA",
+          "statistics": {
+            "viewCount": "74067",
+            "subscriberCount": "784",
+            "hiddenSubscriberCount": false,
+            "videoCount": "57"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "LWLBUKbBbCDeUjiKAGIFYy-9khI",
+          "id": "UCPisfu7gkSUYkgm0FiBgcEQ",
+          "statistics": {
+            "viewCount": "7336644",
+            "subscriberCount": "17400",
+            "hiddenSubscriberCount": false,
+            "videoCount": "647"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "re9E6pwUo8X3mZ16nkHo73_5q2M",
+          "id": "UCPi2Wz7fylAk8G0owS-pPpQ",
+          "statistics": {
+            "viewCount": "3737002",
+            "subscriberCount": "18700",
+            "hiddenSubscriberCount": false,
+            "videoCount": "239"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "89zT_Q2eLXL5Zo6-ljWeZ7FdePw",
+          "id": "UCNnIhUQILBeaABXyzVQMq_w",
+          "statistics": {
+            "viewCount": "104637",
+            "subscriberCount": "1410",
+            "hiddenSubscriberCount": false,
+            "videoCount": "51"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "dD5KHPbyDQeME-iw3QEbS4SgPZA",
+          "id": "UCkH-jbZ4qKihRnR2wTQdBzA",
+          "statistics": {
+            "viewCount": "59725",
+            "subscriberCount": "1230",
+            "hiddenSubscriberCount": false,
+            "videoCount": "19"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "XA3CpphgTlnwF8h4dB-jB2l-1co",
+          "id": "UC8aJ2OQzeSRnOo5SkX5raww",
+          "statistics": {
+            "viewCount": "15996335",
+            "subscriberCount": "42500",
+            "hiddenSubscriberCount": false,
+            "videoCount": "1187"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "0zpDyB6Gyp9auMBGH2BQR2QxxKE",
+          "id": "UCxCJ2Y63m5TocjfMfssW6hQ",
+          "statistics": {
+            "viewCount": "283762",
+            "subscriberCount": "2040",
+            "hiddenSubscriberCount": false,
+            "videoCount": "81"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "VdYcJLWIazginZgAT2H7q-ESYlA",
+          "id": "UCSrjfKnHpvKvRa8Ag8ZE2kg",
+          "statistics": {
+            "viewCount": "4488942",
+            "subscriberCount": "14700",
+            "hiddenSubscriberCount": false,
+            "videoCount": "341"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "2NinRwIwmhfmnwHNSLUBfpRdIh4",
+          "id": "UCxk0Skt24VgMwNfUSV-MWGQ",
+          "statistics": {
+            "viewCount": "3259426",
+            "subscriberCount": "13700",
+            "hiddenSubscriberCount": false,
+            "videoCount": "308"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "oszjY3UoZNL1mHtE2JdbgyO8bpY",
+          "id": "UCKrvNOSPJnKvl9RjVK2ee9w",
+          "statistics": {
+            "viewCount": "148268",
+            "subscriberCount": "1800",
+            "hiddenSubscriberCount": false,
+            "videoCount": "106"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "xSWZnJFICxrqMOPMjzxVoUNVlZI",
+          "id": "UCFAzE7pPAI-XH_SAJaQRHXQ",
+          "statistics": {
+            "viewCount": "254479",
+            "subscriberCount": "1230",
+            "hiddenSubscriberCount": false,
+            "videoCount": "118"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "IzDKbH7coOcmvzUxDlOWen4THOY",
+          "id": "UC73JyJohVu2zxW-9FNFrSYg",
+          "statistics": {
+            "viewCount": "537927",
+            "subscriberCount": "2320",
+            "hiddenSubscriberCount": false,
+            "videoCount": "192"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "El2mx8UmX4ou0Kr2f5oqa3i9eqQ",
+          "id": "UC1x-evZEAl7JvN9KQcEVszQ",
+          "statistics": {
+            "viewCount": "2643960",
+            "subscriberCount": "6300",
+            "hiddenSubscriberCount": false,
+            "videoCount": "628"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "n_UY_7NipVN-DOz_-OiVl2H9_1s",
+          "id": "UClEI-7-cyMgZ5tAk8gyq1SQ",
+          "statistics": {
+            "viewCount": "13883231",
+            "subscriberCount": "36900",
+            "hiddenSubscriberCount": false,
+            "videoCount": "792"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "S9yFV8529ox_lZNqKFGxDU6L-yA",
+          "id": "UCjMbIQijgVOSJVGnSZ85GjA",
+          "statistics": {
+            "viewCount": "322422",
+            "subscriberCount": "2030",
+            "hiddenSubscriberCount": false,
+            "videoCount": "76"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "qZyfMmnE1hhc7JB1SrGYWeBnstA",
+          "id": "UCol2eVIwurM8IKxykIaoYiQ",
+          "statistics": {
+            "viewCount": "21120517",
+            "subscriberCount": "35700",
+            "hiddenSubscriberCount": false,
+            "videoCount": "1251"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "BXFOutvr_GJI7cdOJbNt4V1miR4",
+          "id": "UCI1P_O6uwVm0kP-044ZChLg",
+          "statistics": {
+            "viewCount": "27469002",
+            "subscriberCount": "45500",
+            "hiddenSubscriberCount": false,
+            "videoCount": "1738"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "7bplDBbOJ_IFRNl3ymsH3HtCUq8",
+          "id": "UCNWYktYNcDfQMd9Q-HG6ZXA",
+          "statistics": {
+            "viewCount": "3212461",
+            "subscriberCount": "9220",
+            "hiddenSubscriberCount": false,
+            "videoCount": "543"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "aqZpjmZjwAxMu6SDE1iqCNCE174",
+          "id": "UCfB9mac5TQ4UEspzgndr3YQ",
+          "statistics": {
+            "viewCount": "3312229",
+            "subscriberCount": "13900",
+            "hiddenSubscriberCount": false,
+            "videoCount": "324"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "pdnxd2olmcomC-YCJRS78dqESGg",
+          "id": "UC6b5jWj0jfThr_1HqrdMuCg",
+          "statistics": {
+            "viewCount": "293783",
+            "subscriberCount": "2390",
+            "hiddenSubscriberCount": false,
+            "videoCount": "132"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "v30N3Wxf5FnKgJVQ5nIrQ2pHYh8",
+          "id": "UCxKfMgI2EqpdAnv9f0qeCGw",
+          "statistics": {
+            "viewCount": "113913",
+            "subscriberCount": "633",
+            "hiddenSubscriberCount": false,
+            "videoCount": "58"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "yFUZFwg8y5xECqnzOxmKr9NFqa0",
+          "id": "UCAyMYhtjG1N6St0Rd1JQNEg",
+          "statistics": {
+            "viewCount": "339",
+            "subscriberCount": "41",
+            "hiddenSubscriberCount": false,
+            "videoCount": "1"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "Idbi9G81hAuzAIJvo7RJMuOkOFY",
+          "id": "UCnze1ilsnLJ0Cr2SbrDBbLQ",
+          "statistics": {
+            "viewCount": "145301",
+            "subscriberCount": "1950",
+            "hiddenSubscriberCount": false,
+            "videoCount": "77"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "yI32D3wx0zlI-nvxUcYKkCViElc",
+          "id": "UCiO4oBF-a113Cpx7QKNxEVA",
+          "statistics": {
+            "viewCount": "3164",
+            "subscriberCount": "465",
+            "hiddenSubscriberCount": false,
+            "videoCount": "2"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "ESbSQW-yCX6eacu45Yrx466iX_0",
+          "id": "UCCmVghrVDgZG0DI0Q7NDwhQ",
+          "statistics": {
+            "viewCount": "859538",
+            "subscriberCount": "6680",
+            "hiddenSubscriberCount": false,
+            "videoCount": "183"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "e6gmrCqq1wxV5mBkNl6dLUkVdS8",
+          "id": "UCw6cXPqVtF5KVP4qEVFWNqw",
+          "statistics": {
+            "viewCount": "27985",
+            "subscriberCount": "354",
+            "hiddenSubscriberCount": false,
+            "videoCount": "52"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "RN9OHXmRgfn5bVkQb36lJGpg56M",
+          "id": "UCLOx_0r-owX0m4hG60uKVGQ",
+          "statistics": {
+            "viewCount": "3465892",
+            "subscriberCount": "12800",
+            "hiddenSubscriberCount": false,
+            "videoCount": "363"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "gjXPdgGbgd26F-0yLiGEeywavcQ",
+          "id": "UCfhO-58gNi8knhWDDpiPExQ",
+          "statistics": {
+            "viewCount": "5690999",
+            "subscriberCount": "22000",
+            "hiddenSubscriberCount": false,
+            "videoCount": "781"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "AKnhVZ_0roxry8IUq8YpwR--Zio",
+          "id": "UCkeECSuB4aRbUyQrgR2SJOQ",
+          "statistics": {
+            "viewCount": "36256896",
+            "subscriberCount": "62300",
+            "hiddenSubscriberCount": false,
+            "videoCount": "1037"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "9qi3rnXuA8Ml4i9OU_iWfyy9oJI",
+          "id": "UCKuo_YWFppkn7qJvbQ9aAPw",
+          "statistics": {
+            "viewCount": "154296",
+            "subscriberCount": "1740",
+            "hiddenSubscriberCount": false,
+            "videoCount": "88"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "u1WrgXE0O_oh02PmDwDi8-MMdI4",
+          "id": "UChSKbW7pPsNg6yhVDY4lTsA",
+          "statistics": {
+            "viewCount": "1934642",
+            "subscriberCount": "6480",
+            "hiddenSubscriberCount": false,
+            "videoCount": "507"
+          }
+        },
+        {
+          "kind": "youtube#channel",
+          "etag": "hyQoJFwpH-59p9op3ocET8xf1Z0",
+          "id": "UCC-u7FODflHgAenzk7ftC8A",
+          "statistics": {
+            "viewCount": "992962",
+            "subscriberCount": "5170",
+            "hiddenSubscriberCount": false,
+            "videoCount": "276"
+          }
+        }
+      ]
+    }
+  }
+]
