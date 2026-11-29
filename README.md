@@ -15,6 +15,8 @@ svps-tracker/
 ├── .github/workflows/daily-update.yml   毎日実行されるGitHub Actions（スクレイピング〜データ更新〜Pages公開）
 ├── .github/workflows/deploy-pages.yml   site/やdata/history.csv・players.csv・player_images.jsonを
 │                                          pushした時だけ動く、スクレイピングを伴わない即時デプロイ用ワークフロー
+├── .github/workflows/live-poll.yml      1時間ごとに起動し、約57分間2分おきに配信中の同接を記録する（コミットはしない。
+│                                          詳細は「配信中の同接の記録について」）
 ├── scripts/
 │   ├── common.py               共通処理（選手マスタ読み込み、CSV書き出しなど）
 │   ├── scrape_reference.py     shadowverse-reference.com から 配信関連 を取得（取得元が2026年10月中旬に更新停止したため、
@@ -30,6 +32,10 @@ svps-tracker/
 │   ├── scrape_svlabo.py        svlabo.jp から ランクマッチ最高順位・レート を取得（★自動実行からは除外。手動で使う用に残してあるだけ）
 │   ├── scrape_svlabo_ranks.py  svlabo.jp の tmpRanks から data/svlabo_leaderboards.csv を毎日まるごと作り直す（毎日自動。実際に動くのは2026-11-17の修正以降）
 │   ├── scrape_uploads.py       YouTube の投稿動画（ライブ以外）の再生数を data/uploads.json に毎日取り直す（貢献度用。YouTube Data API）
+│   ├── scrape_bilibili.py      Bilibili の投稿動画の再生数を data/bilibili_videos.json に毎日取り直す（貢献度用。キー不要）
+│   ├── scrape_twitch_summary.py TwitchTracker の公開API（直近30日の集計）を data/twitch_summary.json に毎日記録する
+│   ├── poll_live.py            配信中の同接（YouTube・Twitch・Bilibili）を記録する（live-poll.yml から実行）
+│   ├── merge_live_sessions.py  poll_live.py の記録を data/live_sessions/YYYY-MM.json に取り込む（毎日自動）
 │   ├── build_contribution.py   貢献度を毎日の取得データ＋data/contribution_manual.json から計算し contribution.json を作る（公開時）
 │   ├── build_site_data.py      公開時に、ページが読む小さな集計済みファイルを作る（Pagesのビルド時に実行。詳細は「ページの読み込みの軽量化について」）
 │   ├── scrape_svlabo_battle_details.py  svlabo.jpの「N節 試合詳細結果＆配信時間指定URL」記事を取り込む
@@ -399,6 +405,7 @@ python scrape_svlabo_battle_details.py \
 | ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。満点の基準は最多回数の選手 | 自動（新しい期間も自動で入る） |
 | 表彰・大会加点・note・WGP予選 | `data/contribution_manual.json` | 手入力 |
 | Twitchのみの選手（Chappy）の配信 | `contribution_manual.json` の推計値（11月4日の視聴時間から算出） | 固定 |
+| Bilibiliが主な配信先の選手（Mishadow51）の配信 | 投稿動画は YouTube と `bilibili_videos.json`（本人の投稿一覧に出る動画。共同クレジットの動画を含み、ライブ配信の録画は除く）の合計再生数。ライブ合計・1本あたりの2項目は、PS・note・表彰・投稿動画・ショートの合計から換算（`send` が `bilibili`） | 自動（2026-11-29〜） |
 
 満点の基準（競技の最高素点、ライブ再生数・1本あたり・投稿動画の最高値）も毎回計算し直すので、
 他の選手の数字が伸びると、自分の点数が下がることがあります。
@@ -781,6 +788,53 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
   リポジトリ/サイトの性質によっては、権利者の意向を確認したり、キャッシュせず外部URLに
   直接リンクする形（写真を自分のリポジトリに置かない）に変更したりすることも検討してください。
 
+## 配信中の同接の記録について（poll_live.py / live-poll.yml）
+
+過去の配信の同接（同時接続数）は、YouTube・Twitch・Bilibili のどれも公式には提供していません。
+ライブ配信の再生数が無い Twitch（Chappy と同時配信の7名）と Bilibili（Mishadow51）を YouTube と同じ基準で
+比べるため、2026-11-29 から配信中の同接を自分たちで記録しています。
+
+- `live-poll.yml` が毎時41分に起動し、1回の実行で約57分間、2分おきに全選手の配信状況を読む。
+  前の実行が終わるまで次の実行は待つので、起動が遅れても記録が途切れにくい
+- YouTube: 各チャンネルの動画フィード（RSS）で新しい動画IDを見つけ、`videos.list` で `concurrentViewers` を読む。
+  1日およそ700ユニット（上限1万）
+- Twitch: Helix API の Get Streams で `viewer_count` を読む。GitHub Secrets の `TWITCH_CLIENT_ID` と
+  `TWITCH_CLIENT_SECRET` が必要（下記）。登録するまでは Twitch だけ記録されない
+- Bilibili: 配信ルームの公開API（キー不要）。Bilibili は正確な同接を公開していないため、`onlineNum`（視聴者一覧の人数）を
+  同接として記録し、`online`（人気値）と `watched`（その配信を見た人数の累計「〇人看过」）も残す
+- 結果はコミットせず actions/cache に置き、`daily-update.yml` が1日1回 `merge_live_sessions.py` で
+  `data/live_sessions/YYYY-MM.json`（配信開始日の月ごと）に取り込んでコミットする
+- 1配信1行。`avg_viewers`（時間加重平均）、`peak_viewers`、`viewer_hours`（平均同接 × 配信時間）、
+  `coverage`（記録できた時間 ÷ 配信時間）、`samples`（開始からの秒と同接の組）
+- Twitch の終了時刻は最後に配信中を確認した時刻（実際の終了は最大2分後）。YouTube は `actualEndTime`
+
+検算用に、TwitchTracker の公開API（直近30日の平均同接・最大同接・視聴時間）も `scrape_twitch_summary.py` で
+`data/twitch_summary.json` に毎日記録しています。TwitchTracker はサイトの読み取りを禁止しており、許可されているのは
+この集計APIだけなので、配信ごとの一覧ページは読みません。
+
+### Twitch APIキーの登録方法
+
+1. Twitch アカウントで2段階認証を有効にする（アプリの登録に必要）
+2. https://dev.twitch.tv/console/apps を開き「アプリケーションを登録」
+   - 名前: 任意（他と重複しない名前）
+   - OAuthのリダイレクトURL: `http://localhost`
+   - カテゴリー: Analytics Tool
+   - クライアントのタイプ: 機密保持
+3. 作成後「管理」を開き、クライアントIDを控える。「新しい秘密」を押してクライアントの秘密を控える
+4. GitHub の Settings → Secrets and variables → Actions で `TWITCH_CLIENT_ID` と `TWITCH_CLIENT_SECRET` を登録する
+
+### Bilibili の投稿動画（scrape_bilibili.py / data/bilibili_videos.json）
+
+`players.csv` の `bilibili_url`（`https://space.bilibili.com/{ユーザーID}`）がある選手が対象です。
+2026-11-29 時点では Mishadow51（一只小吾影、ユーザーID 169172902、配信ルーム 22485982）だけです。
+公式の選手ページ（ps.shadowverse-wb.com/26-27/teams/mishadow51）に載っているリンクで本人と確認しました。
+
+- 本人が投稿者の動画に加え、本人が共同クレジット（staff）に入っている動画も数える。毎週の環境考察動画は
+  投稿者が別の人（英梨梨的男友）で、Mishadow51 は「配音」として入っている。数えることは 2026-11-29 に決定
+- タイトルが【直播回放】で始まる動画（ライブ配信の録画）は `kind` を `live_replay` にして投稿動画には数えない
+- 動画一覧は wbi署名つきの API で取る。海外のサーバーからは弾かれることがあり、その場合は前回までに見つけた動画の
+  再生数だけを更新する（新しい動画は一覧が取れた日に入る）。2026-11-29 時点の25本は手元で確認した値を入れてある
+
 ## players.csvについて
 
 もともとのplayers.csvは`2026ps-fixed/data/teams.json`（初期にいただいたファイル）から
@@ -796,6 +850,11 @@ YouTubeを持たずTwitchのみ）。
 
 さらに`ps_slug`列を追加し、公式サイトの選手個人ページURL（`ps.shadowverse-wb.com/26-27/teams/{ps_slug}`）
 のスラッグを37名分保持しています。`scrape_player_images.py`が選手写真を取得する際に使います。
+
+2026-11-29 に`bilibili_url`列（`https://space.bilibili.com/{ユーザーID}`）を最後に追加しました。今は Mishadow51 だけです。
+同日に公式の選手ページのリンクを全員分確認したところ、Twitch のリンクがあるのは glory・Toby・ぱらちゃん・折り紙・
+Chappy・Stylish_deko の6名でした。ねぎま（negima_svwb）ともっちゃま（mocha__mocha__）は公式ページに Twitch の記載が
+ありませんが、本人のチャンネルとして players.csv に残しています。
 
 ## history.csv のスキーマ
 

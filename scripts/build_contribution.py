@@ -14,6 +14,9 @@
                      uploads.json の古い行に is_short が無いときは、長さ180秒以下をショートとみなす。
                      uploads.json が無い場合は history.csv に残っている shadowverse-reference.com の値（11月4日）を使う
     ランクマッチ   … data/svlabo_leaderboards.csv で、ladder_from_period 以降の各期間・各クラスの100位以内に入った回数
+    配信（Bilibili）… data/bilibili_videos.json（scrape_bilibili.py）の投稿動画の再生数を「投稿動画」に足す。
+                     send="bilibili" の選手（Mishadow51）は、ライブ配信の再生数に当たる数字が無いため、
+                     ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算する
 手入力の項目（data/contribution_manual.json）:
     表彰・大会結果・note・WGP予選、配点、Twitchのみの選手の配信の推計値、Vision の選手ページのスラッグ
 
@@ -118,6 +121,15 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
                 agg["up"] += v.get("view_count") or 0
                 agg["un"] += 1
         fetched = set(uploads_doc.get("channels", {}))
+    # Bilibili の投稿動画（scrape_bilibili.py）。本人の投稿一覧に出る動画（共同クレジットを含む）の再生数を
+    # YouTube の投稿動画に足す。ライブ配信の録画（kind="live_replay"）は数えない（2026-11-29〜）
+    bili_doc = _read_json("bilibili_videos.json") or {"videos": []}
+    bili_since = (uploads_doc or {}).get("since") or bili_doc.get("since") or "2026-07-11"
+    bili = defaultdict(lambda: {"up": 0, "un": 0})
+    for v in bili_doc.get("videos", []):
+        if v.get("kind") == "video" and v.get("view_count") is not None and _jst_date(v["published_at"]) >= bili_since:
+            bili[v["player_name"]]["up"] += v["view_count"]
+            bili[v["player_name"]]["un"] += 1
     ref_up = {}
     for r in _read_csv("history.csv"):
         if r["metric"] == "video_view_count" and r["period"] == "regular_season" and r["value"] != "":
@@ -165,10 +177,17 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         send = e.get("send") or ("youtube" if cid else "none")
         w, l = wl[name]
         views = live.get(cid, []) if send == "youtube" else []
-        if send == "youtube" and up_by_channel is not None and cid in fetched:
-            agg, up_src = up_by_channel[cid], "youtube"
+        if send in ("youtube", "bilibili") and up_by_channel is not None and cid in fetched:
+            agg, up_src = dict(up_by_channel[cid]), "youtube"
+        elif send == "bilibili":
+            agg, up_src = {"up": 0, "un": 0, "sh": 0, "sn": 0}, "youtube"
         else:
             agg, up_src = {"up": ref_up.get(name, (None, 0))[1], "un": 0, "sh": 0, "sn": 0}, "reference"
+        bb = bili[name] if send == "bilibili" else {"up": 0, "un": 0}
+        if send == "bilibili":
+            # YouTube の投稿動画（ショートを除く）に Bilibili の投稿動画を足す
+            agg["up"] += bb["up"]
+            agg["un"] += bb["un"]
         entries = []
         for key in {_norm(name), *[_norm(a) for a in aliases.get(name, [])]}:
             entries += ladder.get(key, [])
@@ -183,6 +202,8 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "w": w, "l": l, "raw": _raw_comp(w, l),
             "s": None if send == "none" else (e.get("est35") if send == "twitch_est" else 0),
             "est": send == "twitch_est", "wt": e.get("watch_hours", 0),
+            # lconv: ライブ配信の再生数に当たる数字が無い（Bilibili が主な配信先）ため、ライブの2項目だけ換算する
+            "lconv": send == "bilibili", "bbu": bb["up"], "bbn": bb["un"],
             "ls": sum(views), "ln": len(views), "lm": statistics.median(views) if views else 0,
             "up": int(agg["up"]), "un": agg["un"], "sh": int(agg["sh"]), "sn": agg["sn"], "up_src": up_src,
             "pr": sum(1 for a in awards if a["kind"] == "P"), "bb": sum(1 for a in awards if a["kind"] == "B"),
@@ -214,6 +235,7 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "live_from": live_from, "live_to": live_to,
         "uploads_updated": uploads_doc.get("updated") if uploads_doc else None,
         "uploads_since": uploads_doc.get("since") if uploads_doc else None,
+        "bilibili_updated": bili_doc.get("updated"),
         "ladder_periods": [period_label(p) for p in reversed(target)],
         "W": W, "K": K, "players": rows,
     }

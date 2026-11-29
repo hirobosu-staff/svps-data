@@ -1,0 +1,58 @@
+name: Live viewer polling
+
+# 配信中の同時接続数（同接）を記録する（scripts/poll_live.py 参照、2026-11-29〜）。
+# 1時間ごとに起動し、1回の実行で約57分間、2分おきに YouTube・Twitch・Bilibili の配信状況を読む。
+# 前の実行が終わるまで次の実行は待つ（concurrency）ので、起動が遅れても記録は途切れにくい。
+# 結果はコミットせず actions/cache に置く。毎日の更新（daily-update.yml）が同じキャッシュを読んで
+# data/live_sessions.json に取り込み、1日1回だけコミットする。
+# 公開リポジトリのため Actions の実行時間は無料（上限なし）。
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "live-poll"
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install "requests>=2.31"
+
+      - name: Restore live state
+        uses: actions/cache/restore@v4
+        with:
+          path: live_state
+          key: live-state-${{ github.run_id }}
+          restore-keys: live-state-
+
+      - name: Poll live streams
+        working-directory: scripts
+        run: python poll_live.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+
+      - name: Save live state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: live_state
+          key: live-state-${{ github.run_id }}-${{ github.run_attempt }}

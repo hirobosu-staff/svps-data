@@ -70,6 +70,33 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
 
+      - name: Fetch Bilibili videos (bilibili_videos.json)
+        # 貢献度の「投稿動画」用。players.csv の bilibili_url がある選手（Mishadow51）の投稿動画の再生数を
+        # 毎日取り直す（scrape_bilibili.py 参照）。取れなかった動画は前回の値を残す。
+        working-directory: scripts
+        run: python scrape_bilibili.py
+        continue-on-error: true
+
+      - name: Fetch TwitchTracker 30-day summary (twitch_summary.json)
+        # Twitch で配信している選手の直近30日の平均同接・最大同接・視聴時間（TwitchTracker の公開API）。
+        # 配信ごとの同接は live-poll.yml で記録している。こちらはその検算用（scrape_twitch_summary.py 参照）。
+        working-directory: scripts
+        run: python scrape_twitch_summary.py
+        continue-on-error: true
+
+      - name: Restore live polling results
+        # live-poll.yml が actions/cache に置いている「終わった配信」の記録を読む（コミットはここで1日1回だけ）
+        uses: actions/cache/restore@v4
+        with:
+          path: live_state
+          key: live-state-daily-${{ github.run_id }}
+          restore-keys: live-state-
+
+      - name: Merge live sessions (live_sessions.json)
+        working-directory: scripts
+        run: python merge_live_sessions.py ../live_state/sessions.json
+        continue-on-error: true
+
       - name: Scrape ps.shadowverse-wb.com
         working-directory: scripts
         run: python scrape_ps_results.py

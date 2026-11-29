@@ -1,0 +1,112 @@
+{
+ "updated": "2026-11-29",
+ "channels": {
+  "negima_svwb": {
+   "days": {
+    "2026-11-29": {
+     "rank": 75319,
+     "minutes_streamed": 3814,
+     "avg_viewers": 26,
+     "max_viewers": 82,
+     "hours_watched": 1632,
+     "followers": 31,
+     "followers_total": 233,
+     "streamed": true
+    }
+   },
+   "player_name": "ねぎま",
+   "team_tag": "ZETA"
+  },
+  "glory__2020": {
+   "days": {
+    "2026-11-29": {
+     "rank": 9866,
+     "minutes_streamed": 3410,
+     "avg_viewers": 294,
+     "max_viewers": 684,
+     "hours_watched": 16730,
+     "followers": 170,
+     "followers_total": 15540,
+     "streamed": true
+    }
+   },
+   "player_name": "glory",
+   "team_tag": "MRG"
+  },
+  "toby4108": {
+   "days": {
+    "2026-11-29": {
+     "streamed": false
+    }
+   },
+   "player_name": "Toby",
+   "team_tag": "MRG"
+  },
+  "mocha__mocha__": {
+   "days": {
+    "2026-11-29": {
+     "streamed": false
+    }
+   },
+   "player_name": "もっちゃま",
+   "team_tag": "MRG"
+  },
+  "para_chan": {
+   "days": {
+    "2026-11-29": {
+     "streamed": false
+    }
+   },
+   "player_name": "ぱらちゃん",
+   "team_tag": "RC"
+  },
+  "origamisv": {
+   "days": {
+    "2026-11-29": {
+     "rank": 48122,
+     "minutes_streamed": 2437,
+     "avg_viewers": 54,
+     "max_viewers": 139,
+     "hours_watched": 2192,
+     "followers": 21,
+     "followers_total": 2730,
+     "streamed": true
+    }
+   },
+   "player_name": "折り紙",
+   "team_tag": "RDL"
+  },
+  "chappy916": {
+   "days": {
+    "2026-11-29": {
+     "rank": 24385,
+     "minutes_streamed": 5715,
+     "avg_viewers": 79,
+     "max_viewers": 164,
+     "hours_watched": 7479,
+     "followers": 46,
+     "followers_total": 3005,
+     "streamed": true
+    }
+   },
+   "player_name": "Chappy",
+   "team_tag": "RDL"
+  },
+  "stylish_deko": {
+   "days": {
+    "2026-11-29": {
+     "rank": 99115,
+     "minutes_streamed": 1324,
+     "avg_viewers": 29,
+     "max_viewers": 62,
+     "hours_watched": 637,
+     "followers": 12,
+     "followers_total": 680,
+     "streamed": true
+    }
+   },
+   "player_name": "Stylish_deko",
+   "team_tag": "RDL"
+  }
+ }
+}

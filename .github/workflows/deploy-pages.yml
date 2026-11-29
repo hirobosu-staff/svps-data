@@ -19,6 +19,7 @@ on:
       - "data/battle_details.csv"
       - "data/streams.json"
       - "data/uploads.json"
+      - "data/bilibili_videos.json"
       - "data/contribution_manual.json"
       - "scripts/build_site_data.py"
       - "scripts/build_contribution.py"

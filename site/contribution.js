@@ -35,6 +35,12 @@
   function sendParts(r) {
     if (r.s === null) return null;
     if (r.est) { const t = r.s / 35 * (W.LT + W.LM + W.V + VS()); return { live: t, video: 0, short: 0, total: t }; }
+    // lconv: ライブ配信の再生数に当たる数字が無い選手（Bilibiliが主な配信先）。投稿動画とショートだけ計算し、
+    // ライブの2項目は parts() で他の項目から換算する（2026-11-29〜）
+    if (r.lconv) {
+      const video = lg(r.up, K.umax) * W.V, short = VS() ? lg(r.sh || 0, K.smax || 1) * VS() : 0;
+      return { live: 0, video, short, total: video + short, lconv: true };
+    }
     const live = lg(r.ls, K.tmax) * W.LT + lg(r.lm, K.mmax) * W.LM;
     const video = lg(r.up, K.umax) * W.V;
     // ショート動画は通常の投稿動画と分けて、ショートだけの合計再生数で比べる（2026-11-18〜）
@@ -54,6 +60,11 @@
       const denom = W.C + W.N + W.P + W.B;
       base = (comp + note + award) * (W.C + W.LT + W.LM + W.V + VS() + W.N + W.P + W.B) / denom;
       conv = base - comp - note - award;
+    } else if (sp.lconv) {
+      const known = comp + note + award + sp.video + sp.short;
+      conv = known * (W.LT + W.LM) / (W.C + W.N + W.P + W.B + W.V + VS());
+      send = sp.total;
+      base = known + conv;
     } else {
       send = sp.total;
       base = comp + send + note + award;
@@ -87,7 +98,7 @@
       if (x.conv > 0) { const ww = sx(x.conv); s += `<rect x="${cx.toFixed(2)}" y="${y + 0.5}" width="${ww.toFixed(2)}" height="13" fill="none" stroke="${COL.muted}" stroke-dasharray="3 2"/>`; cx += ww; }
       s += seg(x.note, COL.note); s += seg(x.award, COL.award); s += seg(x.bonus, COL.bonus); s += seg(x.wq || 0, COL.wgpq); s += seg(x.lad, COL.lad);
       const end = x0 + sx(x.total);
-      s += `<text x="${(end + 6).toFixed(2)}" y="${y + 11}" fill="${COL.ink}">${x.total.toFixed(1)}${r.s === null ? "（換算）" : ""}</text>`;
+      s += `<text x="${(end + 6).toFixed(2)}" y="${y + 11}" fill="${COL.ink}">${x.total.toFixed(1)}${r.s === null || r.lconv ? "（換算）" : ""}</text>`;
     });
     return s + `</svg>`;
   }
@@ -126,6 +137,7 @@
     uploads: () => [`SVPS選手データ（YouTube Data APIで取得した投稿動画の再生数、${md(META.uploads_updated)}更新）`, "index.html"],
     uploadsRef: ["shadowverse-reference.com の投稿動画の再生回数（11月4日時点。取得元の更新停止のため固定）", "https://shadowverse-reference.com/"],
     repo: ["SVPS選手データの公開リポジトリ（data/streams.json、data/uploads.json、data/contribution_manual.json）", "https://github.com/hirobosu-staff/svps-data"],
+    bili: () => [`SVPS選手データ（Bilibiliの投稿動画の再生数、${md(META.bilibili_updated)}更新。data/bilibili_videos.json）`, "https://github.com/hirobosu-staff/svps-data/blob/main/data/bilibili_videos.json"],
     watch: ["SVPS選手データ（shadowverse-reference.comから取得した視聴時間、11月4日更新）", "index.html"],
     award1: ["Shadowverse Vision アワード", "https://shadowverse-vision.com/awards"],
     award2: ["Premier Series 公式サイト 第2回アワード表彰結果", "https://ps.shadowverse-wb.com/26-27/news/369/"],
@@ -155,6 +167,11 @@
       rows.push(`<tr><td class="item">配信</td><td>主な配信先がBilibiliのため、再生数を取得できません</td><td class="f">配信は0点とせず、それ以外の項目の合計を全体の満点に換算します。<br>換算後 = (PS ＋ note ＋ 表彰) × (${W.C} ＋ ${W.LT} ＋ ${W.LM} ＋ ${W.V} ＋ ${VS()} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B})<br>換算による上乗せ分 = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
     } else if (r.est) {
       rows.push(`<tr><td class="item">配信</td><td>Twitchのみで配信しているため、YouTubeの再生数がありません。配信先を問わない視聴時間はシーズン中${fmt(r.wt)}時間です。</td><td class="f">再生数を取得できた${K.n}名で、視聴時間と配信点（35点満点）の関係を求めた式に当てはめています。<br>推計値 = −${fmt(-K.a, 2)} ＋ ${fmt(K.b, 3)} × log10(${fmt(r.wt)}) = ${fmt(r.s, 1)}（35点満点）<br>点数 = ${fmt(r.s, 1)} ÷ 35 × (${W.LT} ＋ ${W.LM} ＋ ${W.V} ＋ ${VS()}) = ${fmt(x.send, 2)}</td><td class="num">${fmt(x.send, 2)}</td></tr>`);
+    } else if (r.lconv) {
+      rows.push(`<tr><td class="item">配信</td><td colspan="2">主な配信先がBilibiliで、ライブ配信の再生数に当たる数字が無いため、ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算します。投稿動画とショートは、YouTubeとBilibiliの再生数で計算します。</td><td></td></tr>`);
+      rows.push(`<tr><td class="item sub">ライブ（換算）</td><td>Bilibiliのライブ配信</td><td class="f">換算 = (PS ＋ note ＋ 表彰 ＋ 投稿動画 ＋ ショート) × (${W.LT} ＋ ${W.LM}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B} ＋ ${W.V} ＋ ${VS()})<br>= (${fmt(x.comp, 2)} ＋ ${fmt(x.note, 2)} ＋ ${fmt(x.award, 2)} ＋ ${fmt(x.sp.video, 2)} ＋ ${fmt(x.sp.short, 2)}) × ${W.LT + W.LM} ÷ ${W.C + W.N + W.P + W.B + W.V + VS()} = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
+      rows.push(`<tr><td class="item sub">投稿動画</td><td>レギュラーシーズン中（${md(META.uploads_since)}〜）の投稿動画（ショートを除く）${r.un}本 合計${fmt(r.up)}回<br>うちBilibili ${r.bbn}本 ${fmt(r.bbu)}回（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）</td><td class="f">${W.V} × log10(${fmt(r.up)} ÷ 1,000) ÷ log10(${fmt(K.umax)} ÷ 1,000) = ${fmt(x.sp.video, 2)}</td><td class="num">${fmt(x.sp.video, 2)}</td></tr>`);
+      if (VS()) rows.push(`<tr><td class="item sub">ショート</td><td>同期間のYouTubeのショート動画${r.sn}本 合計${fmt(r.sh)}回</td><td class="f">${VS()} × log10(${fmt(r.sh || 0)} ÷ 1,000) ÷ log10(${fmt(K.smax)} ÷ 1,000) = ${fmt(x.sp.short, 2)}</td><td class="num">${fmt(x.sp.short, 2)}</td></tr>`);
     } else {
       const a1 = W.LT * lg(r.ls, K.tmax), a2 = W.LM * lg(r.lm, K.mmax);
       rows.push(`<tr><td class="item">配信</td><td colspan="2">YouTubeの再生数を${VS() ? "4" : "3"}つの指標に分け、それぞれ全選手の最高値を満点として対数で比べます。1,000回未満は0点です。</td><td></td></tr>`);
@@ -177,6 +194,7 @@
     const srcs = [SRC.comp()];
     if (r.slug) srcs.push(["Shadowverse Vision 選手ページ", `https://shadowverse-vision.com/players/${r.slug}`]);
     if (r.est) srcs.push(SRC.watch, SRC.repo);
+    else if (r.lconv) srcs.push(SRC.uploads(), SRC.bili(), SRC.repo);
     else if (r.s !== null) srcs.push(SRC.send(), r.up_src === "youtube" ? SRC.uploads() : SRC.uploadsRef, SRC.repo);
     if (r.nacc) srcs.push([`${r.p}選手のnote`, r.nacc]);
     srcs.push(SRC.noteTag);
