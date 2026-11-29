@@ -349,6 +349,8 @@ table.rank-table.beyond-count-table th { white-space: nowrap; }
 .stream-title { font-size: 18px; margin: 0 0 12px; }
 .stream-sub { font-size: 14px; margin: 22px 0 8px; }
 .stream-note { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+/* Twitch・Bilibili の配信に付ける配信先の表示（2026-11-30〜） */
+.stream-platform { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--border, #d9dbe0); border-radius: 3px; font-size: 11px; line-height: 16px; color: var(--text-muted); vertical-align: 1px; white-space: nowrap; }
 .quick-stats.stream-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .stream-tiles .quick-stat { min-width: 0; padding: 10px 12px; }
 .stream-tiles .quick-stat .value { font-size: 18px; }

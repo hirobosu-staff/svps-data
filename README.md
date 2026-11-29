@@ -34,6 +34,9 @@ svps-tracker/
 │   ├── scrape_uploads.py       YouTube の投稿動画（ライブ以外）の再生数を data/uploads.json に毎日取り直す（貢献度用。YouTube Data API）
 │   ├── scrape_bilibili.py      Bilibili の投稿動画の再生数を data/bilibili_videos.json に毎日取り直す（貢献度用。キー不要）
 │   ├── scrape_twitch_summary.py TwitchTracker の公開API（直近30日の集計）を data/twitch_summary.json に毎日記録する
+│   ├── import_twitchtracker.py TwitchTracker の配信一覧ページ（保存したHTML）から data/twitch_streams.json に取り込む（手動）
+│   ├── fit_twitch_conversion.py Twitch の平均同接・配信時間を再生数に換算する式を data/twitch_conversion.json に書く（手動）
+│   ├── other_streams.py        Twitch・Bilibili の配信を streams.json と同じ形に直す（build_site_data.py / build_contribution.py が使う）
 │   ├── poll_live.py            配信中の同接（YouTube・Twitch・Bilibili）を記録する（live-poll.yml から実行）
 │   ├── merge_live_sessions.py  poll_live.py の記録を data/live_sessions/YYYY-MM.json に取り込む（毎日自動）
 │   ├── build_contribution.py   貢献度を毎日の取得データ＋data/contribution_manual.json から計算し contribution.json を作る（公開時）
@@ -404,7 +407,7 @@ python scrape_svlabo_battle_details.py \
 | 配信（ショート） | `uploads.json` のショート動画（180秒以下で縦長）の合計再生数。満点の基準もショートだけの最高値。配点1（`weights` の `VS`） | 自動 |
 | ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。満点の基準は最多回数の選手 | 自動（新しい期間も自動で入る） |
 | 表彰・大会加点・note・WGP予選 | `data/contribution_manual.json` | 手入力 |
-| Twitchのみの選手（Chappy）の配信 | `contribution_manual.json` の推計値（11月4日の視聴時間から算出） | 固定 |
+| Twitchのみの選手（Chappy）の配信 | `twitch_streams.json` の配信ごとの平均同接と配信時間を `twitch_conversion.json` の式で再生数に換算し、YouTube の選手と同じ「ライブ合計」「1本あたり（中央値）」で採点（`send` が `twitch`）。2026-11-29 までは11月4日の視聴時間からの推計（`send` が `twitch_est`） | 取り込み時（2026-11-30〜） |
 | Bilibiliが主な配信先の選手（Mishadow51）の配信 | 投稿動画は YouTube と `bilibili_videos.json`（本人の投稿一覧に出る動画。共同クレジットの動画を含み、ライブ配信の録画は除く）の合計再生数。ライブ合計・1本あたりの2項目は、PS・note・表彰・投稿動画・ショートの合計から換算（`send` が `bilibili`） | 自動（2026-11-29〜） |
 
 満点の基準（競技の最高素点、ライブ再生数・1本あたり・投稿動画の最高値）も毎回計算し直すので、
@@ -474,7 +477,7 @@ python scrape_svlabo_battle_details.py \
 | 登録者 | YouTube登録者の現在値 |
 | 登録者30日 | 30日前との増減（実数と率） |
 | 戦績 | PS公式戦の通算勝敗 |
-| 配信回数 / 配信時間 / 平均再生数 / 1時間あたり再生数 | YouTube のライブアーカイブの集計（`stream_stats.json`）。期間セレクタで直近30日（既定）・直近90日・2026年6月〜・全期間を切り替え（全期間は選手ごとに取得開始日が違う） |
+| 配信回数 / 配信時間 / 平均再生数 / 1時間あたり再生数 | YouTube のライブアーカイブと、取り込んだ Twitch・Bilibili の配信の選手ごとの集計（`stream_stats.json`。Twitch の再生数は換算値で※付き）。期間セレクタで直近30日（既定）・直近90日・2026年6月〜・全期間を切り替え（全期間は選手ごとに取得開始日が違う） |
 | 最高順位 / BEYOND回数 | svlabo.jpのランクマッチデータ由来 |
 
 **なぜ「直近」の列を足したか**: 現在値だけだと、もともと母数の大きい選手が常に上位に来るだけで
@@ -756,8 +759,8 @@ GitHub Actions のサーバーからだと YouTube にボットと判定され�
 （2026-10-29。手元の PC のブラウザからは取れる）。視聴ページ方式はキーが無いとき用に残してありますが、
 Actions では10回続けて失敗した時点でその日の取得を打ち切ります。
 
-**対象外**: メンバー限定・非公開の配信（`status: "unavailable"`）と、Twitch での配信。YouTube チャンネルが
-無い選手（Chappy）は配信分析が出ません。
+**対象外**: メンバー限定・非公開の配信（`status: "unavailable"`）。Twitch・Bilibili の配信は 2026-11-30 から
+`other_streams.py` で入れている（「Twitch・Bilibili の配信の取り込みについて」）。Chappy は Twitch の配信で配信分析が出る。
 
 **壊れたとき**: YouTube の画面の作り（JSONの構造）が変わると取れなくなります。その場合も既存の
 `streams.json` は消さず、取れたチャンネル・配信だけを更新します。視聴ページが10回続けて失敗した日
@@ -834,6 +837,26 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
 - タイトルが【直播回放】で始まる動画（ライブ配信の録画）は `kind` を `live_replay` にして投稿動画には数えない
 - 動画一覧は wbi署名つきの API で取る。海外のサーバーからは弾かれることがあり、その場合は前回までに見つけた動画の
   再生数だけを更新する（新しい動画は一覧が取れた日に入る）。2026-11-29 時点の25本は手元で確認した値を入れてある
+
+## Twitch・Bilibili の配信の取り込みについて（import_twitchtracker.py / other_streams.py）
+
+2026-11-30 から、配信ランキング・選手詳細の配信分析・比較の表・貢献度に、YouTube 以外の配信も入れています。
+
+- Twitch: `data/twitch_streams.json`。TwitchTracker の配信一覧ページ（`https://twitchtracker.com/{ログイン名}/streams`）の
+  HTML を利用者が保存し、`python scripts/import_twitchtracker.py <HTML>` で取り込む。ページのHTMLにはページ送りの先も含めた
+  全配信が入っている。HTML内の開始時刻は UTC。TwitchTracker は自動での読み取りを禁止しているため、自動取得はしない。
+  2026-11-30 時点では Chappy（chappy916）の466本（2025-04-29〜2026-11-29）。同時配信の選手も同じ手順で足せる
+- Twitch の再生数は換算値（画面では※付き）。`scripts/fit_twitch_conversion.py` が、YouTube だけで配信している選手27名の
+  2026-07-11〜10-15 の配信から次の式を求め、`data/twitch_conversion.json` に書く（決定係数 0.967）。
+  `log10(1本あたり再生数) = 1.7166 + 0.8241 × log10(平均同接) + 0.2820 × log10(1本あたりの配信時間〔時間〕)`
+  平均同接は shadowverse-reference.com の視聴時間 ÷ 配信時間。Chappy の同期間の値（29,989時間）は TwitchTracker の
+  平均同接×配信時間の合計（30,054時間）と一致しており、同じ「同接×時間」の数字と確認した
+- Bilibili: `data/bilibili_videos.json` のライブ配信の録画（【直播回放】）を、タイトルの「2026年11月01日12点场」（北京時間）で
+  配信1回にまとめる。Bilibili は過去の配信の視聴者数を公開していないので、再生数は空（配信本数・配信時間だけに数える）
+- 選手詳細の配信分析で、Twitch の配信を取り込んでいない同時配信の選手には、`data/twitch_summary.json`（TwitchTracker 公開APIの
+  直近30日の集計）を1行で出す
+- 公開用のファイルは `streams/twitch_{ログイン名}.json`、`streams/bilibili_{ユーザーID}.json`。`streams/index.json` に
+  配信データのあるチャンネルの一覧を書き、選手詳細は無いファイルを読みに行かない
 
 ## players.csvについて
 

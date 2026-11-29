@@ -137,6 +137,8 @@
     uploads: () => [`SVPS選手データ（YouTube Data APIで取得した投稿動画の再生数、${md(META.uploads_updated)}更新）`, "index.html"],
     uploadsRef: ["shadowverse-reference.com の投稿動画の再生回数（11月4日時点。取得元の更新停止のため固定）", "https://shadowverse-reference.com/"],
     repo: ["SVPS選手データの公開リポジトリ（data/streams.json、data/uploads.json、data/contribution_manual.json）", "https://github.com/hirobosu-staff/svps-data"],
+    twitch: ["TwitchTracker の配信一覧（配信ごとの平均同接・最大同接・配信時間。11月30日に取り込み。data/twitch_streams.json）", "https://twitchtracker.com/chappy916/streams"],
+    twConv: ["SVPS選手データの換算式（data/twitch_conversion.json。YouTubeの配信の再生数と、shadowverse-reference.comの視聴時間から求めた式）", "https://github.com/hirobosu-staff/svps-data/blob/main/data/twitch_conversion.json"],
     bili: () => [`SVPS選手データ（Bilibiliの投稿動画の再生数、${md(META.bilibili_updated)}更新。data/bilibili_videos.json）`, "https://github.com/hirobosu-staff/svps-data/blob/main/data/bilibili_videos.json"],
     watch: ["SVPS選手データ（shadowverse-reference.comから取得した視聴時間、11月4日更新）", "index.html"],
     award1: ["Shadowverse Vision アワード", "https://shadowverse-vision.com/awards"],
@@ -167,6 +169,14 @@
       rows.push(`<tr><td class="item">配信</td><td>主な配信先がBilibiliのため、再生数を取得できません</td><td class="f">配信は0点とせず、それ以外の項目の合計を全体の満点に換算します。<br>換算後 = (PS ＋ note ＋ 表彰) × (${W.C} ＋ ${W.LT} ＋ ${W.LM} ＋ ${W.V} ＋ ${VS()} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B})<br>換算による上乗せ分 = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
     } else if (r.est) {
       rows.push(`<tr><td class="item">配信</td><td>Twitchのみで配信しているため、YouTubeの再生数がありません。配信先を問わない視聴時間はシーズン中${fmt(r.wt)}時間です。</td><td class="f">再生数を取得できた${K.n}名で、視聴時間と配信点（35点満点）の関係を求めた式に当てはめています。<br>推計値 = −${fmt(-K.a, 2)} ＋ ${fmt(K.b, 3)} × log10(${fmt(r.wt)}) = ${fmt(r.s, 1)}（35点満点）<br>点数 = ${fmt(r.s, 1)} ÷ 35 × (${W.LT} ＋ ${W.LM} ＋ ${W.V} ＋ ${VS()}) = ${fmt(x.send, 2)}</td><td class="num">${fmt(x.send, 2)}</td></tr>`);
+    } else if (r.tw) {
+      const tc = META.twitch_conversion || {};
+      const a1 = W.LT * lg(r.ls, K.tmax), a2 = W.LM * lg(r.lm, K.mmax);
+      rows.push(`<tr><td class="item">配信</td><td colspan="2">Twitchのみで配信しています。Twitchには配信ごとの再生数が無いため、配信1本ごとの平均同接と配信時間を次の式に当てはめて、YouTubeの配信と同じ尺度の再生数に換算し、YouTubeの選手と同じ方法で採点します。<br>log10(再生数) = ${fmt(tc.a, 4)} ＋ ${fmt(tc.b, 4)} × log10(平均同接) ＋ ${fmt(tc.c, 4)} × log10(配信時間〔時間〕)<br>式は、YouTubeだけで配信している${tc.n}名の${tc.period ? `${md(tc.period[0])}〜${md(tc.period[1])}` : ""}の配信（1本あたり再生数・平均同接・1本あたり配信時間）から求めました（決定係数 ${tc.r2}）。</td><td></td></tr>`);
+      rows.push(`<tr><td class="item sub">ライブ合計</td><td>${md(META.live_from)}〜${md(META.live_to)}のTwitchの配信${r.ln}本（合計${fmt(r.th, 1)}時間、平均同接の平均${fmt(r.ta, 1)}）、換算した再生数の合計${fmt(r.ls)}回</td><td class="f">${W.LT} × log10(${fmt(r.ls)} ÷ 1,000) ÷ log10(${fmt(K.tmax)} ÷ 1,000) = ${fmt(a1, 2)}</td><td class="num">${fmt(a1, 2)}</td></tr>`);
+      rows.push(`<tr><td class="item sub">1本あたり</td><td>同期間の1本あたり換算再生数の中央値 ${fmt(r.lm)}回</td><td class="f">${W.LM} × log10(${fmt(r.lm)} ÷ 1,000) ÷ log10(${fmt(K.mmax)} ÷ 1,000) = ${fmt(a2, 2)}</td><td class="num">${fmt(a2, 2)}</td></tr>`);
+      rows.push(`<tr><td class="item sub">投稿動画</td><td>YouTubeチャンネルが無いため0本</td><td class="f">0点</td><td class="num">${fmt(x.sp.video, 2)}</td></tr>`);
+      if (VS()) rows.push(`<tr><td class="item sub">ショート</td><td>YouTubeチャンネルが無いため0本</td><td class="f">0点</td><td class="num">${fmt(x.sp.short, 2)}</td></tr>`);
     } else if (r.lconv) {
       rows.push(`<tr><td class="item">配信</td><td colspan="2">主な配信先がBilibiliで、ライブ配信の再生数に当たる数字が無いため、ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算します。投稿動画とショートは、YouTubeとBilibiliの再生数で計算します。</td><td></td></tr>`);
       rows.push(`<tr><td class="item sub">ライブ（換算）</td><td>Bilibiliのライブ配信</td><td class="f">換算 = (PS ＋ note ＋ 表彰 ＋ 投稿動画 ＋ ショート) × (${W.LT} ＋ ${W.LM}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B} ＋ ${W.V} ＋ ${VS()})<br>= (${fmt(x.comp, 2)} ＋ ${fmt(x.note, 2)} ＋ ${fmt(x.award, 2)} ＋ ${fmt(x.sp.video, 2)} ＋ ${fmt(x.sp.short, 2)}) × ${W.LT + W.LM} ÷ ${W.C + W.N + W.P + W.B + W.V + VS()} = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
@@ -194,6 +204,7 @@
     const srcs = [SRC.comp()];
     if (r.slug) srcs.push(["Shadowverse Vision 選手ページ", `https://shadowverse-vision.com/players/${r.slug}`]);
     if (r.est) srcs.push(SRC.watch, SRC.repo);
+    else if (r.tw) srcs.push(SRC.twitch, SRC.twConv, SRC.repo);
     else if (r.lconv) srcs.push(SRC.uploads(), SRC.bili(), SRC.repo);
     else if (r.s !== null) srcs.push(SRC.send(), r.up_src === "youtube" ? SRC.uploads() : SRC.uploadsRef, SRC.repo);
     if (r.nacc) srcs.push([`${r.p}選手のnote`, r.nacc]);

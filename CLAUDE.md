@@ -139,6 +139,8 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `data/uploads.json` | YouTube の投稿動画（ライブ・プレミア以外、レギュラーシーズン開始日以降）の再生数と `is_short`（180秒以下かつ縦長）。`scrape_uploads.py` が毎日取り直す。貢献度の「投稿動画」と「ショート」に使う | 自動（2026-11-17〜） |
 | `data/bilibili_videos.json` | Bilibili の投稿動画（本人の投稿一覧に出る動画。共同クレジットを含む）の再生数。`kind` が `live_replay` の録画は投稿動画に数えない。`scrape_bilibili.py` が毎日取り直す | 自動（2026-11-29〜） |
 | `data/live_sessions/YYYY-MM.json` | 配信中に2分おきに記録した同接から作った、配信1本ごとの平均同接・最大同接・視聴時間（YouTube・Twitch・Bilibili）。`live-poll.yml` が actions/cache に記録し、`daily-update.yml` が1日1回取り込む | 自動（2026-11-29〜） |
+| `data/twitch_streams.json` | Twitch の配信ごとの平均同接・最大同接・配信時間（TwitchTracker のページのHTMLを `import_twitchtracker.py` で取り込み）。2026-11-30 時点では Chappy のみ | 手動（利用者がHTMLを渡す） |
+| `data/twitch_conversion.json` | Twitch の平均同接・配信時間を再生数に換算する式（`fit_twitch_conversion.py`）。Twitch の再生数は全ページで※付きの換算値 | 手動 |
 | `data/twitch_summary.json` | TwitchTracker 公開API の直近30日の集計（検算用）。サイトの読み取りは禁止されているので一覧ページは読まない | 自動（2026-11-29〜） |
 | `data/contribution_manual.json` | 貢献度の手入力分（配点・表彰・大会・note・WGP予選・Twitch推計・svlabo上の別表記） | 手入力（Claude が依頼を受けて書く） |
 
@@ -318,6 +320,8 @@ def battle_is_played(b):
 
 - Twitch API キー（GitHub Secrets `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET`）: 2026-11-29 に登録してもらうことになった。
   登録されるまで `live-poll.yml` は Twitch を飛ばす（ログに出る）。登録方法は README「Twitch APIキーの登録方法」
+- Chappy の Twitch は 2026-11-30 から `twitch_streams.json` の換算値で採点している（`send` が `twitch`）。
+  `twitch_streams.json` は自動更新されないので、Chappy の新しい配信を入れるには利用者から TwitchTracker のHTMLをもらって取り込み直す
 - 同接の記録（`data/live_sessions/`）を貢献度に使うのは未実装。Twitch（Chappy と同時配信の選手）と Bilibili（Mishadow51 のライブ）の
   評価に使う予定。データが溜まってから、YouTube の配信で「同接・視聴時間」と「再生数」の関係を求めて換算する
 - `scrape_bilibili.py` の動画一覧（wbi署名つき API）が Actions から通るかは未確認（手元からは確認できない）。
@@ -348,6 +352,7 @@ def battle_is_played(b):
 | スマホのナビ | スマホのナビについて |
 | 公式リニューアルの影響 | 公式サイトのリニューアルについて（2026-08-27） |
 | 各取得元の制約 | 既知の制約・注意点 |
+| Twitch・Bilibili の配信の取り込み・換算式 | Twitch・Bilibili の配信の取り込みについて |
 | 同接の記録・Twitch APIキー・Bilibili | 配信中の同接の記録について（poll_live.py / live-poll.yml） |
 | 順位の計算根拠 | チーム順位について（result.json） |
 | history.csv の列定義 | history.csv のスキーマ |

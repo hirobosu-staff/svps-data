@@ -336,7 +336,7 @@
   {
    "player": "Chappy",
    "vision_slug": "chappy",
-   "send": "twitch_est",
+   "send": "twitch",
    "est35": 20.1,
    "watch_hours": 29989.0,
    "awards": [],

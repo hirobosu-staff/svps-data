@@ -17,6 +17,9 @@
     配信（Bilibili）… data/bilibili_videos.json（scrape_bilibili.py）の投稿動画の再生数を「投稿動画」に足す。
                      send="bilibili" の選手（Mishadow51）は、ライブ配信の再生数に当たる数字が無いため、
                      ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算する
+    配信（Twitch）  … send="twitch" の選手（Chappy）は、data/twitch_streams.json（TwitchTracker から取り込み）の
+                     配信ごとの平均同接と配信時間を data/twitch_conversion.json の式で再生数に換算し、YouTube の
+                     選手と同じ「ライブ合計」「1本あたり（中央値）」で採点する（2026-11-30〜。それまでは視聴時間からの推計）
 手入力の項目（data/contribution_manual.json）:
     表彰・大会結果・note・WGP予選、配点、Twitchのみの選手の配信の推計値、Vision の選手ページのスラッグ
 
@@ -104,6 +107,15 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         if live_from <= _jst_date(s["start_at"]) <= live_to:
             live[s["channel_id"]].append(s["view_count"])
 
+    # Twitch の配信（other_streams.py。TwitchTracker から取り込んだ配信の再生数を換算したもの）。
+    # send="twitch" の選手は、YouTube の配信と同じ「ライブ合計」「1本あたり（中央値）」で採点する（2026-11-30〜）
+    from other_streams import twitch_streams, conversion
+    tw_live = defaultdict(list)
+    for s in twitch_streams():
+        if s.get("view_count") is not None and live_from <= _jst_date(s["start_at"]) <= live_to:
+            tw_live[s["player_name"]].append(s)
+    tw_conv = conversion()
+
     # --- 配信（投稿動画） ---
     uploads_doc = None if uploads_from_reference else _read_json("uploads.json")
     up_by_channel = None
@@ -177,6 +189,9 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         send = e.get("send") or ("youtube" if cid else "none")
         w, l = wl[name]
         views = live.get(cid, []) if send == "youtube" else []
+        tws = tw_live.get(name, []) if send == "twitch" else []
+        if send == "twitch":
+            views = [x["view_count"] for x in tws]
         if send in ("youtube", "bilibili") and up_by_channel is not None and cid in fetched:
             agg, up_src = dict(up_by_channel[cid]), "youtube"
         elif send == "bilibili":
@@ -202,6 +217,10 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "w": w, "l": l, "raw": _raw_comp(w, l),
             "s": None if send == "none" else (e.get("est35") if send == "twitch_est" else 0),
             "est": send == "twitch_est", "wt": e.get("watch_hours", 0),
+            # tw: Twitch の配信を換算した再生数で採点（tn 本、配信時間 th 時間、平均同接の平均 ta、最大同接の最高 tp）
+            "tw": send == "twitch", "tn": len(tws), "th": round(sum(x["duration_sec"] for x in tws) / 3600, 1),
+            "ta": round(statistics.mean(x["avg_viewers"] for x in tws), 1) if tws else 0,
+            "tp": max((x["max_viewers"] for x in tws), default=0),
             # lconv: ライブ配信の再生数に当たる数字が無い（Bilibili が主な配信先）ため、ライブの2項目だけ換算する
             "lconv": send == "bilibili", "bbu": bb["up"], "bbn": bb["un"],
             "ls": sum(views), "ln": len(views), "lm": statistics.median(views) if views else 0,
@@ -236,6 +255,7 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "uploads_updated": uploads_doc.get("updated") if uploads_doc else None,
         "uploads_since": uploads_doc.get("since") if uploads_doc else None,
         "bilibili_updated": bili_doc.get("updated"),
+        "twitch_conversion": {k: tw_conv[k] for k in ("a", "b", "c", "n", "r2", "period")} if tw_conv else None,
         "ladder_periods": [period_label(p) for p in reversed(target)],
         "W": W, "K": K, "players": rows,
     }

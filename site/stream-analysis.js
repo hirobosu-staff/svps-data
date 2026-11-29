@@ -1,6 +1,7 @@
 // 選手詳細（player.html）の「配信分析」。data/streams.json（scrape_streams.py が YouTube の
 // ライブアーカイブを1本ずつ取ったもの）から、配信頻度・配信時間・再生数・タイトルの傾向を出す。
-// 対象は YouTube のライブアーカイブのみ（メンバー限定・非公開と Twitch は含まない）。
+// 2026-11-30 から Twitch（TwitchTracker から取り込んだ配信。再生数は換算値）と Bilibili（ライブ配信の録画。
+// 再生数は無し）の配信も入る（scripts/other_streams.py）。メンバー限定・非公開の YouTube 配信は含まない。
 
 const STREAMS_URL = "data/streams.json";
 // 期間の選択肢。初期表示は「2026年6月〜」。「全期間」の表示名には、その選手の取得できている
@@ -30,24 +31,52 @@ const STREAM_KEYWORDS = [
 
 // 選手1人分の配信を読む。公開時は scripts/build_site_data.py が作る data/streams/{チャンネルID}.json
 // （1人分だけ、数十KB）を読み、無ければ全選手分の data/streams.json（約1.8MB）から絞り込む。
-async function loadStreams(player) {
-  const m = String(player && player.youtube_url || "").match(/\/channel\/([A-Za-z0-9_-]+)/);
-  if (!m) return [];
+// 選手の配信チャンネル（streams/{id}.json の id）。YouTube はチャンネルID、Twitch は twitch_{ログイン名}、
+// Bilibili は bilibili_{ユーザーID}（scripts/build_site_data.py と同じ名前の付け方）。
+function streamChannelIds(player) {
+  const ids = [];
+  const yt = String(player && player.youtube_url || "").match(/\/channel\/([A-Za-z0-9_-]+)/);
+  if (yt) ids.push({ id: yt[1], youtube: true });
+  const tw = String(player && player.twitch_url || "").match(/twitch\.tv\/([A-Za-z0-9_]+)/);
+  if (tw) ids.push({ id: `twitch_${tw[1].toLowerCase()}` });
+  const bb = String(player && player.bilibili_url || "").match(/space\.bilibili\.com\/(\d+)/);
+  if (bb) ids.push({ id: `bilibili_${bb[1]}` });
+  return ids;
+}
+
+async function loadChannelStreams(id) {
   try {
-    const resp = await fetch(`data/streams/${m[1]}.json`);
-    if (resp.ok) {
-      const data = await resp.json();
-      return (data.streams || []).filter(s => s.start_at).map(s => ({ ...s, player_name: player.player_name }));
-    }
-  } catch (e) { /* 下の streams.json にフォールバックする */ }
-  try {
-    const resp = await fetch(STREAMS_URL);
-    if (!resp.ok) return [];
+    const resp = await fetch(`data/streams/${id}.json`);
+    if (!resp.ok) return null;
     const data = await resp.json();
-    return (data.streams || []).filter(s => s.status === "ok" && s.start_at && s.channel_id === m[1]);
+    return data.streams || [];
   } catch (e) {
-    return [];
+    return null;
   }
+}
+
+async function loadStreams(player) {
+  const ids = streamChannelIds(player);
+  if (!ids.length) return [];
+  // 配信データがあるチャンネルの一覧（streams/index.json）。読めなければ全部試す
+  let available = null;
+  try {
+    const resp = await fetch("data/streams/index.json");
+    if (resp.ok) available = new Set((await resp.json()).channels || []);
+  } catch (e) { /* 全部試す */ }
+  const lists = await Promise.all(ids.map(async c => {
+    if (available && !available.has(c.id)) return [];
+    let list = await loadChannelStreams(c.id);
+    if (list === null && c.youtube) {
+      // 公開用の集計ファイルが無いとき（手元で開いたときなど）は全選手分の streams.json から絞り込む
+      try {
+        const resp = await fetch(STREAMS_URL);
+        if (resp.ok) list = ((await resp.json()).streams || []).filter(s => s.status === "ok" && s.channel_id === c.id);
+      } catch (e) { /* 無し */ }
+    }
+    return list || [];
+  }));
+  return lists.flat().filter(s => s.start_at).map(s => ({ ...s, player_name: player.player_name }));
 }
 
 // sinceIso 以降の配信時間の合計（秒）。選手ページ上部の「2026年6月〜の配信時間」に使う
@@ -87,6 +116,9 @@ function streamSummaryHTML(list, periodId, coverageStart) {
   const views = list.map(s => s.view_count).filter(v => v != null);
   const total = durations.reduce((a, b) => a + b, 0);
   const top = list.filter(s => s.view_count != null).sort((a, b) => b.view_count - a.view_count)[0];
+  const est = list.some(s => s.view_est && s.view_count != null) ? "※" : "";
+  const twitch = list.filter(s => s.platform === "twitch" && s.avg_viewers != null);
+  const bili = list.filter(s => s.platform === "bilibili");
   const period = STREAM_PERIODS.find(x => x.id === periodId);
   // 「週あたり」は期間の日数で割る。ただし取得できている最古の配信より前は数えない
   // （データの無い期間まで割る日数に入れると、回数が実際より少なく見えるため）。
@@ -101,8 +133,11 @@ function streamSummaryHTML(list, periodId, coverageStart) {
     ${tile("配信した日数", `${days}日`, "")}
     ${tile("合計配信時間", fmtHours(total), "")}
     ${tile("平均配信時間", fmtHM(avg(durations)), "")}
-    ${tile("平均再生数", views.length ? fmtNum(Math.round(avg(views))) : "-", "")}
-    ${tile("最多再生", top ? fmtNum(top.view_count) : "-", top ? `<a href="https://www.youtube.com/watch?v=${encodeURIComponent(top.video_id)}" target="_blank" rel="noopener">${escapeAttr(top.title.slice(0, 24))}${top.title.length > 24 ? "…" : ""}</a>` : "")}
+    ${tile("平均再生数", views.length ? fmtNum(Math.round(avg(views))) + est : "-", views.length ? "" : (bili.length ? "Bilibiliは視聴者数が非公開" : ""))}
+    ${tile("最多再生", top ? streamViewsText(top) : "-", top ? `<a href="${escapeAttr(streamUrl(top))}" target="_blank" rel="noopener">${escapeAttr(top.title.slice(0, 24))}${top.title.length > 24 ? "…" : ""}</a>` : "")}
+    ${twitch.length ? tile("平均同接（Twitch）", fmtNum(Math.round(avg(twitch.map(s => s.avg_viewers)))), "配信ごとの平均同接の平均") : ""}
+    ${twitch.length ? tile("最大同接（Twitch）", fmtNum(Math.max(...twitch.map(s => s.max_viewers || 0))), "期間中の最高") : ""}
+    ${bili.length ? tile("録画の再生数（Bilibili）", fmtNum(bili.reduce((a, s) => a + (s.replay_views || 0), 0)), `ライブ配信の録画${bili.reduce((a, s) => a + ((s.replays || []).length || 1), 0)}本の合計`) : ""}
   </div>`;
 }
 
@@ -163,15 +198,16 @@ function streamListHTML(list) {
     return (va < vb ? -1 : va > vb ? 1 : 0) * (streamListSort.desc ? -1 : 1);
   });
   const shown = streamListAll ? sorted : sorted.slice(0, 20);
+  const hasTwitch = list.some(s => s.platform === "twitch");
   const th = (key, label, cls) => `<th class="sortable ${cls || ""} ${k === key ? "active" : ""}" data-sort="${key}">${label}<span class="sort-arrow">${k === key ? (streamListSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
   return `<div class="table-scroll"><table class="rank-table stream-list">
-    <thead><tr>${th("start_at", "日時")}<th>タイトル</th>${th("duration_sec", "配信時間", "num")}${th("view_count", "再生数", "num")}</tr></thead>
+    <thead><tr>${th("start_at", "日時")}<th>タイトル</th>${th("duration_sec", "配信時間", "num")}${th("view_count", "再生数", "num")}${hasTwitch ? th("avg_viewers", "平均同接", "num") + th("max_viewers", "最大同接", "num") : ""}</tr></thead>
     <tbody>${shown.map(s => {
       const d = toJst(s.start_at);
       const date = `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS_JA[d.getUTCDay()]}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
       return `<tr><td class="stream-list__date">${date}</td>
-        <td><a href="https://www.youtube.com/watch?v=${encodeURIComponent(s.video_id)}" target="_blank" rel="noopener">${escapeAttr(s.title)}</a></td>
-        <td class="num">${fmtHM(s.duration_sec)}</td><td class="num">${s.view_count != null ? fmtNum(s.view_count) : "-"}</td></tr>`;
+        <td><a href="${escapeAttr(streamUrl(s))}" target="_blank" rel="noopener">${escapeAttr(s.title)}</a>${s.platform && s.platform !== "youtube" ? `<span class="stream-platform">${STREAM_PLATFORM_LABEL[s.platform]}</span>` : ""}</td>
+        <td class="num">${fmtHM(s.duration_sec)}</td><td class="num">${streamViewsText(s)}</td>${hasTwitch ? `<td class="num">${s.avg_viewers != null ? fmtNum(s.avg_viewers) : "-"}</td><td class="num">${s.max_viewers != null ? fmtNum(s.max_viewers) : "-"}</td>` : ""}</tr>`;
     }).join("")}</tbody></table></div>
     ${sorted.length > 20 ? `<button type="button" class="team-select-btn stream-more" id="streamMore">${streamListAll ? "20件だけ表示" : `すべて表示（${sorted.length}件）`}</button>` : ""}`;
 }
@@ -187,7 +223,7 @@ function drawStreamCharts(list, color) {
   // 配信ごとの再生数（棒）と配信時間（折れ線、右軸）
   streamCharts.push(new Chart(document.getElementById("streamViewsChart"), {
     data: { labels, datasets: [
-      { type: "bar", label: "再生数", data: asc.map(s => s.view_count), backgroundColor: color, yAxisID: "y" },
+      { type: "bar", label: asc.some(s => s.view_est) ? "再生数（Twitchは換算値）" : "再生数", data: asc.map(s => s.view_count), backgroundColor: color, yAxisID: "y" },
       { type: "line", label: "配信時間 (h)", data: asc.map(s => s.duration_sec != null ? +(s.duration_sec / 3600).toFixed(2) : null),
         borderColor: "#6b7280", backgroundColor: "#6b7280", pointRadius: 2, tension: 0.2, yAxisID: "y1" },
     ] },
@@ -230,10 +266,37 @@ function drawStreamCharts(list, color) {
   }));
 }
 
+// 配信分析の対象の説明（選手が使っている配信先だけ書く）
+function streamSourceNote(list) {
+  const has = p => list.some(s => (s.platform || "youtube") === p);
+  const parts = [];
+  if (has("youtube")) parts.push("YouTube のライブアーカイブ（メンバー限定は含みません）");
+  if (has("twitch")) parts.push("Twitch の配信（TwitchTracker の配信一覧から取り込み。再生数は換算値で、数字に※を付けています）");
+  if (has("bilibili")) parts.push("Bilibili のライブ配信（録画から。過去の配信の視聴者数は公開されていないため、再生数はありません）");
+  return `${parts.join("と、")}が対象です。${has("twitch") ? STREAM_EST_NOTE : ""}`;
+}
+
+// TwitchTracker 公開APIの直近30日の集計（scripts/build_site_data.py が data/twitch_summary.json の最新の日の値を書く）。
+// Twitch の配信を取り込んでいない同時配信の選手にも、Twitch 側の規模を1行で出す。
+async function twitchSummaryNote(player, mine) {
+  if (!player.twitch_url || mine.some(s => s.platform === "twitch")) return "";
+  try {
+    const resp = await fetch("data/twitch_summary.json");
+    if (!resp.ok) return "";
+    const t = ((await resp.json()).players || {})[player.player_name];
+    if (!t) return "";
+    const when = `${Number(t.date.slice(5, 7))}月${Number(t.date.slice(8, 10))}日時点`;
+    if (!t.streamed) return `Twitch（${escapeAttr(t.login)}）は直近30日の配信がありません（TwitchTracker、${when}）。`;
+    return `Twitch（${escapeAttr(t.login)}）の直近30日: 配信${fmtNum(Math.round(t.minutes_streamed / 6) / 10)}時間、平均同接${fmtNum(t.avg_viewers)}、最大同接${fmtNum(t.max_viewers)}、視聴時間${fmtNum(t.hours_watched)}時間（TwitchTracker、${when}）。この分は上の集計に入っていません。`;
+  } catch (e) {
+    return "";
+  }
+}
+
 function renderStreamAnalysis(container, player, allStreams, color) {
   const mine = allStreams.filter(s => s.player_name === player.player_name);
-  if (!player.youtube_url) {
-    container.innerHTML = `<h2 class="stream-title">配信分析</h2>${stateHTML("empty", "YouTube チャンネルが登録されていないため、配信分析はありません")}`;
+  if (!streamChannelIds(player).length) {
+    container.innerHTML = `<h2 class="stream-title">配信分析</h2>${stateHTML("empty", "配信チャンネルが登録されていないため、配信分析はありません")}`;
     return;
   }
   if (!mine.length) {
@@ -250,9 +313,11 @@ function renderStreamAnalysis(container, player, allStreams, color) {
         <label for="streamPeriod">期間</label>
         <select id="streamPeriod">${STREAM_PERIODS.map(p => `<option value="${p.id}">${optionLabel(p)}</option>`).join("")}</select>
       </div>
-      <div class="stream-note">YouTube のライブアーカイブが対象です（メンバー限定・Twitch は含みません）。${jstDateKey(oldest).replace(/-/g, "/")} 以降の${mine.length}本を取得済み。</div>
+      <div class="stream-note">${streamSourceNote(mine)}${jstDateKey(oldest).replace(/-/g, "/")} 以降の${mine.length}本を取得済み。</div>
     </div>
+    <div class="stream-note" id="twitchSummary"></div>
     <div id="streamBody"></div>`;
+  twitchSummaryNote(player, mine).then(t => { const el = container.querySelector("#twitchSummary"); if (el) el.textContent = t; });
   const sel = container.querySelector("#streamPeriod");
   sel.value = STREAM_DEFAULT_PERIOD; // 初期表示は2026年6月〜
 

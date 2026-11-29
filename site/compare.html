@@ -153,7 +153,7 @@ function renderTeamButtons() {
 // 算出したもの（crBestRankForPlayer()参照）。BEYOND回数(100位以内)は同データから
 // 「順位が100位以内だった回数」を数えたもの（crTopNCounts()参照）。
 // 配信の列（回数・時間・平均再生数・時間あたり再生数）は data/stream_stats.json
-// （scripts/build_site_data.py が YouTube の配信データから集計）を期間セレクタで切り替えて出す。
+// （scripts/build_site_data.py が YouTube・Twitch・Bilibili の配信データから集計）を期間セレクタで切り替えて出す。
 // 以前の「直近1ヶ月の配信」「配信時間」「動画本数」は shadowverse-reference.com 由来で、
 // 2026年10月中旬に取得元の更新が止まったため置き換えた。
 let matches = [];
@@ -237,10 +237,10 @@ const TABLE_COLUMNS = [
     render: r => r.stream ? `${fmtNum(Math.round(r.stream.total_sec / 360) / 10)}h` : "-" },
   { key: "streamAvgViews", label: "平均再生数", defaultDir: "desc",
     sortValue: r => r.stream && r.stream.avg_views != null ? r.stream.avg_views : -1,
-    render: r => r.stream && r.stream.avg_views != null ? fmtNum(r.stream.avg_views) : "-" },
+    render: r => r.stream && r.stream.avg_views != null ? fmtNum(r.stream.avg_views) + (r.stream.views_est ? "※" : "") : "-" },
   { key: "streamVph", label: "1時間あたり再生数", defaultDir: "desc",
     sortValue: r => r.stream && r.stream.views_per_hour != null ? r.stream.views_per_hour : -1,
-    render: r => r.stream && r.stream.views_per_hour != null ? fmtNum(r.stream.views_per_hour) : "-" },
+    render: r => r.stream && r.stream.views_per_hour != null ? fmtNum(r.stream.views_per_hour) + (r.stream.views_est ? "※" : "") : "-" },
   { key: "crrank", label: "最高順位", defaultDir: "asc",
     sortValue: r => r.crRank ?? Infinity,
     render: r => r.crRank != null ? fmtNum(r.crRank) + "位" : "-" },
@@ -283,7 +283,7 @@ function renderTableMode(container) {
           <label for="tablePeriodSelect">期間（配信の列）</label>
           <select id="tablePeriodSelect">${periodOptionsHTML()}</select>
         </div>
-        <div class="compare-note">配信の列は YouTube のライブアーカイブ（Twitch は含まない）の集計です。${streamStats ? `${escapeAttr(streamStats.as_of)} 時点。` : "配信の集計データを読み込めませんでした。"}1時間あたり再生数は、再生数の合計を配信時間の合計で割った値です。</div>
+        <div class="compare-note">配信の列は YouTube のライブアーカイブ、Twitch の配信（TwitchTracker から取り込んだ選手のみ）、Bilibili のライブ配信（再生数は無し）の集計です。${escapeAttr(STREAM_EST_NOTE)}${streamStats ? `${escapeAttr(streamStats.as_of)} 時点。` : "配信の集計データを読み込めませんでした。"}1時間あたり再生数は、再生数の合計を配信時間の合計で割った値です。</div>
       </div>
       <div class="table-scroll"><table class="rank-table nowrap"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table></div>
     `;

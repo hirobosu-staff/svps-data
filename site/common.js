@@ -322,6 +322,17 @@ function formatChange(change, unit) {
   return `<span class="${cls}">${sign}${fmtNum(Math.round(change.diff))}${unit || ""}</span> ${pct}`;
 }
 
+// 配信のリンク先と再生数の表示（2026-11-30〜）。YouTube 以外に、Twitch（再生数は換算値）と
+// Bilibili（ライブ配信の録画。過去の配信の視聴者数が公開されていないため再生数は無し）の配信が入る。
+const STREAM_PLATFORM_LABEL = { youtube: "YouTube", twitch: "Twitch", bilibili: "Bilibili" };
+function streamUrl(s) {
+  return s.url || `https://www.youtube.com/watch?v=${encodeURIComponent(s.video_id)}`;
+}
+function streamViewsText(s) {
+  return s.view_count == null ? "-" : fmtNum(s.view_count) + (s.view_est ? "※" : "");
+}
+const STREAM_EST_NOTE = "※はTwitchの配信です。Twitchには配信ごとの再生数が無いため、TwitchTrackerの平均同接と配信時間を、YouTubeの配信から求めた式に当てはめて再生数に換算しています。";
+
 // HTML属性値として安全に埋め込むためのエスケープ（ダブルクォート・タグ壊れ対策）。
 function escapeAttr(s) {
   return String(s == null ? "" : s)
