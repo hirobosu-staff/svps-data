@@ -34,6 +34,8 @@
 // 上から「チームランキング」（チームごとの合計再生数など）、選んだチームの選手別の集計、配信ごとの上位50本。
 // 公開時は scripts/build_site_data.py が作る data/stream_ranking.json（2026年6月以降の全配信）を読み、
 // 月・チームごとの集計はここでする。無いとき（手元で site/ をそのまま開いたときなど）は data/streams.json から作る。
+// 2026-11-30 から投稿動画の指標も載せる（data/video_ranking.json。YouTube の uploads.json と Bilibili の投稿動画）。
+// チーム・選手の表に「動画再生数」「ショート再生数」の列、配信の上位の下に「投稿動画ランキング」。月は公開日（日本時間）で分ける。
 const STREAM_RANKING_URL = "data/stream_ranking.json";
 const RANKING_TOP_N = 50;
 const RANKING_FROM_MONTH = "2026-06"; // build_site_data.py の RANKING_FROM_MONTH と合わせる
@@ -52,7 +54,9 @@ function hours(sec) { return `${(sec / 3600).toLocaleString("ja-JP", { minimumFr
 function mdLabel(dateStr) { return dateStr ? `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}` : "-"; }
 
 let ALL = [], TEAMS = [], ROSTER = [], UPDATED = "";
-const state = { month: "", team: "", teamSort: { key: "views", desc: true }, playerSort: { key: "views", desc: true } };
+let VIDEOS = [], VIDEO_META = {};
+const state = { month: "", team: "", teamSort: { key: "views", desc: true }, playerSort: { key: "views", desc: true },
+  videoTeamSort: { key: "total", desc: true }, videoPlayerSort: { key: "total", desc: true } };
 
 async function loadStreamsForRanking() {
   try {
@@ -68,6 +72,28 @@ async function loadStreamsForRanking() {
   return {
     updated: data.updated,
     streams: (data.streams || []).filter(s => s.status === "ok" && s.start_at && monthKey(s.start_at) >= RANKING_FROM_MONTH),
+  };
+}
+
+// 投稿動画（無ければ動画の列は「-」になる）
+async function loadVideos() {
+  try {
+    const resp = await fetch("data/video_ranking.json");
+    if (resp.ok) return await resp.json();
+  } catch (e) { /* 動画なし */ }
+  return { videos: [] };
+}
+
+function scopedVideos() {
+  return VIDEOS.filter(v => state.month === ALL_MONTHS || monthKey(v.published_at) === state.month);
+}
+
+// 動画の集計。通常の動画とショートを分ける（貢献度の「投稿動画」「ショート」と同じ分け方）
+function summarizeVideos(list) {
+  const normal = list.filter(v => !v.is_short && v.view_count != null), shorts = list.filter(v => v.is_short && v.view_count != null);
+  return {
+    vViews: normal.reduce((a, v) => a + v.view_count, 0), vCount: normal.length,
+    sViews: shorts.reduce((a, v) => a + v.view_count, 0), sCount: shorts.length,
   };
 }
 
@@ -219,6 +245,74 @@ function rankingTableHTML(top) {
     }).join("")}</tbody></table></div>`;
 }
 
+// 投稿動画の指標。チーム別と選手別（チームを選んでいればその所属選手）の、動画・ショートの再生数と本数。
+// 見出しを押すと並び替える。配信の表の幅を変えないよう、配信とは別の表にしている。
+const VIDEO_COLUMNS = [
+  { key: "total", label: "合計再生数", value: r => r.vViews + r.sViews, fmt: r => r.vCount + r.sCount ? fmtNum(r.vViews + r.sViews) : "-" },
+  { key: "vViews", label: "動画再生数", value: r => r.vViews, fmt: r => r.vCount ? fmtNum(r.vViews) : "-" },
+  { key: "vCount", label: "動画本数", value: r => r.vCount, fmt: r => `${r.vCount}本` },
+  { key: "sViews", label: "ショート再生数", value: r => r.sViews, fmt: r => r.sCount ? fmtNum(r.sViews) : "-" },
+  { key: "sCount", label: "ショート本数", value: r => r.sCount, fmt: r => `${r.sCount}本` },
+];
+
+function videoTableHTML(rows, sortKey, attr, nameCell) {
+  const col = VIDEO_COLUMNS.find(c => c.key === sortKey.key);
+  rows.sort((a, b) => (col.value(b) - col.value(a)) * (sortKey.desc ? 1 : -1));
+  assignCompetitionRanks(rows, r => col.value(r));
+  const th = VIDEO_COLUMNS.map(c => {
+    const on = c.key === sortKey.key;
+    return `<th class="num sortable ${on ? "active" : ""}" ${attr}="${c.key}">${c.label}<span class="sort-arrow">${on ? (sortKey.desc ? "▼" : "▲") : "▼"}</span></th>`;
+  }).join("");
+  return `<div class="table-scroll"><table class="rank-table stream-team">
+    <thead><tr><th class="num">順位</th><th>${attr === "data-vtsort" ? "チーム" : "選手"}</th>${th}</tr></thead>
+    <tbody>${rows.map(r => `<tr class="${attr === "data-vtsort" && state.team === r.tag ? "is-selected" : ""}">
+      <td class="num stream-rank__pos">${r.rank}</td>${nameCell(r)}
+      ${VIDEO_COLUMNS.map(c => `<td class="num ${c.key === sortKey.key ? "stream-rank__views" : ""}">${c.fmt(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+function videoSummaryHTML() {
+  const vids = scopedVideos();
+  const teams = TEAMS.map(t => ({ ...t, ...summarizeVideos(vids.filter(v => v.team_tag === t.tag)) }));
+  const teamTable = videoTableHTML(teams, state.videoTeamSort, "data-vtsort",
+    r => `<td class="stream-team__name"><button type="button" class="stream-team__pick" data-team="${escapeAttr(r.tag)}">${teamLogoHTML(r.tag, 20)}<span>${escapeAttr(r.name)}</span></button></td>`);
+  const team = TEAMS.find(t => t.tag === state.team);
+  const people = ROSTER.filter(p => !state.team || p.team_tag === state.team)
+    .map(p => ({ name: p.player_name, tag: p.team_tag, ...summarizeVideos(vids.filter(v => v.player_name === p.player_name)) }));
+  const playerTable = videoTableHTML(people, state.videoPlayerSort, "data-vpsort",
+    r => `<td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}">${state.team ? "" : teamLogoHTML(r.tag, 18)}${escapeAttr(r.name)}</a></td>`);
+  return `<h3 class="stream-rank__sub">チーム別</h3>${teamTable}
+    <h3 class="stream-rank__sub">${team ? escapeAttr(team.name) + "の選手別" : "選手別（全選手）"}</h3>${playerTable}`;
+}
+
+// 投稿動画ランキング（再生数の多い順に上位 RANKING_TOP_N 本。通常の動画とショートを混ぜて並べ、種類を表示する）
+function videoRankingHTML() {
+  const mine = scopedVideos().filter(v => (!state.team || v.team_tag === state.team) && v.view_count != null)
+    .sort((a, b) => b.view_count - a.view_count || (a.published_at < b.published_at ? -1 : 1));
+  const top = mine.slice(0, RANKING_TOP_N);
+  const team = TEAMS.find(t => t.tag === state.team);
+  const since = VIDEO_META.since ? `${Number(VIDEO_META.since.slice(5, 7))}月${Number(VIDEO_META.since.slice(8, 10))}日` : "";
+  const summary = `${monthLabel(state.month)}に公開された${team ? team.name + "の" : ""}投稿動画${mine.length}本の上位${top.length}本`;
+  if (!top.length) return `<div class="stream-note stream-rank__summary">${summary}</div>${stateHTML("empty", "この条件の投稿動画はありません", since ? `投稿動画は${since}以降に公開された分だけを取得しています` : "")}`;
+  return `<div class="stream-note stream-rank__summary">${summary}</div>
+    <div class="table-scroll"><table class="rank-table stream-rank">
+    <thead><tr><th class="num">順位</th><th>選手</th><th>動画</th><th class="num">再生数</th><th class="num">取得日</th></tr></thead>
+    <tbody>${top.map((v, i) => {
+      const d = jst(v.published_at);
+      const when = `${state.month === ALL_MONTHS ? `${d.getUTCFullYear()}/` : ""}${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WD[d.getUTCDay()]})公開・${hm(v.duration_sec)}`;
+      const playerLink = size => `<a href="player.html?name=${encodeURIComponent(v.player_name)}">${teamLogoHTML(v.team_tag, size)}<span>${escapeAttr(v.player_name)}</span></a>`;
+      const kind = v.is_short ? "ショート" : v.platform === "bilibili" ? "Bilibili" : "";
+      return `<tr>
+        <td class="num stream-rank__pos">${i + 1}</td>
+        <td class="stream-rank__player">${playerLink(18)}</td>
+        <td><div class="stream-rank__sp stream-rank__player">${playerLink(14)}</div>
+          <a class="stream-rank__title" href="${escapeAttr(streamUrl(v))}" target="_blank" rel="noopener">${escapeAttr(v.title)}</a>${kind ? `<span class="stream-platform">${kind}</span>` : ""}
+          <div class="stream-rank__when">${when}<span class="stream-rank__sp">・再生数は${mdLabel(v.views_at)}取得</span></div></td>
+        <td class="num stream-rank__views">${fmtNum(v.view_count)}</td>
+        <td class="num stream-rank__at">${mdLabel(v.views_at)}</td>
+      </tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
 function draw() {
   const list = scoped();
   document.getElementById("teamRanking").innerHTML = teamRankingHTML(list);
@@ -232,6 +326,18 @@ function draw() {
   document.getElementById("rankSummary").textContent =
     `${monthLabel(state.month)}の${team ? team.name + "の" : ""}配信${mine.length}本のうち、再生数を取得できた${withViews.length}本の上位${top.length}本`;
   document.getElementById("rankBody").innerHTML = rankingTableHTML(top);
+  document.getElementById("videoSummary").innerHTML = videoSummaryHTML();
+  document.getElementById("videoBody").innerHTML = videoRankingHTML();
+  [["#videoSummary th[data-vtsort]", "vtsort", "videoTeamSort"], ["#videoSummary th[data-vpsort]", "vpsort", "videoPlayerSort"]].forEach(([sel, k, sk]) =>
+    document.querySelectorAll(sel).forEach(th => th.addEventListener("click", () => {
+      const key = th.dataset[k];
+      state[sk] = { key, desc: state[sk].key === key ? !state[sk].desc : true };
+      draw();
+    })));
+  document.querySelectorAll("#videoSummary .stream-team__pick").forEach(b => b.addEventListener("click", () => {
+    state.team = state.team === b.dataset.team ? "" : b.dataset.team;
+    syncUrl(); draw();
+  }));
 
   document.querySelectorAll("#members th[data-psort]").forEach(th => th.addEventListener("click", () => {
     const key = th.dataset.psort;
@@ -260,7 +366,10 @@ async function boot() {
   const app = document.getElementById("app");
   let data;
   try {
-    [data, ROSTER] = await Promise.all([loadStreamsForRanking(), loadRoster()]);
+    let vdoc;
+    [data, ROSTER, vdoc] = await Promise.all([loadStreamsForRanking(), loadRoster(), loadVideos()]);
+    VIDEOS = vdoc.videos || [];
+    VIDEO_META = vdoc;
   } catch (err) {
     app.innerHTML = loadErrorHTML(err);
     return;
@@ -294,6 +403,11 @@ async function boot() {
     <div id="members"></div>
     <div class="stream-note stream-rank__summary" id="rankSummary"></div>
     <div id="rankBody"></div>
+    <h2 class="stream-rank__h">投稿動画ランキング</h2>
+    <div id="videoSummary"></div>
+    <h3 class="stream-rank__sub">動画ごとの上位</h3>
+    <div id="videoBody"></div>
+    <p class="stream-note stream-rank__note">投稿動画は、ライブ配信・プレミア公開以外の YouTube の動画と、Bilibili の投稿動画（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）です。${VIDEO_META.since ? `${Number(VIDEO_META.since.slice(5, 7))}月${Number(VIDEO_META.since.slice(8, 10))}日（レギュラーシーズン開始日）以降に公開された分だけを取得しているため、それより前の月は動画の数字がありません。` : ""}ショートは180秒以下の縦長の動画です。月は公開日（日本時間）で分け、再生数は毎日取り直した最新の値です。上のチーム・選手の選択は、投稿動画の表にも適用されます。貢献度の「投稿動画」「ショート」と同じ範囲です。</p>
     <p class="stream-note stream-rank__note">PS出場選手の YouTube ライブアーカイブ（メンバー限定配信は含みません）、Twitch の配信（TwitchTracker から取り込んだ選手のみ。2026-11-30 時点では Chappy）、Bilibili のライブ配信（Mishadow51。過去の配信の視聴者数が公開されていないため再生数は無く、配信本数と配信時間だけに数えます）が対象です。${escapeAttr(STREAM_EST_NOTE)}月は配信を始めた日（日本時間）で分けています。再生数は配信開始から14日間は毎日取り直し、その後は最後に取った値のままです。取得日はその再生数を取った日です。配信データの最終更新は ${escapeAttr(UPDATED || "-")} です。</p>`;
   const sel = document.getElementById("rankMonth");
   sel.value = state.month;

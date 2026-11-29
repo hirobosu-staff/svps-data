@@ -13,6 +13,8 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
     stream_stats.json  … 選手ごとの配信集計（直近30日・直近90日・2026年6月〜・全期間）。比較ページが使う
     streams/{channel_id}.json … 選手1人分の配信一覧。選手詳細の配信分析が使う
     streams/index.json … streams/ にあるチャンネルIDの一覧
+    video_ranking.json … レギュラーシーズン中の投稿動画（YouTube の uploads.json と Bilibili の bilibili_videos.json）。
+                         配信ランキングページの動画の列と「投稿動画ランキング」が使う（2026-11-30〜）
     stream_ranking.json … 2026年6月以降の全配信（配信ランキングページ streams.html が月・チームごとに集計する）
     contribution.json  … 貢献度（scripts/build_contribution.py。contribution.html と選手詳細が使う）
 
@@ -162,6 +164,39 @@ def build_streams(out_dir):
     return len(by_channel), sum(len(v) for v in by_channel.values())
 
 
+def build_video_ranking(out_dir):
+    """配信ランキング（streams.html）の動画の指標用に、投稿動画を1本1行で書く。
+    YouTube は uploads.json（ライブ配信・プレミア公開以外。is_short でショートを分ける）、
+    Bilibili は bilibili_videos.json の kind="video"（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）。
+    貢献度の「投稿動画」「ショート」と同じ範囲。"""
+    rows, since, updated = [], None, None
+    path = os.path.join(DATA_DIR, "uploads.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            up = json.load(f)
+        since, updated = up.get("since"), up.get("updated")
+        for v in up.get("videos", []):
+            rows.append({"platform": "youtube", "video_id": v["video_id"], "title": v.get("title", ""),
+                         "player_name": v["player_name"], "team_tag": v.get("team_tag"),
+                         "published_at": v["published_at"], "duration_sec": v.get("duration_sec"),
+                         "is_short": bool(v.get("is_short")), "view_count": v.get("view_count"), "views_at": v.get("views_at")})
+    path = os.path.join(DATA_DIR, "bilibili_videos.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            bb = json.load(f)
+        for v in bb.get("videos", []):
+            if v.get("kind") != "video":
+                continue
+            rows.append({"platform": "bilibili", "video_id": None, "url": f"https://www.bilibili.com/video/{v['bvid']}/",
+                         "title": v.get("title", ""), "player_name": v["player_name"], "team_tag": v.get("team_tag"),
+                         "published_at": v["published_at"], "duration_sec": v.get("duration_sec"),
+                         "is_short": False, "view_count": v.get("view_count"), "views_at": v.get("views_at"),
+                         "role": v.get("role")})
+    rows.sort(key=lambda v: v["published_at"], reverse=True)
+    write_json(os.path.join(out_dir, "video_ranking.json"), {"since": since, "updated": updated, "videos": rows})
+    return len(rows)
+
+
 def build_twitch_summary(out_dir):
     """data/twitch_summary.json（TwitchTracker 公開APIの直近30日の集計）の、選手ごとの最新の日の値だけを書く。
     選手詳細の配信分析で、Twitch の配信を取り込んでいない同時配信の選手にも Twitch の規模を出すため。"""
@@ -188,6 +223,7 @@ def main():
     points = build_timeseries(out_dir)
     channels, streams = build_streams(out_dir)
     build_twitch_summary(out_dir)
+    build_video_ranking(out_dir)
     from build_contribution import write as write_contribution  # 同じ scripts/ にある
     contrib_players = write_contribution(out_dir)
     print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players -> {out_dir}")
