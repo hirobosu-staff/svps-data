@@ -148,7 +148,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻。`?team=` |
 | `players.html` | **選手一覧**。チームチップで絞り込み + 検索。`?team=` `?q=` 対応 |
 | `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」） |
-| `streams.html` | **配信ランキング**（ナビは選手一覧の右）。月ごとのチームランキング・チーム内の選手別・再生数上位50本（全体またはチーム内）。`?month=YYYY-MM|all&team=`。`stream_ranking.json`（2026年6月以降の全配信）を読み、集計はページ側（無ければ streams.json から）。対象月は2026年6月以降（`build_site_data.py` の `RANKING_FROM_MONTH`。それより前は配信の多い選手の取得が欠けている） |
+| `streams.html` | **配信ランキング**（ナビは選手一覧の右）。月ごとのチームランキング・選手別ランキング（全選手またはチーム内。1本あたり再生数の中央値は、ユーザーローカルの最大同接との照合で同接と最もよく一致した指標）・再生数上位50本（全体またはチーム内）。`?month=YYYY-MM|all&team=`。`stream_ranking.json`（2026年6月以降の全配信）を読み、集計はページ側（無ければ streams.json から）。対象月は2026年6月以降（`build_site_data.py` の `RANKING_FROM_MONTH`。それより前は配信の多い選手の取得が欠けている） |
 | `rounds.html` | 通算成績 |
 | `sections.html` | 節別結果（**最新の節がデフォルト選択**） |
 | `compare.html` | 比較表。`<body class="wide">` で横幅 1560px |

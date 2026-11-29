@@ -51,7 +51,7 @@ function hours(sec) { return `${(sec / 3600).toLocaleString("ja-JP", { minimumFr
 function mdLabel(dateStr) { return dateStr ? `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}` : "-"; }
 
 let ALL = [], TEAMS = [], ROSTER = [], UPDATED = "";
-const state = { month: "", team: "", teamSort: { key: "views", desc: true } };
+const state = { month: "", team: "", teamSort: { key: "views", desc: true }, playerSort: { key: "views", desc: true } };
 
 async function loadStreamsForRanking() {
   try {
@@ -83,6 +83,12 @@ function scoped() {
   return ALL.filter(s => state.month === ALL_MONTHS || monthKey(s.start_at) === state.month);
 }
 
+function median(arr) {
+  if (!arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y), m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
 // 配信のまとまり（チーム・選手）の集計。再生数の合計と平均は、再生数が取れた配信だけで出す。
 function summarize(list) {
   const withViews = list.filter(s => s.view_count != null);
@@ -91,6 +97,7 @@ function summarize(list) {
     count: list.length, withViews: withViews.length, views,
     sec: list.reduce((a, s) => a + (s.duration_sec || 0), 0),
     avg: withViews.length ? views / withViews.length : null,
+    median: median(withViews.map(s => s.view_count)),
     top: withViews.slice().sort((a, b) => b.view_count - a.view_count)[0] || null,
   };
 }
@@ -100,6 +107,7 @@ const TEAM_COLUMNS = [
   { key: "count", label: "配信本数", value: t => t.count, fmt: t => `${t.count}本` },
   { key: "sec", label: "配信時間", value: t => t.sec, fmt: t => hours(t.sec) },
   { key: "avg", label: "平均再生数", value: t => t.avg ?? -1, fmt: t => t.avg == null ? "-" : fmtNum(Math.round(t.avg)) },
+  { key: "median", label: "1本あたり再生数（中央値）", value: t => t.median ?? -1, fmt: t => t.median == null ? "-" : fmtNum(Math.round(t.median)) },
 ];
 
 function teamRankingHTML(list) {
@@ -139,25 +147,50 @@ function chipsHTML() {
   return `<div class="team-select-row">${btn("", "すべて", "var(--accent)")}${TEAMS.map(t => btn(t.tag, t.tag, TEAM_COLORS[t.tag] || "#888")).join("")}</div>`;
 }
 
-// チームを選んでいるときの、所属選手ごとの集計
+// 選手別ランキング。チームを選んでいればその所属選手、「すべて」なら全選手。見出しで並び替える。
+// 「1本あたり再生数（中央値）」は、ユーザーローカルの最大同接との照合（2026-11-21）で、
+// 1時間あたり再生数より同接の多さとよく一致した（順位の一致度 0.79 と 0.43）ため載せている。
+const MIN_STREAMS_FOR_RATE = 5;
+const PLAYER_COLUMNS = [
+  { key: "views", label: "合計再生数", value: r => r.views, fmt: r => r.count ? fmtNum(r.views) : "-" },
+  { key: "count", label: "配信本数", value: r => r.count, fmt: r => `${r.count}本` },
+  { key: "sec", label: "配信時間", value: r => r.sec, fmt: r => r.count ? hours(r.sec) : "-" },
+  { key: "avg", label: "平均再生数", value: r => r.avg ?? -1, fmt: r => r.avg == null ? "-" : fmtNum(Math.round(r.avg)) },
+  { key: "median", label: "1本あたり再生数（中央値）", value: r => r.median ?? -1, fmt: r => r.median == null ? "-" : fmtNum(Math.round(r.median)) },
+];
+
 function membersHTML(list) {
   const team = TEAMS.find(t => t.tag === state.team);
-  const names = ROSTER.filter(p => p.team_tag === state.team).map(p => p.player_name);
-  list.filter(s => s.team_tag === state.team && !names.includes(s.player_name)).forEach(s => names.push(s.player_name));
-  const rows = names.map(n => ({ name: n, ...summarize(list.filter(s => s.player_name === n)) }))
-    .sort((a, b) => b.views - a.views || b.count - a.count);
-  return `<h3 class="stream-rank__sub">${escapeAttr(team ? team.name : state.team)}の選手別</h3>
+  const inTeam = p => !state.team || p.team_tag === state.team;
+  const people = ROSTER.filter(inTeam).map(p => ({ name: p.player_name, tag: p.team_tag }));
+  list.filter(s => (!state.team || s.team_tag === state.team) && !people.some(p => p.name === s.player_name))
+    .forEach(s => people.push({ name: s.player_name, tag: s.team_tag }));
+  const col = PLAYER_COLUMNS.find(c => c.key === state.playerSort.key);
+  // 平均・中央値で並べるときは、再生数のある配信が MIN_STREAMS_FOR_RATE 本未満の選手は順位を付けずに下へ回す
+  // （1〜2本だけの選手が上位に来るのを防ぐ）
+  const rated = col.key === "avg" || col.key === "median";
+  const ok = r => !rated || r.withViews >= MIN_STREAMS_FOR_RATE;
+  const all = people.map(p => ({ ...p, ...summarize(list.filter(s => s.player_name === p.name)) }));
+  const byCol = (a, b) => (col.value(b) - col.value(a)) * (state.playerSort.desc ? 1 : -1) || b.views - a.views;
+  const ranked = all.filter(ok).sort(byCol), rest = all.filter(r => !ok(r)).sort(byCol);
+  assignCompetitionRanks(ranked, r => col.value(r));
+  rest.forEach(r => { r.rank = "-"; });
+  const rows = ranked.concat(rest);
+  const th = PLAYER_COLUMNS.map(c => {
+    const on = c.key === state.playerSort.key;
+    return `<th class="num sortable ${on ? "active" : ""}" data-psort="${c.key}">${c.label}<span class="sort-arrow">${on ? (state.playerSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
+  }).join("");
+  return `<h3 class="stream-rank__sub">${team ? escapeAttr(team.name) + "の選手別" : "選手別ランキング（全選手）"}</h3>
     <div class="table-scroll"><table class="rank-table stream-team">
-    <thead><tr><th>選手</th><th class="num">合計再生数</th><th class="num">配信本数</th><th class="num">配信時間</th><th class="num">平均再生数</th><th class="stream-team__best">最も再生された配信</th></tr></thead>
+    <thead><tr><th class="num">順位</th><th>選手</th>${th}<th class="stream-team__best">最も再生された配信</th></tr></thead>
     <tbody>${rows.map(r => `
       <tr>
-        <td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}#streamAnalysis">${escapeAttr(r.name)}</a></td>
-        <td class="num stream-rank__views">${r.count ? fmtNum(r.views) : "-"}</td>
-        <td class="num">${r.count}本</td>
-        <td class="num">${r.count ? hours(r.sec) : "-"}</td>
-        <td class="num">${r.avg == null ? "-" : fmtNum(Math.round(r.avg))}</td>
+        <td class="num stream-rank__pos">${r.rank}</td>
+        <td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}#streamAnalysis">${state.team ? "" : teamLogoHTML(r.tag, 18)}${escapeAttr(r.name)}</a></td>
+        ${PLAYER_COLUMNS.map(c => `<td class="num ${c.key === state.playerSort.key ? "stream-rank__views" : ""}">${c.fmt(r)}</td>`).join("")}
         <td class="stream-team__best">${r.top ? `<a class="stream-rank__title" href="https://www.youtube.com/watch?v=${encodeURIComponent(r.top.video_id)}" target="_blank" rel="noopener">${escapeAttr(r.top.title.length > 40 ? r.top.title.slice(0, 40) + "…" : r.top.title)}</a>（${fmtNum(r.top.view_count)}）` : "-"}</td>
-      </tr>`).join("")}</tbody></table></div>`;
+      </tr>`).join("")}</tbody></table></div>
+    <p class="stream-note">1本あたり再生数（中央値）は、外部サイトで公開されている最大同接との照合で、同接の多さと比較的よく一致した指標です（同接そのものではありません）。平均再生数・中央値で並べるときは、再生数を取得できた配信（メンバー限定を除く）が${MIN_STREAMS_FOR_RATE}本未満の選手は順位を付けずに下に回しています。</p>`;
 }
 
 function rankingTableHTML(top) {
@@ -185,7 +218,7 @@ function draw() {
   const list = scoped();
   document.getElementById("teamRanking").innerHTML = teamRankingHTML(list);
   document.getElementById("teamChips").innerHTML = chipsHTML();
-  document.getElementById("members").innerHTML = state.team ? membersHTML(list) : "";
+  document.getElementById("members").innerHTML = membersHTML(list);
   const mine = state.team ? list.filter(s => s.team_tag === state.team) : list;
   const withViews = mine.filter(s => s.view_count != null)
     .sort((a, b) => b.view_count - a.view_count || (a.start_at < b.start_at ? -1 : 1));
@@ -195,6 +228,11 @@ function draw() {
     `${monthLabel(state.month)}の${team ? team.name + "の" : ""}配信${mine.length}本のうち、再生数を取得できた${withViews.length}本の上位${top.length}本`;
   document.getElementById("rankBody").innerHTML = rankingTableHTML(top);
 
+  document.querySelectorAll("#members th[data-psort]").forEach(th => th.addEventListener("click", () => {
+    const key = th.dataset.psort;
+    state.playerSort = { key, desc: state.playerSort.key === key ? !state.playerSort.desc : true };
+    draw();
+  }));
   document.querySelectorAll("#teamRanking th[data-sort]").forEach(th => th.addEventListener("click", () => {
     const key = th.dataset.sort;
     state.teamSort = { key, desc: state.teamSort.key === key ? !state.teamSort.desc : true };
@@ -245,7 +283,7 @@ async function boot() {
     </div>
     <h2 class="stream-rank__h">チームランキング</h2>
     <div id="teamRanking"></div>
-    <p class="stream-note">チーム名を押すと、下にそのチームの選手別の集計と配信の上位を出します。見出しを押すと並び替えます。</p>
+    <p class="stream-note">チーム名を押すと、下の選手別ランキングと配信の上位がそのチームだけになります。見出しを押すと並び替えます。</p>
     <h2 class="stream-rank__h">配信ランキング</h2>
     <div id="teamChips"></div>
     <div id="members"></div>
