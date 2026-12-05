@@ -61,6 +61,16 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
 
+      - name: Backfill YouTube streams back to the WB release (streams.json)
+        # 配信の期間比較（periods.html）用に、ライブタブの初回さかのぼり（最大240本・1年前まで）より前の配信を、
+        # YouTube Data API のアップロード再生リストから 2025-06-17（WBリリース）まで補う（backfill_streams_api.py 参照）。
+        # 済んだチャンネルは channels[id].api_backfill_from に記録され、次からは API を使わない。
+        working-directory: scripts
+        run: python backfill_streams_api.py
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
       - name: Fetch YouTube uploaded videos (uploads.json)
         # 貢献度の「投稿動画」用。各チャンネルのライブ配信以外の動画の再生数を、レギュラーシーズン開始日以降の分だけ
         # YouTube Data API で毎日取り直す（scrape_uploads.py 参照）。失敗したチャンネルは前回の値を残す。

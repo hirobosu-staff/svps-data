@@ -389,6 +389,10 @@ async function boot() {
   state.team = TEAMS.some(t => t.tag === params.get("team")) ? params.get("team") : "";
 
   app.innerHTML = `
+    <div class="team-select-row" style="margin-bottom:14px;">
+      <a class="team-select-btn active" href="streams.html" style="background:var(--accent);color:#fff;border-color:transparent;">月別ランキング</a>
+      <a class="team-select-btn" href="periods.html">期間比較</a>
+    </div>
     <div class="control-row">
       <div class="control-group">
         <label for="rankMonth">月</label>

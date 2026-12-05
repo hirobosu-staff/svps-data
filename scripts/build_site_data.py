@@ -13,6 +13,8 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
     stream_stats.json  … 選手ごとの配信集計（直近30日・直近90日・2026年6月〜・全期間）。比較ページが使う
     streams/{channel_id}.json … 選手1人分の配信一覧。選手詳細の配信分析が使う
     streams/index.json … streams/ にあるチャンネルIDの一覧
+    period_compare.json … 選手ごとの、期間別の配信量（WBリリース〜PS発表・発表〜ドラフト会議・ドラフト会議〜最終ドラフト・
+                          最終ドラフト後と、選手ごとの「平常時・選考期間・プロ入り後」）。periods.html が使う（2026-11-30〜）
     video_ranking.json … レギュラーシーズン中の投稿動画（YouTube の uploads.json と Bilibili の bilibili_videos.json）。
                          配信ランキングページの動画の列と「投稿動画ランキング」が使う（2026-11-30〜）
     stream_ranking.json … 2026年6月以降の全配信（配信ランキングページ streams.html が月・チームごとに集計する）
@@ -197,6 +199,144 @@ def build_video_ranking(out_dir):
     return len(rows)
 
 
+# 期間比較（periods.html）の区切り。日付は日本時間。出典は data/ps_entry.json の sources と periods.html に書いている。
+WB_RELEASE = "2025-06-17"      # Shadowverse: Worlds Beyond のリリース
+PS_ANNOUNCE = "2026-03-05"     # Premier Series 26-27 の発表・選手公募の開始
+# scrape_streams.py の初回のさかのぼり（2026-10-29）は、ライブタブを最大240本・1年前（2025-10-29）まで読んだ。
+# 240本に届いたチャンネルと、1年前より前まで出てきたチャンネルは、最古の配信より前が欠けている可能性がある。
+# backfill_streams_api.py が済んだチャンネルはこの判定を使わず、WB リリースから揃っているとみなす。
+YT_INITIAL_DATE, YT_LIST_CUTOFF, YT_TRUNCATED = "2026-10-29", "2025-10-29", 235
+FIXED_PERIODS = [
+    ("p1", "WBリリース〜PS発表", WB_RELEASE, "2026-03-04"),
+    ("p2", "PS発表〜ドラフト会議", PS_ANNOUNCE, "2026-04-03"),
+    ("p3", "ドラフト会議〜最終ドラフト", "2026-04-04", "2026-06-21"),
+    ("p4", "最終ドラフト後", "2026-06-22", None),
+]
+
+
+def _jst_day(iso):
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(JST).strftime("%Y-%m-%d")
+
+
+def _day_add(day, n):
+    return (datetime.fromisoformat(day) + timedelta(days=n)).strftime("%Y-%m-%d")
+
+
+def _days(a, b):
+    return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).days + 1
+
+
+def build_period_compare(out_dir):
+    """選手ごとに、期間別の配信本数・配信時間・1本あたり再生数（中央値）を書く。
+    データが取れている期間（coverage）だけで数え、days にその日数を入れる（週あたりはページ側で計算する）。
+    coverage は選手が使っている配信先ごとの取得範囲の重なり:
+        YouTube … backfill_streams_api.py が済んだチャンネルは WB リリースから。済んでいなければ最古の配信から
+        Twitch  … twitch_streams.json に取り込んだチャンネルは全期間（TwitchTracker の一覧は最初の配信から載っている）。
+                  終わりは取り込んだ日の前日
+        Bilibili… bilibili_videos.json の since（レギュラーシーズン開始日）から
+    同時配信の選手で Twitch を取り込んでいない場合、Twitch 側は数えない（ページに注記）。"""
+    path = os.path.join(DATA_DIR, "ps_entry.json")
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8") as f:
+        entry = json.load(f)
+    with open(os.path.join(DATA_DIR, "streams.json"), encoding="utf-8") as f:
+        yt = json.load(f)
+    from other_streams import twitch_streams, bilibili_streams
+    tw, bb = twitch_streams(), bilibili_streams()
+    tw_doc = {}
+    if os.path.exists(os.path.join(DATA_DIR, "twitch_streams.json")):
+        with open(os.path.join(DATA_DIR, "twitch_streams.json"), encoding="utf-8") as f:
+            tw_doc = json.load(f).get("channels", {})
+    bb_since = None
+    if os.path.exists(os.path.join(DATA_DIR, "bilibili_videos.json")):
+        with open(os.path.join(DATA_DIR, "bilibili_videos.json"), encoding="utf-8") as f:
+            bdoc = json.load(f)
+        bb_since, bb_until = bdoc.get("since"), bdoc.get("updated")
+    yt_end = yt.get("updated") or datetime.now(JST).strftime("%Y-%m-%d")
+    yt_streams = [s for s in yt.get("streams", []) if s.get("status") == "ok" and s.get("start_at")]
+    with open(os.path.join(DATA_DIR, "players.csv"), encoding="utf-8-sig", newline="") as f:
+        players = list(csv.DictReader(f))
+
+    def metrics(items, a, b):
+        if not a or not b or a > b:
+            return None
+        hit = [s for s in items if a <= _jst_day(s["start_at"]) <= b]
+        views = [s["view_count"] for s in hit if s.get("view_count") is not None]
+        views.sort()
+        med = None
+        if views:
+            m = len(views) // 2
+            med = views[m] if len(views) % 2 else (views[m - 1] + views[m]) / 2
+        return {"days": _days(a, b), "count": len(hit), "sec": sum(s.get("duration_sec") or 0 for s in hit),
+                "med": med, "est": any(s.get("view_est") for s in hit)}
+
+    rows = []
+    for p in players:
+        name = p["player_name"]
+        items, starts, ends, platforms = [], [], [], []
+        m = re.search(r"/channel/([A-Za-z0-9_-]+)", p.get("youtube_url") or "")
+        if m:
+            cid = m.group(1)
+            mine = [s for s in yt_streams if s["channel_id"] == cid]
+            earliest = min((_jst_day(s["start_at"]) for s in mine), default=None)
+            initial = sum(1 for s in mine if s["start_at"] < YT_INITIAL_DATE)
+            if yt.get("channels", {}).get(cid, {}).get("api_backfill_from") or earliest is None:
+                starts.append(WB_RELEASE)
+            elif initial < YT_TRUNCATED and earliest >= YT_LIST_CUTOFF:
+                # 初回のさかのぼりが上限に届かず、1年前の区切りより前の配信も出てこなかった＝
+                # ライブタブにそれより前のアーカイブが無い（YouTube では配信していない、または消している）
+                starts.append(WB_RELEASE)
+            else:
+                starts.append(earliest)
+            ends.append(yt_end)
+            items += mine
+            platforms.append("youtube")
+        m = re.search(r"twitch\.tv/([A-Za-z0-9_]+)", p.get("twitch_url") or "")
+        if m and m.group(1).lower() in tw_doc:
+            login = m.group(1).lower()
+            starts.append(WB_RELEASE)
+            ends.append(_day_add(tw_doc[login]["imported"], -1))
+            items += [s for s in tw if s["channel_id"] == f"twitch_{login}"]
+            platforms.append("twitch")
+        m = re.search(r"space\.bilibili\.com/(\d+)", p.get("bilibili_url") or "")
+        if m and bb_since:
+            starts.append(bb_since)
+            ends.append(bb_until)
+            items += [s for s in bb if s["channel_id"] == f"bilibili_{m.group(1)}"]
+            platforms.append("bilibili")
+        cov_from = max(max(starts), WB_RELEASE) if starts else None
+        cov_to = min(ends) if ends else None
+        e = entry["players"].get(name, {})
+        route = e.get("route")
+        joined = entry["routes"].get(route, {}).get("date")
+        periods = {}
+
+        def clip(a, b):
+            b = b or cov_to
+            if not cov_from or not cov_to:
+                return None, None
+            return max(a, cov_from), min(b, cov_to)
+
+        for pid, _, a, b in FIXED_PERIODS:
+            ca, cb = clip(a, b)
+            periods[pid] = metrics(items, ca, cb)
+        periods["normal"] = periods["p1"]
+        if joined:
+            periods["sel"] = metrics(items, *clip(PS_ANNOUNCE, joined))
+            periods["pro"] = metrics(items, *clip(_day_add(joined, 1), None))
+        rows.append({"name": name, "team_tag": p["team_tag"], "team_name": p["team_name"],
+                     "route": route, "detail": e.get("detail", ""), "joined": joined,
+                     "platforms": platforms, "twitch_missing": bool(p.get("twitch_url")) and "twitch" not in platforms,
+                     "coverage_from": cov_from, "coverage_to": cov_to, "periods": periods})
+    write_json(os.path.join(out_dir, "period_compare.json"), {
+        "fixed": [{"id": pid, "label": label, "from": a, "to": b} for pid, label, a, b in FIXED_PERIODS],
+        "wb_release": WB_RELEASE, "announce": PS_ANNOUNCE, "data_to": yt_end,
+        "routes": entry["routes"], "sources": entry["sources"], "players": rows,
+    })
+    return len(rows)
+
+
 def build_twitch_summary(out_dir):
     """data/twitch_summary.json（TwitchTracker 公開APIの直近30日の集計）の、選手ごとの最新の日の値だけを書く。
     選手詳細の配信分析で、Twitch の配信を取り込んでいない同時配信の選手にも Twitch の規模を出すため。"""
@@ -224,6 +364,7 @@ def main():
     channels, streams = build_streams(out_dir)
     build_twitch_summary(out_dir)
     build_video_ranking(out_dir)
+    build_period_compare(out_dir)
     from build_contribution import write as write_contribution  # 同じ scripts/ にある
     contrib_players = write_contribution(out_dir)
     print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players -> {out_dir}")

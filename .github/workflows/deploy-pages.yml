@@ -23,6 +23,7 @@ on:
       - "data/twitch_streams.json"
       - "data/twitch_conversion.json"
       - "data/twitch_summary.json"
+      - "data/ps_entry.json"
       - "data/contribution_manual.json"
       - "scripts/build_site_data.py"
       - "scripts/build_contribution.py"

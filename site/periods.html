@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配信の期間比較 | Shadowverse Premier Series 26-27 選手データ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn active" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// 配信の期間比較（2026-11-30〜）。選考の前から配信していたか、選考期間だけ増やしたかを見るためのページ。
+// 元データは scripts/build_site_data.py が作る data/period_compare.json（期間ごとの配信本数・配信時間・再生数の中央値と、
+// 記録が取れている日数）。週あたりへの換算・比率・傾向の判定はここでする。
+// 区切り方は2通り:
+//   選手ごと … 平常時（WBリリース〜PS発表の前日）・選考期間（PS発表〜その選手がチームに入った日）・プロ入り後（その翌日〜）。
+//              ドラフト会議（4/3）で入った選手と最終ドラフト（6/21）で入った選手で、選考期間の長さが違う。
+//   共通の日付 … WBリリース〜PS発表・PS発表〜ドラフト会議・ドラフト会議〜最終ドラフト・最終ドラフト後の4区間。
+const DATA_URL = "data/period_compare.json";
+const METRICS = [
+  { id: "hours", label: "配信時間（週あたり）", unit: "h", value: m => m.sec / 3600 * 7 / m.days, fmt: v => v.toFixed(1) },
+  { id: "count", label: "配信本数（週あたり）", unit: "本", value: m => m.count * 7 / m.days, fmt: v => v.toFixed(1) },
+  { id: "med", label: "1本あたり再生数（中央値）", unit: "回", value: m => m.med, fmt: v => fmtNum(Math.round(v)) },
+];
+const PER_PLAYER = [
+  { id: "normal", label: "平常時", sub: "WBリリース〜PS発表" },
+  { id: "sel", label: "選考期間", sub: "PS発表〜入団" },
+  { id: "pro", label: "プロ入り後", sub: "入団の翌日〜" },
+];
+// 傾向の判定（配信時間の週あたりで判定。しきい値はページ下に書いている）
+const UP = 1.5, DOWN = 0.67, KEEP = 0.67, FEW = 1;
+
+let DATA = null;
+const state = { mode: "player", metric: "hours", route: "", team: "", sort: { key: "ratio1", desc: true } };
+
+function md(d) { return d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : ""; }
+function ymd(d) { return d ? `${d.slice(0, 4)}/${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : ""; }
+function daysBetween(a, b) { return Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000) + 1; }
+function addDay(d, n) { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
+// 区間の正式な範囲（記録が欠けている分を「＊」で示すため）
+function periodRange(row, pid) {
+  if (state.mode === "fixed") {
+    const p = DATA.fixed.find(x => x.id === pid);
+    return [p.from, p.to || DATA.data_to];
+  }
+  if (pid === "normal") return [DATA.wb_release, addDay(DATA.announce, -1)];
+  if (pid === "sel") return [DATA.announce, row.joined];
+  return [addDay(row.joined, 1), DATA.data_to];
+}
+
+function columns() {
+  return state.mode === "fixed"
+    ? DATA.fixed.map(p => ({ id: p.id, label: p.label, sub: `${md(p.from)}〜${p.to ? md(p.to) : ""}` }))
+    : PER_PLAYER;
+}
+
+function metricValue(row, pid) {
+  const m = row.periods[pid];
+  if (!m || !m.days) return null;
+  return METRICS.find(x => x.id === state.metric).value(m);
+}
+
+function hoursOf(row, pid) {
+  const m = row.periods[pid];
+  return m && m.days ? m.sec / 3600 * 7 / m.days : null;
+}
+
+// 比率。分母が0で分子があれば「新規」、両方0なら null
+function ratio(a, b) {
+  if (a == null || b == null) return null;
+  if (b === 0) return a > 0 ? Infinity : null;
+  return a / b;
+}
+function ratioText(r) {
+  if (r == null) return "-";
+  if (r === Infinity) return "新規";
+  return `${r.toFixed(2)}倍`;
+}
+function ratioClass(r) {
+  if (r == null) return "";
+  if (r === Infinity || r >= UP) return "change-up";
+  if (r <= DOWN) return "change-down";
+  return "";
+}
+
+function trend(row) {
+  const n = hoursOf(row, "normal"), s = hoursOf(row, "sel"), p = hoursOf(row, "pro");
+  if (n == null || s == null || p == null) return "記録不足";
+  if (n < FEW && s < FEW) return p >= FEW ? "プロ入り後に増加" : "配信が少ない";
+  const keep = p >= s * KEEP;
+  if (n < FEW) return keep ? "選考期間に始め、プロ入り後も継続" : "選考期間に始め、プロ入り後は減少";
+  const r = s / n;
+  if (r >= UP) return keep ? "選考期間に増やし、プロ入り後も継続" : "選考期間だけ増加";
+  if (r <= DOWN) return "選考期間に減少";
+  return keep ? "平常時から同程度" : "プロ入り後に減少";
+}
+
+function cellHTML(row, pid) {
+  const v = metricValue(row, pid);
+  const m = row.periods[pid];
+  if (v == null) return `<td class="num">-</td>`;
+  const [a, b] = periodRange(row, pid);
+  const partial = m.days < daysBetween(a, b);
+  const metric = METRICS.find(x => x.id === state.metric);
+  const est = state.metric === "med" && m.est ? "※" : "";
+  const title = `記録のある${m.days}日間で${m.count}本・${(m.sec / 3600).toFixed(1)}時間${partial ? `（この区間${daysBetween(a, b)}日のうち、記録は${m.days}日分）` : ""}`;
+  return `<td class="num" title="${escapeAttr(title)}">${metric.fmt(v)}${est}${partial ? `<span class="period-partial">＊</span>` : ""}</td>`;
+}
+
+// 区間ごとの値を並べた小さな棒（その選手の最大値を高さいっぱいにする）
+function barsHTML(row, cols) {
+  const vals = cols.map(c => metricValue(row, c.id));
+  const max = Math.max(0, ...vals.filter(v => v != null));
+  const w = 12, gap = 4, h = 26;
+  const bars = vals.map((v, i) => {
+    const x = i * (w + gap);
+    if (v == null) return `<rect x="${x}" y="${h - 2}" width="${w}" height="2" fill="#d9dbe0"/>`;
+    const bh = max > 0 ? Math.max(1.5, v / max * (h - 2)) : 1.5;
+    return `<rect x="${x}" y="${(h - bh).toFixed(1)}" width="${w}" height="${bh.toFixed(1)}" fill="${TEAM_COLORS[row.team_tag] || "#888"}"/>`;
+  }).join("");
+  return `<svg class="period-bars" width="${cols.length * (w + gap) - gap}" height="${h}" aria-hidden="true">${bars}</svg>`;
+}
+
+function rowsForView() {
+  return DATA.players.filter(r => (!state.route || r.route === state.route) && (!state.team || r.team_tag === state.team));
+}
+
+function sortValue(row, key) {
+  if (key === "name") return row.name;
+  if (key === "ratio1" || key === "ratio2") {
+    const r = key === "ratio1" ? ratio(metricValue(row, "sel"), metricValue(row, "normal"))
+      : ratio(metricValue(row, "pro"), metricValue(row, "sel"));
+    return r == null ? -1 : r === Infinity ? 1e9 : r;
+  }
+  const v = metricValue(row, key);
+  return v == null ? -1 : v;
+}
+
+function tableHTML() {
+  const cols = columns();
+  const perPlayer = state.mode === "player";
+  const keys = cols.map(c => c.id).concat(perPlayer ? ["ratio1", "ratio2"] : []);
+  if (!keys.includes(state.sort.key)) state.sort = { key: keys[keys.length - 1], desc: true };
+  const rows = rowsForView().slice().sort((a, b) => {
+    const va = sortValue(a, state.sort.key), vb = sortValue(b, state.sort.key);
+    return (va < vb ? -1 : va > vb ? 1 : 0) * (state.sort.desc ? -1 : 1) || a.name.localeCompare(b.name, "ja");
+  });
+  const th = (key, label, sub) => {
+    const on = state.sort.key === key;
+    return `<th class="num sortable ${on ? "active" : ""}" data-sort="${key}">${label}${sub ? `<div class="period-sub">${sub}</div>` : ""}<span class="sort-arrow">${on ? (state.sort.desc ? "▼" : "▲") : "▼"}</span></th>`;
+  };
+  const metric = METRICS.find(x => x.id === state.metric);
+  return `<div class="table-scroll"><table class="rank-table stream-team period-table">
+    <thead><tr><th>選手</th><th>入団</th>
+      ${cols.map(c => th(c.id, c.label, c.sub)).join("")}
+      <th class="period-bars-h">推移</th>
+      ${perPlayer ? th("ratio1", "選考期間÷平常時") + th("ratio2", "プロ入り後÷選考期間") + `<th>傾向（配信時間）</th>` : ""}
+    </tr></thead>
+    <tbody>${rows.map(r => {
+      const r1 = ratio(metricValue(r, "sel"), metricValue(r, "normal"));
+      const r2 = ratio(metricValue(r, "pro"), metricValue(r, "sel"));
+      const badges = r.platforms.filter(p => p !== "youtube").map(p => `<span class="stream-platform">${STREAM_PLATFORM_LABEL[p]}</span>`).join("")
+        + (r.twitch_missing ? `<span class="stream-platform">Twitch未集計</span>` : "");
+      const route = DATA.routes[r.route];
+      return `<tr>
+        <td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}#streamAnalysis">${teamLogoHTML(r.team_tag, 18)}${escapeAttr(r.name)}</a>${badges}</td>
+        <td class="period-route">${route ? `${route.label}${r.detail ? `<div class="period-sub">${escapeAttr(r.detail)}・${md(r.joined)}</div>` : ""}` : "-"}</td>
+        ${cols.map(c => cellHTML(r, c.id)).join("")}
+        <td>${barsHTML(r, cols)}</td>
+        ${perPlayer ? `<td class="num"><span class="${ratioClass(r1)}">${ratioText(r1)}</span></td>
+          <td class="num"><span class="${ratioClass(r2)}">${ratioText(r2)}</span></td>
+          <td class="period-trend">${trend(r)}</td>` : ""}
+      </tr>`;
+    }).join("")}</tbody></table></div>
+    <p class="stream-note">数値は${metric.label}${metric.unit === "回" ? "" : `（${metric.unit}）`}。数字にマウスを重ねると、元の本数・時間と記録のある日数が出ます。＊はその区間の一部しか記録が無い（記録のある日数だけで週あたりに直している）ことを示します。${state.metric === "med" ? escapeAttr(STREAM_EST_NOTE) : ""}</p>`;
+}
+
+function periodsHTML() {
+  const fixed = DATA.fixed.map(p => `<tr><td>${escapeAttr(p.label)}</td><td>${ymd(p.from)}〜${p.to ? ymd(p.to) : `${ymd(DATA.data_to)}（最新のデータ）`}</td><td class="num">${daysBetween(p.from, p.to || DATA.data_to)}日</td></tr>`).join("");
+  return `<table class="rank-table period-def">
+    <thead><tr><th>区間</th><th>期間（日本時間）</th><th class="num">日数</th></tr></thead>
+    <tbody>${fixed}</tbody></table>
+    <p class="stream-note">「選手ごと」の区切りでは、平常時は ${ymd(DATA.wb_release)}〜${ymd(addDay(DATA.announce, -1))}、選考期間は ${ymd(DATA.announce)}（PS発表・選手公募の開始）からその選手が入団した日まで、プロ入り後はその翌日から ${ymd(DATA.data_to)} までです。入団した日は、ドラフト会議（逆指名・契約継続を含む）の選手が ${ymd(DATA.routes.draft.date)}、最終ドラフトの選手が ${ymd(DATA.routes.final_draft.date)} です。</p>`;
+}
+
+function selectHTML(id, label, options, value) {
+  return `<div class="control-group"><label for="${id}">${label}</label><select id="${id}">${options.map(([v, t]) => `<option value="${v}" ${v === value ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
+}
+
+function draw() {
+  document.getElementById("periodTable").innerHTML = tableHTML();
+  document.querySelectorAll("#periodTable th[data-sort]").forEach(th => th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    state.sort = { key, desc: state.sort.key === key ? !state.sort.desc : true };
+    draw();
+  }));
+  const url = new URL(location.href);
+  url.searchParams.set("mode", state.mode); url.searchParams.set("metric", state.metric);
+  state.route ? url.searchParams.set("route", state.route) : url.searchParams.delete("route");
+  state.team ? url.searchParams.set("team", state.team) : url.searchParams.delete("team");
+  history.replaceState(null, "", url);
+}
+
+async function boot() {
+  const app = document.getElementById("app");
+  try {
+    const resp = await fetch(DATA_URL);
+    if (!resp.ok) throw new Error(`${DATA_URL}: HTTP ${resp.status}`);
+    DATA = await resp.json();
+  } catch (err) {
+    app.innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const params = new URLSearchParams(location.search);
+  if (["player", "fixed"].includes(params.get("mode"))) state.mode = params.get("mode");
+  if (METRICS.some(m => m.id === params.get("metric"))) state.metric = params.get("metric");
+  if (DATA.routes[params.get("route")]) state.route = params.get("route");
+  const teams = [];
+  DATA.players.forEach(r => { if (!teams.find(t => t.tag === r.team_tag)) teams.push({ tag: r.team_tag, name: r.team_name }); });
+  if (teams.some(t => t.tag === params.get("team"))) state.team = params.get("team");
+  const src = s => `<a href="${escapeAttr(s[1])}" target="_blank" rel="noopener">${escapeAttr(s[0])}</a>`;
+
+  app.innerHTML = `
+    <div class="team-select-row" style="margin-bottom:14px;">
+      <a class="team-select-btn" href="streams.html">月別ランキング</a>
+      <a class="team-select-btn active" href="periods.html" style="background:var(--accent);color:#fff;border-color:transparent;">期間比較</a>
+    </div>
+    <h2 class="stream-rank__h">配信の期間比較</h2>
+    <p class="stream-note">現PS選手の配信量を、Shadowverse: Worlds Beyond のリリースからPSの発表まで（平常時）、PS発表から入団まで（選考期間）、入団後（プロ入り後）に分けて比べます。選考の前から配信を続けていたか、選考期間だけ増やしたかを見るためのページです。</p>
+    ${periodsHTML()}
+    <div class="control-row" style="margin-top:16px;">
+      ${selectHTML("pMode", "区切り方", [["player", "選手ごと（平常時・選考期間・プロ入り後）"], ["fixed", "共通の日付（4区間）"]], state.mode)}
+      ${selectHTML("pMetric", "指標", METRICS.map(m => [m.id, m.label]), state.metric)}
+      ${selectHTML("pRoute", "入団", [["", "全員"], ["draft", "ドラフト会議（4/3）"], ["final_draft", "最終ドラフト（6/21）"]], state.route)}
+      ${selectHTML("pTeam", "チーム", [["", "すべて"]].concat(teams.map(t => [t.tag, t.name])), state.team)}
+    </div>
+    <div id="periodTable"></div>
+    <h3 class="stream-rank__sub">見方と注意</h3>
+    <ul class="stream-note period-notes">
+      <li>対象は YouTube のライブアーカイブ（メンバー限定は含まない）、取り込んだ Twitch の配信（Chappy）、Bilibili のライブ配信（Mishadow51。7月11日以降の録画のみで、再生数は無し）です。「Twitch未集計」の選手は Twitch でも配信していますが、Twitch 側は入っていません。</li>
+      <li>YouTube はアーカイブが残っている配信だけを数えます。アーカイブを消している配信や、記録が始まる前の配信は数えられません。記録が区間の途中から始まる選手は＊が付き、記録のある日数だけで週あたりに直しています。</li>
+      <li>比率は、選んだ指標で「選考期間÷平常時」と「プロ入り後÷選考期間」を出しています。${UP}倍以上を増加（緑）、${DOWN}倍以下を減少（赤）として色を付けています。平常時が0で選考期間に配信があるときは「新規」です。</li>
+      <li>傾向は指標の選択にかかわらず配信時間（週あたり）で判定しています。平常時・選考期間とも週${FEW}時間未満は「配信が少ない」、平常時が週${FEW}時間未満で選考期間に配信があれば「選考期間に始め」、選考期間÷平常時が${UP}倍以上なら「選考期間に増やし」、${DOWN}倍以下なら「選考期間に減少」です。続けて、プロ入り後が選考期間の${KEEP}倍以上なら「継続」、それ未満なら「減少」と付けています。</li>
+      <li>1本あたり再生数は今の再生数です。古い配信ほど、後から見られた分も入っています。</li>
+      <li>出典: ${src(DATA.sources.schedule)}、${src(DATA.sources.draft)}、${src(DATA.sources.final_draft)}。Shadowverse: Worlds Beyond のリリース日（2025年6月17日）は<a href="https://gamebiz.jp/news/427856" target="_blank" rel="noopener">gamebiz の記事</a>によります。</li>
+    </ul>`;
+  const bind = (id, key) => document.getElementById(id).addEventListener("change", e => { state[key] = e.target.value; draw(); });
+  bind("pMode", "mode"); bind("pMetric", "metric"); bind("pRoute", "route"); bind("pTeam", "team");
+  draw();
+}
+
+boot();
+</script>
+</body>
+</html>

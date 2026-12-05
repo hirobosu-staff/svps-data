@@ -1,0 +1,51 @@
+{
+ "note": "現PS選手がどの選考でチームに入ったか。配信の期間比較（periods.html）で「選考期間」「プロ入り後」の区切りに使う。手入力（2026-11-30）。",
+ "sources": {
+  "draft": ["GameWith「プレミアシリーズ（プロリーグ）まとめ」ドラフト会議結果まとめ・各チームの選手状況一覧", "https://gamewith.jp/shadowverse-wb/553077"],
+  "final_draft": ["ファミ通「Shadowverse Premier Series 26-27」最終ドラフト結果（2026年6月21日、Shadowverse Fes 2026）", "https://www.famitsu.com/article/202606/79007"],
+  "schedule": ["4Gamer「Shadowverse Premier Series 26-27」発表・選手公募・日程（2026年3月5日）", "https://www.4gamer.net/games/760/G076037/20260305073/index_2.html"]
+ },
+ "routes": {
+  "draft": {"label": "ドラフト会議", "date": "2026-04-03"},
+  "final_draft": {"label": "最終ドラフト", "date": "2026-06-21"}
+ },
+ "players": {
+  "Atom": {"route": "draft", "detail": "逆指名"},
+  "ふえた": {"route": "draft", "detail": "2巡目"},
+  "Winter": {"route": "draft", "detail": "3巡目"},
+  "空白": {"route": "draft", "detail": "4巡目"},
+  "ふぇぐ": {"route": "final_draft", "detail": "1位"},
+  "CQCQ": {"route": "draft", "detail": "逆指名"},
+  "ヘイム": {"route": "draft", "detail": "2巡目"},
+  "TBT": {"route": "draft", "detail": "3巡目"},
+  "ねぎま": {"route": "final_draft", "detail": "1位"},
+  "ミル": {"route": "draft", "detail": "契約継続"},
+  "ユーリ": {"route": "draft", "detail": "契約継続"},
+  "かなで": {"route": "draft", "detail": "3巡目"},
+  "MingiGod": {"route": "final_draft", "detail": "1位"},
+  "Mishadow51": {"route": "draft", "detail": "1巡目"},
+  "Terarina": {"route": "draft", "detail": "2巡目"},
+  "monakawan": {"route": "draft", "detail": "3巡目"},
+  "まっつ": {"route": "final_draft", "detail": "1位"},
+  "マイト": {"route": "draft", "detail": "逆指名"},
+  "glory": {"route": "draft", "detail": "2巡目"},
+  "Toby": {"route": "draft", "detail": "3巡目"},
+  "Spicies": {"route": "draft", "detail": "4巡目"},
+  "もっちゃま": {"route": "final_draft", "detail": "1位"},
+  "あぐのむ": {"route": "draft", "detail": "逆指名"},
+  "たばた": {"route": "draft", "detail": "2巡目"},
+  "ぱらちゃん": {"route": "draft", "detail": "3巡目"},
+  "拓海": {"route": "draft", "detail": "4巡目"},
+  "つきあかめん": {"route": "final_draft", "detail": "1位"},
+  "折り紙": {"route": "draft", "detail": "2巡目"},
+  "山田レクイエム": {"route": "final_draft", "detail": "1位"},
+  "Chappy": {"route": "final_draft", "detail": "2位"},
+  "ぱんさく": {"route": "final_draft", "detail": "3位"},
+  "Stylish_deko": {"route": "final_draft", "detail": "4位"},
+  "Era53": {"route": "draft", "detail": "契約継続"},
+  "rikka": {"route": "draft", "detail": "契約継続"},
+  "だーよね": {"route": "draft", "detail": "3巡目"},
+  "Hirobosu": {"route": "final_draft", "detail": "1位"},
+  "智念せいら": {"route": "final_draft", "detail": "2位"}
+ }
+}
