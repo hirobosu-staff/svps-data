@@ -404,6 +404,12 @@ a.stream-rank__title { color: inherit; text-decoration: none; line-height: 1.5; 
 a.stream-rank__title:hover { color: var(--accent); }
 .stream-rank__when { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .stream-rank__views { font-weight: 700; }
+/* 貢献度のチーム活動（contribution.html、2026-12-08〜） */
+.contrib-acts { margin: 8px 0 16px; }
+.contrib-acts summary { cursor: pointer; font-size: 13px; color: var(--accent); margin-bottom: 8px; }
+table.rank-table.contrib-act-list td { font-size: 12px; vertical-align: top; }
+.contrib-act-date { white-space: nowrap; }
+table.rank-table.contrib-team-act td.num, table.rank-table.contrib-team-act th.num { text-align: right; white-space: nowrap; }
 /* 配信の期間比較（periods.html、2026-11-30〜） */
 .period-sub { font-size: 11px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 .period-partial { font-size: 11px; color: var(--text-muted); margin-left: 1px; }

@@ -36,7 +36,7 @@
 //   選手ごと … 平常時（WBリリース〜PS発表の前日）・選考期間（PS発表〜その選手がチームに入った日）・プロ入り後（その翌日〜）。
 //              ドラフト会議（4/3）で入った選手と最終ドラフト（6/21）で入った選手で、選考期間の長さが違う。
 //   共通の日付 … WBリリース〜PS発表・PS発表〜ドラフト会議・ドラフト会議〜最終ドラフト・最終ドラフト後の4区間。
-const DATA_URL = "data/period_compare.json";
+const PERIOD_DATA_URL = "data/period_compare.json";
 const METRICS = [
   { id: "hours", label: "配信時間（週あたり）", unit: "h", value: m => m.sec / 3600 * 7 / m.days, fmt: v => v.toFixed(1) },
   { id: "count", label: "配信本数（週あたり）", unit: "本", value: m => m.count * 7 / m.days, fmt: v => v.toFixed(1) },
@@ -225,8 +225,8 @@ function draw() {
 async function boot() {
   const app = document.getElementById("app");
   try {
-    const resp = await fetch(DATA_URL);
-    if (!resp.ok) throw new Error(`${DATA_URL}: HTTP ${resp.status}`);
+    const resp = await fetch(PERIOD_DATA_URL);
+    if (!resp.ok) throw new Error(`${PERIOD_DATA_URL}: HTTP ${resp.status}`);
     DATA = await resp.json();
   } catch (err) {
     app.innerHTML = loadErrorHTML(err);

@@ -19,7 +19,9 @@
   "Q8": 5,
   "Q16": 4,
   "Q3": 1.5,
-  "L": 5
+  "L": 5,
+  "T": 5,
+  "X": 3
  },
  "live_from": "2026-08-03",
  "ladder_from_period": "クロニクル・オブ・デスティニー 前半戦",
@@ -44,6 +46,7 @@
    "Mishadow"
   ]
  },
+ "team_adjustments": {},
  "players": [
   {
    "player": "Toby",

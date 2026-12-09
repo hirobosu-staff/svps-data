@@ -1,10 +1,12 @@
 name: Live viewer polling
 
 # 配信中の同時接続数（同接）を記録する（scripts/poll_live.py 参照、2026-11-29〜）。
-# 1時間ごとに起動し、1回の実行で約57分間、2分おきに YouTube・Twitch・Bilibili の配信状況を読む。
-# 前の実行が終わるまで次の実行は待つ（concurrency）ので、起動が遅れても記録は途切れにくい。
+# 2026-12-09〜 Shadowverse Vision の配信状況API（https://shadowverse-vision.com/api/live）を2分おきに読む。
+# 1回の実行は約5時間45分。終わる直前に次の実行を自分で起動する（workflow_dispatch）ので、記録が途切れない。
+# 定期実行（schedule）は GitHub 側で間引かれて1日2〜3回しか動かないことがあるため、連鎖が切れたときの再開用にだけ残す。
+# 前の実行が終わるまで次の実行は待つ（concurrency）。止めたいときは Actions の画面でこのワークフローを無効にする。
 # 結果はコミットせず actions/cache に置く。毎日の更新（daily-update.yml）が同じキャッシュを読んで
-# data/live_sessions.json に取り込み、1日1回だけコミットする。
+# data/live_sessions/YYYY-MM.json に取り込み、1日1回だけコミットする。
 # 公開リポジトリのため Actions の実行時間は無料（上限なし）。
 
 on:
@@ -14,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # 次の実行を起動するため
 
 concurrency:
   group: "live-poll"
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   poll:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 355
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,9 +49,7 @@ jobs:
         working-directory: scripts
         run: python poll_live.py
         env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
-          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          LIVE_RUN_SECONDS: "20700"
 
       - name: Save live state
         if: always()
@@ -56,3 +57,10 @@ jobs:
         with:
           path: live_state
           key: live-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Start next run
+        # 次の実行は、この実行が終わる（キャッシュの保存が済む）まで concurrency で待ってから始まる
+        if: ${{ !cancelled() }}
+        run: gh workflow run live-poll.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

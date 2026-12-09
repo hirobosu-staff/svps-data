@@ -2,7 +2,8 @@
 
 daily-update.yml から呼ぶ。poll_live.py はコミットを増やさないため結果を Actions のキャッシュ
 （live_state/sessions.json、直近14日分）にだけ書いている。ここでそれを読み、配信の開始日（日本時間）の
-月ごとのファイルに、配信ごとのキー（key）でまとめる（同じキーは新しい方で上書き）。既存の行は消さない。
+月ごとのファイルに、配信ごとのキー（key）でまとめる。同じキーは新しい方で上書きするが、
+既存の行の方が記録率（coverage）が高い場合は既存の行を残す。既存の行は消さない。
 月ごとに分けているのは、毎日のコミットで書き換わるファイルを小さく保つため。
 
 使い方: python merge_live_sessions.py [live_state/sessions.json のパス]
@@ -45,7 +46,11 @@ def main():
             current = []
         merged = {s["key"]: s for s in current}
         before = dict(merged)
-        merged.update({s["key"]: s for s in rows})
+        for s in rows:
+            old = merged.get(s["key"])
+            if old and (old.get("coverage") or 0) > (s.get("coverage") or 0):
+                continue
+            merged[s["key"]] = s
         if merged == before:
             print(f"[live-merge] {month}: 変更なし")
             continue

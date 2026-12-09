@@ -15,7 +15,7 @@ svps-tracker/
 ├── .github/workflows/daily-update.yml   毎日実行されるGitHub Actions（スクレイピング〜データ更新〜Pages公開）
 ├── .github/workflows/deploy-pages.yml   site/やdata/history.csv・players.csv・player_images.jsonを
 │                                          pushした時だけ動く、スクレイピングを伴わない即時デプロイ用ワークフロー
-├── .github/workflows/live-poll.yml      1時間ごとに起動し、約57分間2分おきに配信中の同接を記録する（コミットはしない。
+├── .github/workflows/live-poll.yml      約5時間45分ずつ連続で動き、2分おきに配信中の同接を記録する（コミットはしない。
 │                                          詳細は「配信中の同接の記録について」）
 ├── scripts/
 │   ├── common.py               共通処理（選手マスタ読み込み、CSV書き出しなど）
@@ -36,8 +36,10 @@ svps-tracker/
 │   ├── scrape_twitch_summary.py TwitchTracker の公開API（直近30日の集計）を data/twitch_summary.json に毎日記録する
 │   ├── import_twitchtracker.py TwitchTracker の配信一覧ページ（保存したHTML）から data/twitch_streams.json に取り込む（手動）
 │   ├── fit_twitch_conversion.py Twitch の平均同接・配信時間を再生数に換算する式を data/twitch_conversion.json に書く（手動）
+│   ├── team_activity.py        貢献度の「チーム活動」「チーム横断」の元データを、配信・チーム公式YouTube・手入力から集める
+│   ├── scrape_team_channels.py 各チームの公式YouTubeの動画・配信を data/team_videos.json に毎日取り直す
 │   ├── other_streams.py        Twitch・Bilibili の配信を streams.json と同じ形に直す（build_site_data.py / build_contribution.py が使う）
-│   ├── poll_live.py            配信中の同接（YouTube・Twitch・Bilibili）を記録する（live-poll.yml から実行）
+│   ├── poll_live.py            配信中の同接（Shadowverse Vision の配信状況API）を記録する（live-poll.yml から実行）
 │   ├── merge_live_sessions.py  poll_live.py の記録を data/live_sessions/YYYY-MM.json に取り込む（毎日自動）
 │   ├── build_contribution.py   貢献度を毎日の取得データ＋data/contribution_manual.json から計算し contribution.json を作る（公開時）
 │   ├── build_site_data.py      公開時に、ページが読む小さな集計済みファイルを作る（Pagesのビルド時に実行。詳細は「ページの読み込みの軽量化について」）
@@ -409,10 +411,21 @@ python scrape_svlabo_battle_details.py \
 | ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。満点の基準は最多回数の選手 | 自動（新しい期間も自動で入る） |
 | 表彰・大会加点・note・WGP予選 | `data/contribution_manual.json` | 手入力 |
 | Twitchのみの選手（Chappy）の配信 | `twitch_streams.json` の配信ごとの平均同接と配信時間を `twitch_conversion.json` の式で再生数に換算し、YouTube の選手と同じ「ライブ合計」「1本あたり（中央値）」で採点（`send` が `twitch`）。2026-11-29 までは11月4日の視聴時間からの推計（`send` が `twitch_est`） | 取り込み時（2026-11-30〜） |
+| チーム活動（配点5）・チーム横断（配点3） | `team_activity.py` が集めた2026-06-22以降の参加件数を、最多の選手を満点にして対数で比べる（`5 × log(1＋件数) ÷ log(1＋最多件数)`）。チームごとの件数と点数も同じ式で出す。詳細は「チーム活動について」 | 自動（2026-12-08〜）。外部大会のコーチなどは手入力 |
 | Bilibiliが主な配信先の選手（Mishadow51）の配信 | 投稿動画は YouTube と `bilibili_videos.json`（本人の投稿一覧に出る動画。共同クレジットの動画を含み、ライブ配信の録画は除く）の合計再生数。ライブ合計・1本あたりの2項目は、PS・note・表彰・投稿動画・ショートの合計から換算（`send` が `bilibili`） | 自動（2026-11-29〜） |
 
 満点の基準（競技の最高素点、ライブ再生数・1本あたり・投稿動画の最高値）も毎回計算し直すので、
 他の選手の数字が伸びると、自分の点数が下がることがあります。
+
+### 個人とチームの補正（2026-12-08〜）
+
+- 個人の貢献度 = PS・配信・note・表彰の合計（小数第1位で丸め）＋ 大会加点 ＋ WGP予選 ＋ ランクマッチ補正 ＋ チーム活動 ＋ チーム横断 ＋ 手入力の補正
+- チームの貢献度 = 所属選手の個人の貢献度の平均 ＋ チームの補正（チーム活動・チーム横断の点〔チームごとの件数で計算〕＋ 手入力のチームの補正）。
+  貢献度ページの「チーム別の貢献度」のグラフと「チームの補正」の表はこの値。選手個人のチーム活動の点は平均の中に入っており、
+  チームの補正とは別に数える
+- 手入力の補正は、個人は `players` の該当選手に `"adjustments": [{"label": "名前", "points": 1.5, "note": "理由", "url": "出典"}]`、
+  チームは `"team_adjustments": {"RC": [{"label": "名前", "points": -1, "note": "理由", "url": "出典"}]}`（キーは players.csv の team_tag）。
+  マイナスも書ける。グラフではマイナス分を棒の右端に薄く塗って破線で囲み、濃い部分の長さが合計点になる
 
 ### 手入力分の追加（`data/contribution_manual.json`）
 
@@ -799,25 +812,29 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
 ライブ配信の再生数が無い Twitch（Chappy と同時配信の7名）と Bilibili（Mishadow51）を YouTube と同じ基準で
 比べるため、2026-11-29 から配信中の同接を自分たちで記録しています。
 
-- `live-poll.yml` が毎時41分に起動し、1回の実行で約57分間、2分おきに全選手の配信状況を読む。
-  前の実行が終わるまで次の実行は待つので、起動が遅れても記録が途切れにくい
-- YouTube: 各チャンネルの動画フィード（RSS）で新しい動画IDを見つけ、`videos.list` で `concurrentViewers` を読む。
-  1日およそ700ユニット（上限1万）
-- Twitch: Helix API の Get Streams で `viewer_count` を読む。GitHub Secrets の `TWITCH_CLIENT_ID` と
-  `TWITCH_CLIENT_SECRET` が必要（下記）。登録するまでは Twitch だけ記録されない
-- Bilibili: 配信ルームの公開API（キー不要）。Bilibili は正確な同接を公開していないため、`onlineNum`（視聴者一覧の人数）を
-  同接として記録し、`online`（人気値）と `watched`（その配信を見た人数の累計「〇人看过」）も残す
+- 取得元は Shadowverse Vision（非公式ファンサイト、https://shadowverse-vision.com/ ）の配信状況API
+  `https://shadowverse-vision.com/api/live`（2026-12-09〜）。PS選手全員の YouTube・Twitch・Bilibili と、
+  チームのアナリストの配信が1回の読み取りで取れる。robots.txt は全ページ許可。`playerId` は `players.csv` の `ps_slug` と同じ。
+  アナリストは `playerId` が `staff:チーム/名前` で、記録では `staff` が true になる
+- Shadowverse Vision 側で値が最大8分ほどキャッシュされるため、`updatedAt` が新しくなった回だけ記録する
+- `live-poll.yml` は1回の実行で約5時間45分、2分おきに読み、終わる直前に次の実行を自分で起動する。
+  毎時41分の定期実行は、GitHub 側で間引かれて1日2〜3回しか動かないことがあるため、連鎖が切れたときの再開用
+- 2026-11-29〜12-08 は YouTube Data API・Twitch Helix API・Bilibili の公開APIを直接読んでいた。Twitch のキーが無く、
+  YouTube は新しい配信の発見が遅れて記録率（`coverage`）が0.1〜0.5と低かったため切り替えた
 - 結果はコミットせず actions/cache に置き、`daily-update.yml` が1日1回 `merge_live_sessions.py` で
   `data/live_sessions/YYYY-MM.json`（配信開始日の月ごと）に取り込んでコミットする
 - 1配信1行。`avg_viewers`（時間加重平均）、`peak_viewers`、`viewer_hours`（平均同接 × 配信時間）、
   `coverage`（記録できた時間 ÷ 配信時間）、`samples`（開始からの秒と同接の組）
-- Twitch の終了時刻は最後に配信中を確認した時刻（実際の終了は最大2分後）。YouTube は `actualEndTime`
+- 配信の終了時刻は、最後に配信中だった `updatedAt`（実際の終了は最大10分ほど後）
+- `key` は `yt:動画ID`、`tw:ログイン名:開始UNIX秒`、`bb:ルーム番号:開始UNIX秒`。同じキーが既にある場合は記録率の高い方を残す
 
 検算用に、TwitchTracker の公開API（直近30日の平均同接・最大同接・視聴時間）も `scrape_twitch_summary.py` で
 `data/twitch_summary.json` に毎日記録しています。TwitchTracker はサイトの読み取りを禁止しており、許可されているのは
 この集計APIだけなので、配信ごとの一覧ページは読みません。
 
 ### Twitch APIキーの登録方法
+
+2026-12-09 に同接の取得元を Shadowverse Vision に切り替えたため、現在は登録不要です。
 
 1. Twitch アカウントで2段階認証を有効にする（アプリの登録に必要）
 2. https://dev.twitch.tv/console/apps を開き「アプリケーションを登録」
@@ -859,6 +876,31 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
   直近30日の集計）を1行で出す
 - 公開用のファイルは `streams/twitch_{ログイン名}.json`、`streams/bilibili_{ユーザーID}.json`。`streams/index.json` に
   配信データのあるチャンネルの一覧を書き、選手詳細は無いファイルを読みに行かない
+
+## チーム活動について（team_activity.py / data/team_activity.json）
+
+2026-12-08 から、貢献度に「チーム活動」（5点）と「チーム横断」（3点）を加えています。対象は最終ドラフトの翌日
+（2026-06-22）以降。貢献度ページに、チームごとの件数と点数（チームの活動点）と、判定した活動の一覧を出しています。
+
+- チーム活動: 同じチームの選手が2人以上出た配信（同じチーム・同じ日の配信は何本あっても1件）、チームの公式YouTubeの
+  シャドバの動画・配信（1本1件）、チームのイベント（`team_events`、手入力）
+- チーム横断: 他チームのPS選手が出た配信（同じ日・同じチームの組み合わせは1件）、外部大会のコーチ・解説や
+  公式の場への出演（`cross_events`、手入力。第2回CRSLのコーチ・解説、RAGE STのパブリックビューイングのゲストを入力済み）
+- 判定（`team_activity.py`）:
+  - 一緒に出ている選手は、タイトル・概要欄の選手名と @ハンドル（`player_handles` と players.csv の x_handle）で拾う
+  - タイトルの名前は、「w/」「with」「ゲスト」の後ろ、「〇〇さんと」「〇〇さんから」「〇〇さんに教わる」の形、
+    または「スクリム」「ルムマ」「座談会」「ラジオ」などがあるときだけ数える（対戦相手の話や一人の応援配信を除くため）
+  - 「チーム配信」「公開チーム練習」「メンバー全員」などがあるタイトルはチーム活動に数える
+  - 公式戦を観る配信（ミラー・同時視聴・観戦など）は、タイトルだけで判定し、チーム横断には数えない
+  - シャドバ以外のゲームの配信（APEX、Among Usなど）は数えない
+  - 概要欄に毎回入っている名前（チャンネルの配信の4割以上）は、メンバー紹介とみなして数えない
+  - 他チームとの配信は、同じチームの選手が一緒でもチーム横断だけに数える（「チーム配信」などがあるときは両方）
+- 概要欄: `scrape_streams.py` が2026-06-22以降の配信の概要欄を `data/stream_descriptions.json` に保存する（APIの追加消費なし）。
+  取得前はタイトルだけで判定する
+- チーム公式YouTube: `scrape_team_channels.py` が `team_channels` のチャンネルを毎日取得し `data/team_videos.json` に保存する。
+  Crazy Raccoon はハンドル（`CrazyRaccoon406`）で引くが、正しいか未確認。レバンガ北海道は公式チャンネルが見つかっていない
+  （チーム配信は選手のチャンネルで行っている）
+- 誤判定は `exclude_video_ids` に動画IDを入れて除く。シャドバの動画なのに判定されないチーム公式の動画は `force_team_video_ids` に入れる
 
 ## players.csvについて
 

@@ -37,6 +37,12 @@ import requests
 from common import DATA_DIR, JST, load_players, save_snapshot, today_str
 
 STREAMS_JSON = os.path.join(DATA_DIR, "streams.json")
+# 配信の概要欄（チーム活動の判定で、一緒に出ている選手を拾うため。scripts/team_activity.py 参照）。
+# streams.json に入れると公開用のファイルが大きくなるので、別のファイルに video_id ごとに持つ（2026-12-08〜）。
+# DESC_FROM（日本時間）以降に始まった配信だけ。API で詳細を取るときに一緒に取る（追加の消費なし）。
+DESCRIPTIONS_JSON = os.path.join(DATA_DIR, "stream_descriptions.json")
+DESC_FROM = "2026-06-21T15:00:00Z"   # 2026-06-22 0:00 JST（最終ドラフトの翌日）
+DESC_MAX_CHARS = 2000
 BASE = "https://www.youtube.com"
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -257,6 +263,7 @@ def _fetch_details_api(api_key, video_ids, out):
                 "end_at": iso_utc(end),
                 "duration_sec": duration,
                 "view_count": int(views) if views and str(views).isdigit() else None,
+                "description": ((it.get("snippet") or {}).get("description") or "")[:DESC_MAX_CHARS],
             }, "ok")
         time.sleep(0.2)
 
@@ -349,6 +356,15 @@ def main():
                and s.get("views_at") != date_str]
     queue = pending + refresh
     api_key = os.environ.get("YOUTUBE_API_KEY")
+    descs = {}
+    if os.path.exists(DESCRIPTIONS_JSON):
+        with open(DESCRIPTIONS_JSON, encoding="utf-8") as f:
+            descs = json.load(f).get("descriptions", {})
+    if api_key:
+        # 概要欄をまだ持っていない配信（DESC_FROM 以降）も一緒に取る。50本で1ユニット
+        in_queue = {r["video_id"] for r in queue}
+        queue += [s for s in store["streams"] if s["status"] == "ok" and (s.get("start_at") or "") >= DESC_FROM
+                  and s["video_id"] not in descs and s["video_id"] not in in_queue]
     api_results = None
     if api_key:
         # API は1回の実行で全件取れる（50本で1ユニット）ので、件数の上限はかけない
@@ -375,6 +391,9 @@ def main():
         summary["watch_fetched"] += 1
         if detail:
             consecutive_fails = 0
+            desc = detail.pop("description", None)
+            if desc is not None and (rec.get("start_at") or detail.get("start_at") or "") >= DESC_FROM:
+                descs[rec["video_id"]] = desc
             rec.update({k: v for k, v in detail.items() if v is not None})
             rec["views_at"] = date_str if detail.get("view_count") is not None else rec.get("views_at")
             rec["status"] = "ok"
@@ -407,6 +426,12 @@ def main():
               "but details of known streams were updated.", file=sys.stderr)
     store["updated"] = date_str
     write_store(store)
+    if descs:
+        tmp = DESCRIPTIONS_JSON + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"updated": date_str, "from": DESC_FROM, "descriptions": dict(sorted(descs.items()))},
+                      f, ensure_ascii=False, indent=0)
+        os.replace(tmp, DESCRIPTIONS_JSON)
 
 
 if __name__ == "__main__":

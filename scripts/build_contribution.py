@@ -20,6 +20,9 @@
     配信（Twitch）  … send="twitch" の選手（Chappy）は、data/twitch_streams.json（TwitchTracker から取り込み）の
                      配信ごとの平均同接と配信時間を data/twitch_conversion.json の式で再生数に換算し、YouTube の
                      選手と同じ「ライブ合計」「1本あたり（中央値）」で採点する（2026-11-30〜。それまでは視聴時間からの推計）
+    チーム活動・チーム横断 … scripts/team_activity.py が、選手の配信（タイトル・概要欄）、チームの公式 YouTube、
+                     data/team_activity.json の手入力分から集める。選手ごとの参加件数を、最多の選手を満点にして対数で比べる
+                     （配点 T・X、2026-12-08〜）。チームごとの件数と点数も contribution.json の team_activity に入れる
 手入力の項目（data/contribution_manual.json）:
     表彰・大会結果・note・WGP予選、配点、Twitchのみの選手の配信の推計値、Vision の選手ページのスラッグ
 
@@ -175,6 +178,14 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         if rank <= 100:
             ladder[_norm(r["player_name"])].append((target.index(r["period"]), r["period"], r["class"], rank, int(r["rating"])))
 
+    # --- チーム活動・チーム横断 ---
+    from team_activity import collect as collect_team_activity
+    tact = collect_team_activity()
+    acts_of = defaultdict(lambda: {"T": [], "X": []})
+    for i, a in enumerate(tact["activities"]):
+        for p in a["players"]:
+            acts_of[p]["X" if a["kind"] in ("cross_stream", "cross_event") else "T"].append(i)
+
     # --- 選手ごと ---
     order = [e["player"] for e in manual["players"]]
     order += [p["player_name"] for p in players_csv if p["player_name"] not in order]
@@ -231,7 +242,12 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "nt": note.get("score", 0), "nacc": note.get("account", ""),
             "narts": [[a["title"], a["date"], a["url"]] for a in note.get("articles", [])],
             "wq": wq.get("result", ""), "wqs": wq.get("swiss", ""), "wqt": wq.get("detail", ""),
+            # adj: 手入力の個人の補正 [[名前, 点数, 説明, 出典URL], ...]（contribution_manual.json の players[].adjustments）
+            "adj": [[a["label"], a["points"], a.get("note", ""), a.get("url", "")] for a in e.get("adjustments", [])],
             "lad": len(entries), "ld": [[period_label(x[1]), x[2], x[3], x[4]] for x in entries],
+            # ta / xa: チーム活動・チーム横断の参加件数。tai / xai は team_activity.activities の番号
+            "ta": len(acts_of[name]["T"]), "xa": len(acts_of[name]["X"]),
+            "tai": acts_of[name]["T"], "xai": acts_of[name]["X"],
         })
 
     yt = [r for r in rows if r["s"] is not None and not r["est"]]
@@ -244,6 +260,8 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "smax": max((r["sh"] for r in yt), default=0) or 1,
         "a": est["a"], "b": est["b"], "n": est["n"],
         "ladmax": max((r["lad"] for r in rows), default=0) or 1,
+        "tamax": max((r["ta"] for r in rows), default=0) or 1,
+        "xamax": max((r["xa"] for r in rows), default=0) or 1,
     }
     for r in rows:
         r["c"] = r["raw"] / K["cmax"] * 45  # 画面側は c × 配点 ÷ 45 で使う（旧版と同じ持ち方）
@@ -258,6 +276,18 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "twitch_conversion": {k: tw_conv[k] for k in ("a", "b", "c", "n", "r2", "period")} if tw_conv else None,
         "ladder_periods": [period_label(p) for p in reversed(target)],
         "W": W, "K": K, "players": rows,
+        # チームの手入力の補正 {チームタグ: [[名前, 点数, 説明, 出典URL], ...]}（contribution_manual.json の team_adjustments）。
+        # チーム別の貢献度 = 所属選手の合計点の平均 ＋ チーム活動・チーム横断の点 ＋ この補正
+        "team_adjustments": {t: [[a["label"], a["points"], a.get("note", ""), a.get("url", "")] for a in v]
+                             for t, v in manual.get("team_adjustments", {}).items()},
+        "team_activity": {
+            "from": tact["from"], "has_descriptions": tact["has_descriptions"], "teams": tact["teams"],
+            "team_tmax": max((t["T"] for t in tact["teams"].values()), default=0) or 1,
+            "team_xmax": max((t["X"] for t in tact["teams"].values()), default=0) or 1,
+            "activities": [{"date": a["date"], "kind": a["kind"], "teams": a["teams"], "players": a["players"],
+                            "items": [[it["title"], it["url"], it["player"]] for it in a["items"]]}
+                           for a in tact["activities"]],
+        },
     }
 
 

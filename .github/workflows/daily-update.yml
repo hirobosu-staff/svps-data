@@ -71,6 +71,15 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
 
+      - name: Fetch team YouTube channels (team_videos.json)
+        # 貢献度の「チーム活動」のうち、チームの公式 YouTube の発信を数えるため。チャンネルは data/team_activity.json の
+        # team_channels。シャドバの動画かどうかは scripts/team_activity.py が判定する（scrape_team_channels.py 参照）。
+        working-directory: scripts
+        run: python scrape_team_channels.py
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
       - name: Fetch YouTube uploaded videos (uploads.json)
         # 貢献度の「投稿動画」用。各チャンネルのライブ配信以外の動画の再生数を、レギュラーシーズン開始日以降の分だけ
         # YouTube Data API で毎日取り直す（scrape_uploads.py 参照）。失敗したチャンネルは前回の値を残す。

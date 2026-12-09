@@ -1,0 +1,235 @@
+{
+ "_説明": "チーム活動・チームをまたいだ活動（貢献度の「チーム活動」「チーム横断」）の設定と手入力分。scripts/team_activity.py が読む。書き方は README の「チーム活動について」参照。",
+ "from": "2026-06-22",
+ "team_channels": {
+  "CR": {
+   "name": "Crazy Raccoon",
+   "channel_id": "",
+   "handle": "CrazyRaccoon406"
+  },
+  "ZETA": {
+   "name": "ZETA DIVISION",
+   "channel_id": "UCnt5hmHu3kLN-LLOuCgAQ2g"
+  },
+  "DFM": {
+   "name": "DetonatioN FocusMe",
+   "channel_id": "UCGtO7WZIRRA-CpSbDwwcO7A"
+  },
+  "VRL": {
+   "name": "VARREL",
+   "channel_id": "UCILHKNl1Xt9dR4xac3QtJpw"
+  },
+  "MRG": {
+   "name": "MURASH GAMING",
+   "channel_id": "UCcv7JfLkkfL0qcbVe4Yiv_g"
+  },
+  "RC": {
+   "name": "REJECT",
+   "channel_id": "UCBJOy5Y6vaY-TJid6BTq5Aw"
+  },
+  "RDL": {
+   "name": "RIDDLE ORDER",
+   "channel_id": "UC5zj8qjErGl_peNOXmTyuzQ"
+  },
+  "LVH": {
+   "name": "レバンガ北海道",
+   "channel_id": "",
+   "handle": ""
+  }
+ },
+ "player_handles": {
+  "Atom": [
+   "atom_sv"
+  ],
+  "ふえた": [
+   "ふえた-v3v"
+  ],
+  "Winter": [
+   "Winter-r5o"
+  ],
+  "空白": [
+   "Kuhaku-q7c"
+  ],
+  "ふぇぐ": [
+   "feeeeeeeeeg"
+  ],
+  "CQCQ": [
+   "cqcqshadowverse"
+  ],
+  "ヘイム": [
+   "heim_sv"
+  ],
+  "TBT": [
+   "tabe_tter",
+   "tbt7793"
+  ],
+  "ねぎま": [
+   "negima_sv",
+   "negima_svwb"
+  ],
+  "ミル": [
+   "bbq_mill39"
+  ],
+  "ユーリ": [
+   "yuuri8540"
+  ],
+  "かなで": [
+   "かなで-s2m"
+  ],
+  "MingiGod": [
+   "mingigod_sv"
+  ],
+  "Mishadow51": [
+   "MishadowZ51"
+  ],
+  "Terarina": [
+   "terarina7187"
+  ],
+  "monakawan": [
+   "monakawan23"
+  ],
+  "まっつ": [
+   "mattsu__sv"
+  ],
+  "マイト": [
+   "マイト"
+  ],
+  "glory": [
+   "glory_2020",
+   "glory__2020"
+  ],
+  "Toby": [
+   "toby6968",
+   "toby4108"
+  ],
+  "Spicies": [
+   "Spicies"
+  ],
+  "もっちゃま": [
+   "もっちゃまです",
+   "mocha__mocha__"
+  ],
+  "あぐのむ": [
+   "あぐのむチャンネル"
+  ],
+  "たばた": [
+   "tbtsv12"
+  ],
+  "ぱらちゃん": [
+   "ぱらちゃんねる",
+   "para_chan"
+  ],
+  "拓海": [
+   "takumi-x6s"
+  ],
+  "つきあかめん": [],
+  "折り紙": [
+   "折り紙-c6m",
+   "origamisv"
+  ],
+  "山田レクイエム": [
+   "山田レクイエム"
+  ],
+  "Chappy": [
+   "chappy916"
+  ],
+  "ぱんさく": [],
+  "Stylish_deko": [
+   "Stylish_deko"
+  ],
+  "Era53": [
+   "era5380"
+  ],
+  "rikka": [
+   "rikka1646"
+  ],
+  "だーよね": [
+   "daaayone_sv"
+  ],
+  "Hirobosu": [
+   "hirobosu_sv"
+  ],
+  "智念せいら": [
+   "seira_chinen"
+  ]
+ },
+ "name_aliases": {
+  "ぱんさく": [
+   "さくさくぱんだ"
+  ],
+  "Era53": [
+   "Era"
+  ],
+  "Hirobosu": [
+   "ひろぼす"
+  ],
+  "Terarina": [
+   "テラリーナ"
+  ]
+ },
+ "team_events": [],
+ "cross_events": [
+  {
+   "date": "2026-07-13",
+   "event": "第2回 CR Streamer League Shadowverse（7月13日〜8月14日）",
+   "role": "コーチ",
+   "url": "https://shadowverse-magazine.com/svwb/event/crsl-2026/",
+   "players": [
+    "ぱらちゃん",
+    "マイト",
+    "空白",
+    "ふぇぐ",
+    "Winter",
+    "Atom",
+    "Terarina",
+    "ユーリ",
+    "ふえた",
+    "ミル",
+    "折り紙"
+   ]
+  },
+  {
+   "date": "2026-07-13",
+   "event": "第2回 CR Streamer League Shadowverse 第1節",
+   "role": "解説",
+   "url": "https://shadowverse-magazine.com/svwb/event/crsl-2026/",
+   "players": [
+    "ふぇぐ"
+   ]
+  },
+  {
+   "date": "2026-07-26",
+   "event": "第2回 CR Streamer League Shadowverse 第2節",
+   "role": "解説",
+   "url": "https://shadowverse-magazine.com/svwb/event/crsl-2026/",
+   "players": [
+    "たばた",
+    "Era53"
+   ]
+  },
+  {
+   "date": "2026-09-23",
+   "event": "Café&Bar RAGE ST シャドバPS 第8節前半 パブリックビューイング",
+   "role": "ゲスト",
+   "url": "https://shadowverse-magazine.com/news/svwb/74660/",
+   "players": [
+    "Atom",
+    "TBT",
+    "ユーリ",
+    "Terarina"
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "event": "Café&Bar RAGE ST シャドバPS 第11節前半 パブリックビューイング",
+   "role": "ゲスト",
+   "url": "https://shadowverse-magazine.com/news/svwb/75248/",
+   "players": [
+    "Era53",
+    "マイト"
+   ]
+  }
+ ],
+ "exclude_video_ids": [],
+ "force_team_video_ids": []
+}
