@@ -44,7 +44,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -76,5 +76,13 @@ jobs:
         with:
           path: "_site"
 
+  deploy:
+    # アップロードと同じジョブで続けてデプロイすると、上げた直後の成果物がまだ一覧に出ず
+    # 「No artifacts named "github-pages" were found」で失敗することがある（actions/deploy-pages#451。
+    # このリポジトリでも 2026-12-10・12-11 に3回失敗した）。別のジョブに分けると数秒あくので見つかる。
+    # 失敗したときは deploy ジョブだけ「Re-run」すればよい（同じジョブのままだと再実行で成果物が2つになり必ず失敗していた）。
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4

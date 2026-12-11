@@ -211,5 +211,10 @@ jobs:
         with:
           path: "_site"
 
+  deploy:
+    # デプロイは別のジョブにする（理由は deploy-pages.yml の deploy ジョブの説明と同じ。2026-12-12〜）
+    needs: scrape-and-update
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4

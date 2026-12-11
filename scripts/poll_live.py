@@ -49,7 +49,10 @@ API_URL = "https://shadowverse-vision.com/api/live"
 UA = "svps-data (https://hirobosu-staff.github.io/svps-data/)"
 RUN_SECONDS = int(os.environ.get("LIVE_RUN_SECONDS", str(57 * 60)))
 POLL_INTERVAL = int(os.environ.get("LIVE_POLL_INTERVAL", "120"))
-GAP_LIMIT = 15 * 60              # これより長い記録の空白は平均の計算に入れない（API側のキャッシュが最大8分のため）
+# これより長い記録の空白は平均・記録率の計算に入れない。Shadowverse Vision の updatedAt は実際には約15分15秒おきに
+# 新しくなる（2026-12-09 の実測）ため、15分ちょうどにしていた間は記録の間隔がほぼ全部「空白」扱いになり、
+# 記録率（coverage）が0.13前後と実際より低く出ていた。1回分の揺れを許して20分にする（2026-12-12）。
+GAP_LIMIT = 20 * 60
 MISS_LIMIT = 2                   # 何回続けて消えたら終わりとみなすか
 # アナリストなどの playerId（"staff:varrel/Yua"）のチーム部分 → players.csv の team_tag
 STAFF_TEAM = {"crazy-raccoon": "CR", "zeta-division": "ZETA", "detonation-focusme": "DFM", "varrel": "VRL",

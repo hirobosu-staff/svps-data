@@ -238,6 +238,8 @@ def battle_is_played(b):
 | チーム戦績で「svlabo のデータが無い」と誤表示（1日開催の節） | half/round_no で突き合わせていた | 節 + 対戦カードで突き合わせ（11-17） |
 | 通算成績の第8節以降に第1〜4節の使用クラス・配信リンクを表示（65試合） | `findBattleDetail()` が節を見ていなかった | 節も一致させる（11-17） |
 | Chappy・ぱんさくの第8弾以降の BEYOND回数・最高順位が数えられていなかった | `NAME_ALIASES` が別名1つだけで本人名を見ていなかった | 別名を配列にし本人名も対象に（11-17） |
+| Pages のデプロイが「No artifacts named "github-pages"」で失敗（2026-12-10・12-11 に3回。公開サイトが12-10の内容のまま止まった） | アップロード直後の成果物を同じジョブで探すと、一覧への反映が間に合わないことがある（actions/deploy-pages#451）。同じ実行を Re-run すると成果物が2つになり必ず失敗する | daily-update.yml・deploy-pages.yml ともデプロイを別ジョブに分けた（12-12）。失敗したら deploy ジョブだけ Re-run |
+| 同接の記録率（coverage）が0.13前後と低く出ていた（12-09〜12-11） | Shadowverse Vision の更新間隔（約15分15秒）が、空白とみなす長さ（15分）をわずかに超えていた | `poll_live.py` の `GAP_LIMIT` を20分に。`merge_live_sessions.py` が取り込むたびに計算し直す（12-12） |
 
 ### 環境上のハマりどころ
 
@@ -323,13 +325,15 @@ def battle_is_played(b):
 ## 8. 保留・未実装
 
 - Twitch API キーは 2026-12-09 から不要（同接は Shadowverse Vision の `/api/live` で Twitch も取れる）。
-  Shadowverse Vision の API が GitHub Actions から読めるかは、手元（プロキシで遮断）からは確認できない。最初の実行のログで確認する
+  Shadowverse Vision の API は GitHub Actions から読めている（2026-12-12 に確認。live-poll.yml は 12-09 夜から5時間45分ずつ
+  途切れずに連鎖している）。切り替えた 12-09 の昼〜夜（BO3リーグ当日）は連鎖が始まる前で、記録が無い
 - Chappy の Twitch は 2026-11-30 から `twitch_streams.json` の換算値で採点している（`send` が `twitch`）。
   `twitch_streams.json` は自動更新されないので、Chappy の新しい配信を入れるには利用者から TwitchTracker のHTMLをもらって取り込み直す
 - 同接の記録（`data/live_sessions/`）を貢献度に使うのは未実装。Twitch（Chappy と同時配信の選手）と Bilibili（Mishadow51 のライブ）の
   評価に使う予定。データが溜まってから、YouTube の配信で「同接・視聴時間」と「再生数」の関係を求めて換算する
-- `scrape_bilibili.py` の動画一覧（wbi署名つき API）が Actions から通るかは未確認（手元からは確認できない）。
-  通らなくても既知の動画の再生数は更新される
+- `scrape_bilibili.py` は Actions からほとんど取れていない（2026-12-12 に確認）。11-29 に手で入れた25本のうち、その後に再生数が
+  更新されたのは4本だけで、12-07 以降は1本も取れず `bilibili_videos.json` が更新されていない（1本も取れない日は書き換えない作り）。
+  原因の特定には Actions の「Fetch Bilibili videos」のログが要る（ログの閲覧には GitHub へのログインが必要で、AI からは見られない）
 
 - （済）YouTube Data API キー: 2026-10-29 に配信分析のため設定することになった（GitHub Secrets `YOUTUBE_API_KEY`）。
   Actions から YouTube の視聴ページを読むとボット判定で弾かれるため、配信1本ごとの日時・再生数はキーが前提

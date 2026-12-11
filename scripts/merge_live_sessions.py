@@ -15,6 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from common import DATA_DIR
+from poll_live import summarize
 
 REPO_ROOT = os.path.dirname(DATA_DIR)
 OUT_DIR = os.path.join(DATA_DIR, "live_sessions")
@@ -23,6 +24,14 @@ JST = timezone(timedelta(hours=9))
 
 def month_of(iso):
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(JST).strftime("%Y-%m")
+
+
+def resummarize(s):
+    """Shadowverse Vision から記録した配信（2026-12-09〜）は、平均同接・記録率を poll_live.summarize() の今の式で
+    計算し直す。2026-12-12 に空白とみなす長さ（GAP_LIMIT）を直す前に記録した分も、ここで正しい値になる。"""
+    if s.get("source") == "shadowverse-vision" and s.get("samples") and s.get("duration_sec"):
+        summarize(s)
+    return s
 
 
 def main():
@@ -44,9 +53,10 @@ def main():
                 current = json.load(f).get("sessions", [])
         except (OSError, ValueError):
             current = []
-        merged = {s["key"]: s for s in current}
-        before = dict(merged)
+        before = {s["key"]: json.loads(json.dumps(s)) for s in current}
+        merged = {s["key"]: resummarize(s) for s in current}
         for s in rows:
+            s = resummarize(s)
             old = merged.get(s["key"])
             if old and (old.get("coverage") or 0) > (s.get("coverage") or 0):
                 continue
@@ -57,7 +67,7 @@ def main():
         out = sorted(merged.values(), key=lambda s: (s["started_at"], s["key"]))
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump({"month": month, "sessions": out}, f, ensure_ascii=False, separators=(",", ":"))
-        print(f"[live-merge] {month}: {len(merged) - len(before)}件追加、合計{len(out)}件")
+        print(f"[live-merge] {month}: {len(merged) - len(before)}件追加（計算し直した行を含めて書き換え）、合計{len(out)}件")
     return 0
 
 
