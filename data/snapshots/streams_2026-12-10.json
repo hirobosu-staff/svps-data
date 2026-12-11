@@ -1,0 +1,158 @@
+[
+  {
+    "date": "2026-12-10",
+    "channels": {
+      "Atom": {
+        "listed": 30,
+        "new": 1
+      },
+      "ふえた": {
+        "listed": 30,
+        "new": 1
+      },
+      "Winter": {
+        "listed": 17,
+        "new": 0
+      },
+      "空白": {
+        "listed": 30,
+        "new": 1
+      },
+      "ふぇぐ": {
+        "listed": 30,
+        "new": 0
+      },
+      "CQCQ": {
+        "listed": 30,
+        "new": 1
+      },
+      "ヘイム": {
+        "listed": 30,
+        "new": 1
+      },
+      "TBT": {
+        "listed": 30,
+        "new": 2
+      },
+      "ねぎま": {
+        "listed": 30,
+        "new": 2
+      },
+      "ミル": {
+        "listed": 30,
+        "new": 0
+      },
+      "ユーリ": {
+        "listed": 30,
+        "new": 1
+      },
+      "かなで": {
+        "listed": 30,
+        "new": 1
+      },
+      "MingiGod": {
+        "listed": 30,
+        "new": 1
+      },
+      "Mishadow51": {
+        "listed": 0,
+        "new": 0
+      },
+      "Terarina": {
+        "listed": 30,
+        "new": 1
+      },
+      "monakawan": {
+        "listed": 30,
+        "new": 1
+      },
+      "まっつ": {
+        "listed": 30,
+        "new": 0
+      },
+      "マイト": {
+        "listed": 30,
+        "new": 2
+      },
+      "glory": {
+        "listed": 30,
+        "new": 0
+      },
+      "Toby": {
+        "listed": 30,
+        "new": 1
+      },
+      "Spicies": {
+        "listed": 30,
+        "new": 1
+      },
+      "もっちゃま": {
+        "listed": 29,
+        "new": 1
+      },
+      "あぐのむ": {
+        "listed": 30,
+        "new": 0
+      },
+      "たばた": {
+        "listed": 30,
+        "new": 1
+      },
+      "ぱらちゃん": {
+        "listed": 28,
+        "new": 0
+      },
+      "拓海": {
+        "listed": 30,
+        "new": 1
+      },
+      "つきあかめん": {
+        "listed": 30,
+        "new": 2
+      },
+      "折り紙": {
+        "listed": 30,
+        "new": 2
+      },
+      "山田レクイエム": {
+        "listed": 4,
+        "new": 2
+      },
+      "ぱんさく": {
+        "listed": 30,
+        "new": 1
+      },
+      "Stylish_deko": {
+        "listed": 30,
+        "new": 2
+      },
+      "Era53": {
+        "listed": 29,
+        "new": 1
+      },
+      "rikka": {
+        "listed": 30,
+        "new": 1
+      },
+      "だーよね": {
+        "listed": 30,
+        "new": 1
+      },
+      "Hirobosu": {
+        "listed": 30,
+        "new": 1
+      },
+      "智念せいら": {
+        "listed": 26,
+        "new": 0
+      }
+    },
+    "watch_fetched": 2161,
+    "watch_failed": {
+      "status_ERROR": 1
+    },
+    "via": "api",
+    "left_pending": 0,
+    "total": 6263
+  }
+]
