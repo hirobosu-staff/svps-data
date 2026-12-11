@@ -474,6 +474,18 @@ table.rank-table.contrib-ladder { max-width: 560px; }
    PC表示は一切変えたくないので、スマホ向けの調整はすべてこの
    メディアクエリの中だけに閉じてある（769px以上には一切影響しない）。
    ============================================================ */
+/* index.html: 変更履歴（新しいページや機能を足したときだけ載せる）。順位表の上に最新の1件、ページ下に全件 */
+.changelog-latest { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-bottom: 14px; }
+.changelog-latest__label { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+.changelog-latest a, .changelog__list a { color: var(--accent); text-decoration: none; }
+.changelog-latest a:hover, .changelog__list a:hover { text-decoration: underline; }
+.changelog-latest__all { margin-left: auto; font-size: 12px; }
+.changelog { margin-top: 28px; scroll-margin-top: 80px; }
+.changelog__title { font-size: 16px; margin: 0 0 8px; }
+.changelog__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.changelog__list li { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.changelog__date { color: var(--text-muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+
 @media (max-width: 768px) {
   /* --- ヘッダー / ナビ --- */
   /* ナビ6項目は横一列に収まらない。以前は横スクロールにしていたが、スクロールできることが

@@ -138,7 +138,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `data/streams.json` | YouTube ライブアーカイブ1本ごと（タイトル・開始/終了・配信時間・再生数）。1配信1行のJSON | 自動 |
 | `data/uploads.json` | YouTube の投稿動画（ライブ・プレミア以外、レギュラーシーズン開始日以降）の再生数と `is_short`（180秒以下かつ縦長）。`scrape_uploads.py` が毎日取り直す。貢献度の「投稿動画」と「ショート」に使う | 自動（2026-11-17〜） |
 | `data/bilibili_videos.json` | Bilibili の投稿動画（本人の投稿一覧に出る動画。共同クレジットを含む）の再生数。`kind` が `live_replay` の録画は投稿動画に数えない。`scrape_bilibili.py` が毎日取り直す | 自動（2026-11-29〜） |
-| `data/live_sessions/YYYY-MM.json` | 配信中に2分おきに記録した同接から作った、配信1本ごとの平均同接・最大同接・視聴時間（YouTube・Twitch・Bilibili、アナリスト含む）。2026-12-09〜 Shadowverse Vision の `/api/live` から取得。`live-poll.yml` が約5時間45分ずつ連続で動いて actions/cache に記録し、`daily-update.yml` が1日1回取り込む | 自動（2026-11-29〜） |
+| `data/live_sessions/YYYY-MM.json` | 配信中に2分おきに記録した同接から作った、配信1本ごとの平均同接・最大同接・視聴時間（YouTube・Twitch・Bilibili、アナリスト含む）。2026-12-09〜 Shadowverse Vision の `/api/live` から取得。`live-poll.yml` が約5時間45分ずつ連続で動いて actions/cache に記録し、`daily-update.yml` が1日1回取り込む。選手詳細の配信分析の平均同接のグラフに使う（YouTube の配信だけ動画IDで突き合わせる。2026-12-12〜） | 自動（2026-11-29〜） |
 | `data/team_activity.json` | 貢献度の「チーム活動」「チーム横断」の設定と手入力分（対象期間、チーム公式チャンネル、選手の@ハンドル、チームのイベント、外部大会のコーチ・解説など、除外リスト） | 手入力（Claude が依頼を受けて書く） |
 | `data/team_videos.json` | チーム公式YouTubeの動画・配信（`scrape_team_channels.py`、2026-06-22の7日前以降） | 自動（2026-12-08〜） |
 | `data/stream_descriptions.json` | 2026-06-22以降の配信の概要欄（`scrape_streams.py`。チーム活動の判定用） | 自動（2026-12-08〜） |
@@ -151,11 +151,11 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 
 | ファイル | 役割 |
 |---|---|
-| `index.html` | **順位表**。先頭に「次の節」パネル。チームはアコーディオン、中身は軽量な選手名リストとチーム戦績へのリンク |
+| `index.html` | **順位表**。先頭に「次の節」パネル。チームはアコーディオン、中身は軽量な選手名リストとチーム戦績へのリンク。一番上に最新の追加1件、一番下に**変更履歴**（`CHANGELOG`、2026-12-12〜） |
 | `contribution.html` | **貢献度**（ナビは順位表の右）。ランキングとチーム別平均の SVG グラフ。描画は `contribution.js`、値は公開時に `scripts/build_contribution.py` が作る `data/contribution.json`（毎日自動）。手入力分（表彰・大会・note・WGP予選・配点）は `data/contribution_manual.json`。ユーザーから受賞や大会結果の追加を頼まれたら、Claude が調べてこのファイルに書く |
 | `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻。`?team=` |
 | `players.html` | **選手一覧**。チームチップで絞り込み + 検索。`?team=` `?q=` 対応 |
-| `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」） |
+| `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」）。再生数と平均同接のグラフは横軸が日付で、2つの横軸の位置をそろえている（2026-12-12〜） |
 | `streams.html` | **配信ランキング**（ナビは選手一覧の右）。月ごとのチームランキング・選手別ランキング（全選手またはチーム内。1本あたり再生数の中央値は、ユーザーローカルの最大同接との照合で同接と最もよく一致した指標）・再生数上位50本（全体またはチーム内）・投稿動画ランキング（チーム別・選手別の動画とショートの再生数と本数、動画ごとの上位50本。`video_ranking.json`、2026-11-30〜。配信の表の幅を変えないよう別の表にしている）。`?month=YYYY-MM|all&team=`。`stream_ranking.json`（2026年6月以降の全配信）を読み、集計はページ側（無ければ streams.json から）。対象月は2026年6月以降（`build_site_data.py` の `RANKING_FROM_MONTH`。それより前は配信の多い選手の取得が欠けている） |
 | `rounds.html` | 通算成績 |
 | `sections.html` | 節別結果（**最新の節がデフォルト選択**） |
@@ -309,6 +309,7 @@ def battle_is_played(b):
 - [ ] 公開サイトの**全8ページ**を開いて崩れていないか
 - [ ] スマホ（375px）で `scrollWidth == clientWidth == 375` になっているか（横スクロールが出ていないか）
 - [ ] PC 表示が**一切変わっていない**か
+- [ ] 新しいページや機能を足したら、`site/index.html` の `CHANGELOG` の先頭に1件足したか（細かい修正や不具合の修正は載せない）
 - [ ] ページ間のリンクが全部生きているか（特に選手名 → `player.html?name=`）
 
 ### スクレイパを触ったとき

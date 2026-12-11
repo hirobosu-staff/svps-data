@@ -212,30 +212,121 @@ function streamListHTML(list) {
     ${sorted.length > 20 ? `<button type="button" class="team-select-btn stream-more" id="streamMore">${streamListAll ? "20件だけ表示" : `すべて表示（${sorted.length}件）`}</button>` : ""}`;
 }
 
+// 配信のグラフの横軸（日本時間の日付キー YYYY-MM-DD）。from〜to を1日ずつ並べ、配信の無い日も空けて
+// 暦どおりの間隔にする（2026-12-12〜。それまでは配信1本ごとに等間隔で並べていた）。
+// 400日を超える期間は、月曜始まりの1週間ずつにまとめる。DAY_MS は common.js のもの。
+function streamSlots(fromKey, toKey) {
+  let from = Date.parse(fromKey + "T00:00:00Z");
+  const to = Date.parse(toKey + "T00:00:00Z");
+  const weekly = (to - from) / DAY_MS > 400;
+  if (weekly) from -= ((new Date(from).getUTCDay() + 6) % 7) * DAY_MS;
+  const keys = [];
+  for (let t = from; t <= to; t += weekly ? 7 * DAY_MS : DAY_MS) keys.push(new Date(t).toISOString().slice(0, 10));
+  return { keys, weekly };
+}
+function streamSlotKey(iso, weekly) {
+  const k = jstDateKey(iso);
+  if (!weekly) return k;
+  const t = Date.parse(k + "T00:00:00Z");
+  return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10);
+}
+function streamSlotTitle(k, weekly) {
+  const d = new Date(k + "T00:00:00Z");
+  const head = `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS_JA[d.getUTCDay()]})`;
+  if (!weekly) return head;
+  const e = new Date(d.getTime() + 6 * DAY_MS);
+  return `${head}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
+}
+// 配信ごとの平均同接。YouTube は配信中に記録した同接（data/live_sessions、2026-11-29〜）、
+// Twitch は TwitchTracker から取り込んだ平均同接。
+function streamLiveAvg(s) {
+  if (s.live_avg != null) return s.live_avg;
+  return s.platform === "twitch" && s.avg_viewers != null ? s.avg_viewers : null;
+}
+function shortTitle(t) { t = String(t || ""); return t.length > 26 ? t.slice(0, 26) + "…" : t; }
+
 let streamCharts = [];
-function drawStreamCharts(list, color) {
+// 2つのグラフの横軸の位置をそろえるため、左右の目盛りの幅を固定する
+const STREAM_AXIS_WIDTH = 72;
+function drawStreamCharts(list, color, fromKey) {
   streamCharts.forEach(c => c.destroy());
   streamCharts = [];
   if (typeof Chart === "undefined" || !list.length) return;
   const asc = list.slice().sort((a, b) => a.start_at < b.start_at ? -1 : 1);
-  const labels = asc.map(s => { const d = toJst(s.start_at); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; });
-  const axis = { ticks: { color: "#6b7280" }, grid: { color: "#f0f1f3" } };
-  // 配信ごとの再生数（棒）と配信時間（折れ線、右軸）
+  const { keys, weekly } = streamSlots(fromKey, jstDateKey(new Date().toISOString()));
+  const bySlot = new Map(keys.map(k => [k, []]));
+  asc.forEach(s => { const g = bySlot.get(streamSlotKey(s.start_at, weekly)); if (g) g.push(s); });
+  const multiYear = keys[0].slice(0, 4) !== keys[keys.length - 1].slice(0, 4);
+  const labels = keys.map(k => `${multiYear ? k.slice(0, 4) + "/" : ""}${Number(k.slice(5, 7))}/${Number(k.slice(8, 10))}`);
+  const fixWidth = scale => { scale.width = STREAM_AXIS_WIDTH; };
+  const xAxis = () => ({ stacked: true, ticks: { color: "#6b7280", maxRotation: 0, autoSkipPadding: 16 }, grid: { display: false } });
+  const yAxis = extra => ({ ticks: { color: "#6b7280" }, grid: { color: "#f0f1f3" }, afterFit: fixWidth, ...extra });
+  const title = items => streamSlotTitle(keys[items[0].dataIndex], weekly);
+  // 点の大きさに合わせた自動の余白を切り、2つのグラフで同じ余白にする（横軸の位置をそろえるため。
+  // 高さも枠で固定し、幅は枠いっぱいにする。aspectRatio だと丸めで幅が1〜2px ずれることがある）
+  const layout = { autoPadding: false, padding: { top: 8, right: 6, left: 2 } };
+
+  // 配信ごとの再生数（棒）と配信時間（折れ線、右軸）。同じ日（週）に複数の配信があれば棒を積み上げる
+  const maxPer = Math.max(1, ...keys.map(k => bySlot.get(k).length));
+  const viewsLabel = asc.some(s => s.view_est) ? "再生数（Twitchは換算値）" : "再生数";
+  const bars = Array.from({ length: maxPer }, (_, i) => ({
+    type: "bar", label: viewsLabel, stack: "views", yAxisID: "y", backgroundColor: color,
+    borderColor: "#ffffff", borderWidth: i ? { bottom: 1 } : 0, borderSkipped: false,
+    data: keys.map(k => { const s = bySlot.get(k)[i]; return s && s.view_count != null ? s.view_count : null; }),
+  }));
+  const hours = keys.map(k => {
+    const g = bySlot.get(k).filter(s => s.duration_sec != null);
+    return g.length ? +(g.reduce((a, s) => a + s.duration_sec, 0) / 3600).toFixed(2) : null;
+  });
   streamCharts.push(new Chart(document.getElementById("streamViewsChart"), {
-    data: { labels, datasets: [
-      { type: "bar", label: asc.some(s => s.view_est) ? "再生数（Twitchは換算値）" : "再生数", data: asc.map(s => s.view_count), backgroundColor: color, yAxisID: "y" },
-      { type: "line", label: "配信時間 (h)", data: asc.map(s => s.duration_sec != null ? +(s.duration_sec / 3600).toFixed(2) : null),
-        borderColor: "#6b7280", backgroundColor: "#6b7280", pointRadius: 2, tension: 0.2, yAxisID: "y1" },
+    data: { labels, datasets: [...bars,
+      { type: "line", label: "配信時間 (h)", data: hours, yAxisID: "y1", borderColor: "#6b7280", backgroundColor: "#6b7280",
+        borderWidth: 1.5, pointRadius: 2, tension: 0, spanGaps: false },
     ] },
     options: {
-      responsive: true, interaction: { mode: "index", intersect: false },
-      plugins: { legend: { labels: { color: "#6b7280", boxWidth: 12 } },
-        tooltip: { callbacks: { title: items => asc[items[0].dataIndex].title } } },
-      scales: { x: axis, y: { ...axis, position: "left", title: { display: true, text: "再生数", color: "#6b7280" } },
-        y1: { ...axis, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "配信時間 (h)", color: "#6b7280" } } },
+      responsive: true, maintainAspectRatio: false, layout, interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: "#6b7280", boxWidth: 12, filter: item => item.datasetIndex === 0 || item.datasetIndex === maxPer } },
+        tooltip: { filter: (item, i) => i === 0, callbacks: { title,
+          label: item => bySlot.get(keys[item.dataIndex]).map(s => `${shortTitle(s.title)}　${fmtHM(s.duration_sec)}・${streamViewsText(s)}回`) } },
+      },
+      scales: { x: xAxis(), y: yAxis({ stacked: true, position: "left", title: { display: true, text: "再生数", color: "#6b7280" } }),
+        y1: yAxis({ position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "配信時間 (h)", color: "#6b7280" } }) },
     },
   }));
+
+  // 配信ごとの平均同接（横軸は上のグラフと同じ）。同じ日（週）に複数あれば配信時間で重み付けした平均
+  const liveBox = document.getElementById("streamLiveBox");
+  const live = keys.map(k => {
+    const g = bySlot.get(k).filter(s => streamLiveAvg(s) != null);
+    if (!g.length) return null;
+    const w = g.reduce((a, s) => a + (s.duration_sec || 1), 0);
+    return +(g.reduce((a, s) => a + streamLiveAvg(s) * (s.duration_sec || 1), 0) / w).toFixed(1);
+  });
+  if (liveBox && !live.some(v => v != null)) {
+    liveBox.innerHTML = stateHTML("empty", "この期間の同接の記録はありません", "同接は2026年11月29日から記録しています");
+  } else if (liveBox) {
+    streamCharts.push(new Chart(document.getElementById("streamLiveChart"), {
+      data: { labels, datasets: [{ type: "line", label: "平均同接", data: live, yAxisID: "y", borderColor: color, backgroundColor: color,
+        borderWidth: 2, pointRadius: 3, tension: 0, spanGaps: true }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, layout, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { title,
+            label: item => bySlot.get(keys[item.dataIndex]).filter(s => streamLiveAvg(s) != null).map(s => {
+              const peak = s.live_peak != null ? s.live_peak : s.max_viewers;
+              const cov = s.live_cov != null && s.live_cov < 0.9 ? `・記録${Math.round(s.live_cov * 100)}%` : "";
+              return `${shortTitle(s.title)}　平均${fmtNum(Math.round(streamLiveAvg(s)))}${peak != null ? `・最大${fmtNum(peak)}` : ""}${cov}`;
+            }) } } },
+        scales: { x: xAxis(), y: yAxis({ beginAtZero: true, title: { display: true, text: "平均同接", color: "#6b7280" } }),
+          // 右軸は上のグラフと同じ幅を取るためだけのもの（見えない）
+          y1: yAxis({ position: "right", ticks: { color: "transparent" }, grid: { drawOnChartArea: false, color: "transparent" }, border: { color: "transparent" } }) },
+      },
+    }));
+  }
+
   // 週ごとの配信時間と配信回数（月曜始まり、日本時間）
+  const axis = { ticks: { color: "#6b7280" }, grid: { color: "#f0f1f3" } };
   const weeks = new Map();
   asc.forEach(s => {
     const d = toJst(s.start_at);
@@ -246,10 +337,10 @@ function drawStreamCharts(list, color) {
     weeks.set(key, w);
   });
   // 配信の無かった週も0として並べる（間が空いたことが見えるように）
-  const keys = [...weeks.keys()].sort();
+  const weekKeys = [...weeks.keys()].sort();
   const allWeeks = [];
-  if (keys.length) {
-    for (let t = new Date(keys[0] + "T00:00:00Z"); t <= new Date(keys[keys.length - 1] + "T00:00:00Z"); t = new Date(t.getTime() + 7 * 86400000)) {
+  if (weekKeys.length) {
+    for (let t = new Date(weekKeys[0] + "T00:00:00Z"); t <= new Date(weekKeys[weekKeys.length - 1] + "T00:00:00Z"); t = new Date(t.getTime() + 7 * 86400000)) {
       allWeeks.push(t.toISOString().slice(0, 10));
     }
   }
@@ -324,6 +415,11 @@ function renderStreamAnalysis(container, player, allStreams, color) {
   function draw() {
     const list = streamsInPeriod(mine, sel.value);
     const body = container.querySelector("#streamBody");
+    // グラフの横軸の始まり: 期間の初日。ただし取得できている最古の配信より前は空けない
+    const p = STREAM_PERIODS.find(x => x.id === sel.value);
+    const periodStart = jstDateKey(p.since ? p.since : p.days ? new Date(Date.now() - p.days * DAY_MS).toISOString() : oldest);
+    const fromKey = periodStart > jstDateKey(oldest) ? periodStart : jstDateKey(oldest);
+    const { weekly } = streamSlots(fromKey, jstDateKey(new Date().toISOString()));
     if (!list.length) {
       streamCharts.forEach(c => c.destroy()); streamCharts = [];
       body.innerHTML = stateHTML("empty", "この期間の配信はありません", "期間を広げてみてください");
@@ -332,7 +428,11 @@ function renderStreamAnalysis(container, player, allStreams, color) {
     body.innerHTML = `
       ${streamSummaryHTML(list, sel.value, oldest)}
       <h3 class="stream-sub">配信ごとの再生数と配信時間</h3>
-      <div class="chart-box"><canvas id="streamViewsChart"></canvas></div>
+      <div class="chart-box"><div style="position:relative;height:360px;"><canvas id="streamViewsChart"></canvas></div></div>
+      <div class="stream-note">横軸は${weekly ? "週" : "日付"}で、配信の無い${weekly ? "週" : "日"}も空けて並べています。同じ${weekly ? "週" : "日"}の配信は棒を積み上げています。</div>
+      <h3 class="stream-sub">配信ごとの平均同接</h3>
+      <div class="chart-box" id="streamLiveBox"><div style="position:relative;height:240px;"><canvas id="streamLiveChart"></canvas></div></div>
+      <div class="stream-note">配信中に記録した同接の時間平均です（YouTube は2026年11月29日から。Twitch は TwitchTracker の値）。横軸は上のグラフと同じです。</div>
       <h3 class="stream-sub">週ごとの配信時間</h3>
       <div class="chart-box"><canvas id="streamWeeklyChart"></canvas></div>
       <h3 class="stream-sub">配信している曜日と時間帯</h3>
@@ -341,7 +441,7 @@ function renderStreamAnalysis(container, player, allStreams, color) {
       ${streamKeywordsHTML(list)}
       <h3 class="stream-sub">配信一覧</h3>
       <div id="streamList">${streamListHTML(list)}</div>`;
-    drawStreamCharts(list, color);
+    drawStreamCharts(list, color, fromKey);
     bindList(list);
   }
   function bindList(list) {

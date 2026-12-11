@@ -11,7 +11,8 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
 作るもの（いずれもリポジトリには入れず、公開用の出力先にだけ置く）:
     timeseries.json    … 選手ごとの Xフォロワー数・YouTube登録者数の日次推移（history.csv から2指標だけ）
     stream_stats.json  … 選手ごとの配信集計（直近30日・直近90日・2026年6月〜・全期間）。比較ページが使う
-    streams/{channel_id}.json … 選手1人分の配信一覧。選手詳細の配信分析が使う
+    streams/{channel_id}.json … 選手1人分の配信一覧。選手詳細の配信分析が使う。配信中に記録した同接
+                                （data/live_sessions）がある YouTube の配信には live_avg・live_peak・live_cov を付ける（2026-12-12〜）
     streams/index.json … streams/ にあるチャンネルIDの一覧
     period_compare.json … 選手ごとの、期間別の配信量（WBリリース〜PS発表・発表〜ドラフト会議・ドラフト会議〜最終ドラフト・
                           最終ドラフト後と、選手ごとの「平常時・選考期間・プロ入り後」）。periods.html が使う（2026-11-30〜）
@@ -116,6 +117,30 @@ def build_stream_ranking(streams, out_dir, updated):
     })
 
 
+def load_live_sessions():
+    """配信中に記録した同接（data/live_sessions/YYYY-MM.json）を key（yt:動画ID など）ごとに読む。
+    選手詳細の配信分析の「配信ごとの平均同接」に使う（2026-12-12〜）。同じ key が複数あれば記録率の高い方。"""
+    out = {}
+    folder = os.path.join(DATA_DIR, "live_sessions")
+    if not os.path.isdir(folder):
+        return out
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                sessions = json.load(f).get("sessions", [])
+        except (OSError, ValueError):
+            continue
+        for s in sessions:
+            k = s.get("key")
+            if not k or s.get("avg_viewers") is None:
+                continue
+            if k not in out or (s.get("coverage") or 0) > (out[k].get("coverage") or 0):
+                out[k] = s
+    return out
+
+
 def build_streams(out_dir):
     path = os.path.join(DATA_DIR, "streams.json")
     if not os.path.exists(path):
@@ -124,15 +149,21 @@ def build_streams(out_dir):
         data = json.load(f)
     by_channel = defaultdict(list)
     from other_streams import all_other_streams  # 同じ scripts/ にある（Twitch・Bilibili の配信）
+    live = load_live_sessions()
     for s in data.get("streams", []) + all_other_streams():
         if s.get("status") != "ok" or not s.get("start_at"):
             continue
+        # YouTube の配信は動画IDで同接の記録と突き合わせる（Twitch・Bilibili は開始時刻の照合が要るので未対応）
+        ls = live.get(f"yt:{s['video_id']}") if (s.get("platform") or "youtube") == "youtube" and s.get("video_id") else None
+        if ls:
+            s = {**s, "live_avg": round(ls["avg_viewers"], 1), "live_peak": ls.get("peak_viewers"), "live_cov": ls.get("coverage")}
         by_channel[s["channel_id"]].append(s)
 
     now = datetime.now(timezone.utc)
     windows = {k: {} for k in STAT_WINDOWS}
     keep = ("video_id", "title", "start_at", "end_at", "duration_sec", "view_count",
-            "platform", "url", "view_est", "avg_viewers", "max_viewers", "replay_views")
+            "platform", "url", "view_est", "avg_viewers", "max_viewers", "replay_views",
+            "live_avg", "live_peak", "live_cov")
     by_player = defaultdict(list)
     written = []
     for cid, items in by_channel.items():

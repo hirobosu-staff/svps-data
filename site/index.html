@@ -71,6 +71,42 @@ function nextSectionHTML(schedule) {
     </div>`;
 }
 
+// 変更履歴。新しいページや機能を足したときだけ、先頭に1件足す（細かい修正は載せない）。
+// date は公開した日（日本時間）、href はその機能のあるページ。
+// 2026-10-29 より前に作ったページ（順位表・貢献度・配信ランキングなど）は追加日の記録が無いので載せていない。
+const CHANGELOG = [
+  { date: "2026-12-12", text: "選手詳細の配信分析に、配信ごとの平均同接のグラフを追加", href: "players.html" },
+  { date: "2026-12-08", text: "貢献度に「チーム活動」と「チーム横断」を追加", href: "contribution.html" },
+  { date: "2026-11-30", text: "配信の期間比較のページを追加", href: "periods.html" },
+  { date: "2026-11-30", text: "配信ランキングに投稿動画ランキングを追加", href: "streams.html" },
+  { date: "2026-11-30", text: "Twitch と Bilibili の配信を、配信ランキング・選手詳細・貢献度に追加", href: "streams.html" },
+  { date: "2026-11-17", text: "貢献度に投稿動画とショートの再生数を追加", href: "contribution.html" },
+  { date: "2026-10-29", text: "選手詳細に配信分析を追加", href: "players.html" },
+];
+function changelogDate(d) { return d.replace(/-/g, "/"); } // 桁をそろえて日付の幅を一定にする（2026/12/08）
+// 順位表の上に最新の1件だけ出し、全件はページ下の「変更履歴」に並べる
+function changelogLatestHTML() {
+  const c = CHANGELOG[0];
+  if (!c) return "";
+  return `
+    <div class="changelog-latest">
+      <span class="changelog-latest__label">最新の追加</span>
+      <span class="changelog__date">${changelogDate(c.date)}</span>
+      <a href="${c.href}">${c.text}</a>
+      <a class="changelog-latest__all" href="#changelog">変更履歴</a>
+    </div>`;
+}
+function changelogHTML() {
+  if (!CHANGELOG.length) return "";
+  return `
+    <section class="changelog" id="changelog">
+      <h2 class="changelog__title">変更履歴</h2>
+      <ul class="changelog__list">
+        ${CHANGELOG.map(c => `<li><span class="changelog__date">${changelogDate(c.date)}</span><a href="${c.href}">${c.text}</a></li>`).join("")}
+      </ul>
+    </section>`;
+}
+
 async function boot() {
   const app = document.getElementById("app");
   let data, matches, resultJson, schedule;
@@ -141,7 +177,9 @@ async function boot() {
       </details>`;
   }).join("");
 
-  app.innerHTML = nextSectionHTML(schedule) + header + blocks;
+  app.innerHTML = changelogLatestHTML() + nextSectionHTML(schedule) + header + blocks + changelogHTML();
+  // index.html#changelog で開いたときは、描画のあとで変更履歴まで移動する
+  if (location.hash === "#changelog") document.getElementById("changelog").scrollIntoView();
 }
 
 boot();
