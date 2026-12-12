@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "channels": {
   "negima_svwb": {
    "days": {
@@ -120,6 +120,16 @@
      "max_viewers": 92,
      "hours_watched": 2601,
      "followers": 31,
+     "followers_total": 243,
+     "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 58456,
+     "minutes_streamed": 5592,
+     "avg_viewers": 26,
+     "max_viewers": 92,
+     "hours_watched": 2434,
+     "followers": 29,
      "followers_total": 243,
      "streamed": true
     }
@@ -248,6 +258,16 @@
      "followers": 59,
      "followers_total": 15553,
      "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 14790,
+     "minutes_streamed": 3050,
+     "avg_viewers": 199,
+     "max_viewers": 420,
+     "hours_watched": 10128,
+     "followers": 88,
+     "followers_total": 15582,
+     "streamed": true
     }
    },
    "player_name": "glory",
@@ -289,6 +309,9 @@
      "streamed": false
     },
     "2026-12-12": {
+     "streamed": false
+    },
+    "2026-12-13": {
      "streamed": false
     }
    },
@@ -332,6 +355,9 @@
     },
     "2026-12-12": {
      "streamed": false
+    },
+    "2026-12-13": {
+     "streamed": false
     }
    },
    "player_name": "もっちゃま",
@@ -373,6 +399,9 @@
      "streamed": false
     },
     "2026-12-12": {
+     "streamed": false
+    },
+    "2026-12-13": {
      "streamed": false
     }
    },
@@ -500,6 +529,16 @@
      "followers": 16,
      "followers_total": 2734,
      "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 41164,
+     "minutes_streamed": 3697,
+     "avg_viewers": 52,
+     "max_viewers": 139,
+     "hours_watched": 3223,
+     "followers": 13,
+     "followers_total": 2733,
+     "streamed": true
     }
    },
    "player_name": "折り紙",
@@ -624,6 +663,16 @@
      "max_viewers": 145,
      "hours_watched": 9427,
      "followers": 33,
+     "followers_total": 3017,
+     "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 20650,
+     "minutes_streamed": 6837,
+     "avg_viewers": 79,
+     "max_viewers": 145,
+     "hours_watched": 9052,
+     "followers": 32,
      "followers_total": 3017,
      "streamed": true
     }
@@ -751,6 +800,16 @@
      "hours_watched": 890,
      "followers": 14,
      "followers_total": 682,
+     "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 98670,
+     "minutes_streamed": 1922,
+     "avg_viewers": 27,
+     "max_viewers": 64,
+     "hours_watched": 852,
+     "followers": 11,
+     "followers_total": 681,
      "streamed": true
     }
    },
