@@ -1,0 +1,50 @@
+[
+  {
+    "date": "2026-12-17",
+    "channels": {
+      "Atom": "error: RuntimeError('ytInitialData not found')",
+      "ふえた": "error: RuntimeError('ytInitialData not found')",
+      "Winter": "error: RuntimeError('ytInitialData not found')",
+      "空白": "error: RuntimeError('ytInitialData not found')",
+      "ふぇぐ": "error: RuntimeError('ytInitialData not found')",
+      "CQCQ": "error: RuntimeError('ytInitialData not found')",
+      "ヘイム": "error: RuntimeError('ytInitialData not found')",
+      "TBT": "error: RuntimeError('ytInitialData not found')",
+      "ねぎま": "error: RuntimeError('ytInitialData not found')",
+      "ミル": "error: RuntimeError('ytInitialData not found')",
+      "ユーリ": "error: RuntimeError('ytInitialData not found')",
+      "かなで": "error: RuntimeError('ytInitialData not found')",
+      "MingiGod": "error: RuntimeError('ytInitialData not found')",
+      "Mishadow51": "error: RuntimeError('ytInitialData not found')",
+      "Terarina": "error: RuntimeError('ytInitialData not found')",
+      "monakawan": "error: RuntimeError('ytInitialData not found')",
+      "まっつ": "error: RuntimeError('ytInitialData not found')",
+      "マイト": "error: RuntimeError('ytInitialData not found')",
+      "glory": "error: RuntimeError('ytInitialData not found')",
+      "Toby": "error: RuntimeError('ytInitialData not found')",
+      "Spicies": "error: RuntimeError('ytInitialData not found')",
+      "もっちゃま": "error: RuntimeError('ytInitialData not found')",
+      "あぐのむ": "error: RuntimeError('ytInitialData not found')",
+      "たばた": "error: RuntimeError('ytInitialData not found')",
+      "ぱらちゃん": "error: RuntimeError('ytInitialData not found')",
+      "拓海": "error: RuntimeError('ytInitialData not found')",
+      "つきあかめん": "error: RuntimeError('ytInitialData not found')",
+      "折り紙": "error: RuntimeError('ytInitialData not found')",
+      "山田レクイエム": "error: RuntimeError('ytInitialData not found')",
+      "ぱんさく": "error: RuntimeError('ytInitialData not found')",
+      "Stylish_deko": "error: RuntimeError('ytInitialData not found')",
+      "Era53": "error: RuntimeError('ytInitialData not found')",
+      "rikka": "error: RuntimeError('ytInitialData not found')",
+      "だーよね": "error: RuntimeError('ytInitialData not found')",
+      "Hirobosu": "error: RuntimeError('ytInitialData not found')",
+      "智念せいら": "error: RuntimeError('ytInitialData not found')"
+    },
+    "watch_fetched": 156,
+    "watch_failed": {
+      "status_ERROR": 1
+    },
+    "via": "api",
+    "left_pending": 0,
+    "total": 6336
+  }
+]

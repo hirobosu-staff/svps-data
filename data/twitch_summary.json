@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12",
+ "updated": "2026-12-21",
  "channels": {
   "negima_svwb": {
    "days": {
@@ -121,6 +121,96 @@
      "hours_watched": 2601,
      "followers": 31,
      "followers_total": 243,
+     "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 58456,
+     "minutes_streamed": 5592,
+     "avg_viewers": 26,
+     "max_viewers": 92,
+     "hours_watched": 2434,
+     "followers": 29,
+     "followers_total": 243,
+     "streamed": true
+    },
+    "2026-12-14": {
+     "rank": 58437,
+     "minutes_streamed": 5592,
+     "avg_viewers": 26,
+     "max_viewers": 92,
+     "hours_watched": 2434,
+     "followers": 29,
+     "followers_total": 243,
+     "streamed": true
+    },
+    "2026-12-15": {
+     "rank": 57076,
+     "minutes_streamed": 5664,
+     "avg_viewers": 26,
+     "max_viewers": 92,
+     "hours_watched": 2450,
+     "followers": 26,
+     "followers_total": 243,
+     "streamed": true
+    },
+    "2026-12-16": {
+     "rank": 53150,
+     "minutes_streamed": 6240,
+     "avg_viewers": 26,
+     "max_viewers": 92,
+     "hours_watched": 2684,
+     "followers": 29,
+     "followers_total": 246,
+     "streamed": true
+    },
+    "2026-12-17": {
+     "rank": 53934,
+     "minutes_streamed": 6260,
+     "avg_viewers": 25,
+     "max_viewers": 92,
+     "hours_watched": 2644,
+     "followers": 28,
+     "followers_total": 246,
+     "streamed": true
+    },
+    "2026-12-18": {
+     "rank": 54875,
+     "minutes_streamed": 6124,
+     "avg_viewers": 25,
+     "max_viewers": 92,
+     "hours_watched": 2568,
+     "followers": 25,
+     "followers_total": 246,
+     "streamed": true
+    },
+    "2026-12-19": {
+     "rank": 57240,
+     "minutes_streamed": 6149,
+     "avg_viewers": 25,
+     "max_viewers": 92,
+     "hours_watched": 2521,
+     "followers": 24,
+     "followers_total": 249,
+     "streamed": true
+    },
+    "2026-12-20": {
+     "rank": 59360,
+     "minutes_streamed": 5552,
+     "avg_viewers": 25,
+     "max_viewers": 92,
+     "hours_watched": 2355,
+     "followers": 22,
+     "followers_total": 249,
+     "streamed": true
+    },
+    "2026-12-21": {
+     "rank": 59343,
+     "minutes_streamed": 5552,
+     "avg_viewers": 25,
+     "max_viewers": 92,
+     "hours_watched": 2355,
+     "followers": 22,
+     "followers_total": 249,
      "streamed": true
     }
    },
@@ -248,6 +338,96 @@
      "followers": 59,
      "followers_total": 15553,
      "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 14790,
+     "minutes_streamed": 3050,
+     "avg_viewers": 199,
+     "max_viewers": 420,
+     "hours_watched": 10128,
+     "followers": 88,
+     "followers_total": 15582,
+     "streamed": true
+    },
+    "2026-12-14": {
+     "rank": 14775,
+     "minutes_streamed": 3050,
+     "avg_viewers": 199,
+     "max_viewers": 420,
+     "hours_watched": 10128,
+     "followers": 88,
+     "followers_total": 15582,
+     "streamed": true
+    },
+    "2026-12-15": {
+     "rank": 15049,
+     "minutes_streamed": 3050,
+     "avg_viewers": 199,
+     "max_viewers": 420,
+     "hours_watched": 10128,
+     "followers": 88,
+     "followers_total": 15582,
+     "streamed": true
+    },
+    "2026-12-16": {
+     "rank": 14534,
+     "minutes_streamed": 3273,
+     "avg_viewers": 197,
+     "max_viewers": 420,
+     "hours_watched": 10753,
+     "followers": 86,
+     "followers_total": 15580,
+     "streamed": true
+    },
+    "2026-12-17": {
+     "rank": 14382,
+     "minutes_streamed": 3406,
+     "avg_viewers": 194,
+     "max_viewers": 420,
+     "hours_watched": 11033,
+     "followers": 81,
+     "followers_total": 15575,
+     "streamed": true
+    },
+    "2026-12-18": {
+     "rank": 14141,
+     "minutes_streamed": 3686,
+     "avg_viewers": 188,
+     "max_viewers": 420,
+     "hours_watched": 11553,
+     "followers": 80,
+     "followers_total": 15574,
+     "streamed": true
+    },
+    "2026-12-19": {
+     "rank": 13808,
+     "minutes_streamed": 3961,
+     "avg_viewers": 182,
+     "max_viewers": 420,
+     "hours_watched": 12011,
+     "followers": 78,
+     "followers_total": 15572,
+     "streamed": true
+    },
+    "2026-12-20": {
+     "rank": 15674,
+     "minutes_streamed": 3449,
+     "avg_viewers": 172,
+     "max_viewers": 420,
+     "hours_watched": 9877,
+     "followers": 58,
+     "followers_total": 15572,
+     "streamed": true
+    },
+    "2026-12-21": {
+     "rank": 15686,
+     "minutes_streamed": 3449,
+     "avg_viewers": 172,
+     "max_viewers": 420,
+     "hours_watched": 9877,
+     "followers": 58,
+     "followers_total": 15572,
+     "streamed": true
     }
    },
    "player_name": "glory",
@@ -289,6 +469,33 @@
      "streamed": false
     },
     "2026-12-12": {
+     "streamed": false
+    },
+    "2026-12-13": {
+     "streamed": false
+    },
+    "2026-12-14": {
+     "streamed": false
+    },
+    "2026-12-15": {
+     "streamed": false
+    },
+    "2026-12-16": {
+     "streamed": false
+    },
+    "2026-12-17": {
+     "streamed": false
+    },
+    "2026-12-18": {
+     "streamed": false
+    },
+    "2026-12-19": {
+     "streamed": false
+    },
+    "2026-12-20": {
+     "streamed": false
+    },
+    "2026-12-21": {
      "streamed": false
     }
    },
@@ -332,6 +539,33 @@
     },
     "2026-12-12": {
      "streamed": false
+    },
+    "2026-12-13": {
+     "streamed": false
+    },
+    "2026-12-14": {
+     "streamed": false
+    },
+    "2026-12-15": {
+     "streamed": false
+    },
+    "2026-12-16": {
+     "streamed": false
+    },
+    "2026-12-17": {
+     "streamed": false
+    },
+    "2026-12-18": {
+     "streamed": false
+    },
+    "2026-12-19": {
+     "streamed": false
+    },
+    "2026-12-20": {
+     "streamed": false
+    },
+    "2026-12-21": {
+     "streamed": false
     }
    },
    "player_name": "もっちゃま",
@@ -373,6 +607,33 @@
      "streamed": false
     },
     "2026-12-12": {
+     "streamed": false
+    },
+    "2026-12-13": {
+     "streamed": false
+    },
+    "2026-12-14": {
+     "streamed": false
+    },
+    "2026-12-15": {
+     "streamed": false
+    },
+    "2026-12-16": {
+     "streamed": false
+    },
+    "2026-12-17": {
+     "streamed": false
+    },
+    "2026-12-18": {
+     "streamed": false
+    },
+    "2026-12-19": {
+     "streamed": false
+    },
+    "2026-12-20": {
+     "streamed": false
+    },
+    "2026-12-21": {
      "streamed": false
     }
    },
@@ -500,6 +761,96 @@
      "followers": 16,
      "followers_total": 2734,
      "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 41164,
+     "minutes_streamed": 3697,
+     "avg_viewers": 52,
+     "max_viewers": 139,
+     "hours_watched": 3223,
+     "followers": 13,
+     "followers_total": 2733,
+     "streamed": true
+    },
+    "2026-12-14": {
+     "rank": 41184,
+     "minutes_streamed": 3697,
+     "avg_viewers": 52,
+     "max_viewers": 139,
+     "hours_watched": 3223,
+     "followers": 13,
+     "followers_total": 2733,
+     "streamed": true
+    },
+    "2026-12-15": {
+     "rank": 41072,
+     "minutes_streamed": 3697,
+     "avg_viewers": 52,
+     "max_viewers": 139,
+     "hours_watched": 3223,
+     "followers": 13,
+     "followers_total": 2733,
+     "streamed": true
+    },
+    "2026-12-16": {
+     "rank": 39396,
+     "minutes_streamed": 4091,
+     "avg_viewers": 51,
+     "max_viewers": 139,
+     "hours_watched": 3471,
+     "followers": 10,
+     "followers_total": 2730,
+     "streamed": true
+    },
+    "2026-12-17": {
+     "rank": 41546,
+     "minutes_streamed": 3840,
+     "avg_viewers": 50,
+     "max_viewers": 139,
+     "hours_watched": 3191,
+     "followers": 4,
+     "followers_total": 2730,
+     "streamed": true
+    },
+    "2026-12-18": {
+     "rank": 43175,
+     "minutes_streamed": 3817,
+     "avg_viewers": 48,
+     "max_viewers": 120,
+     "hours_watched": 3026,
+     "followers": 5,
+     "followers_total": 2732,
+     "streamed": true
+    },
+    "2026-12-19": {
+     "rank": 42853,
+     "minutes_streamed": 3983,
+     "avg_viewers": 47,
+     "max_viewers": 120,
+     "hours_watched": 3125,
+     "followers": 6,
+     "followers_total": 2733,
+     "streamed": true
+    },
+    "2026-12-20": {
+     "rank": 42844,
+     "minutes_streamed": 3983,
+     "avg_viewers": 47,
+     "max_viewers": 120,
+     "hours_watched": 3125,
+     "followers": 6,
+     "followers_total": 2733,
+     "streamed": true
+    },
+    "2026-12-21": {
+     "rank": 43509,
+     "minutes_streamed": 3841,
+     "avg_viewers": 47,
+     "max_viewers": 120,
+     "hours_watched": 3041,
+     "followers": 3,
+     "followers_total": 2733,
+     "streamed": true
     }
    },
    "player_name": "折り紙",
@@ -626,6 +977,96 @@
      "followers": 33,
      "followers_total": 3017,
      "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 20650,
+     "minutes_streamed": 6837,
+     "avg_viewers": 79,
+     "max_viewers": 145,
+     "hours_watched": 9052,
+     "followers": 32,
+     "followers_total": 3017,
+     "streamed": true
+    },
+    "2026-12-14": {
+     "rank": 21699,
+     "minutes_streamed": 6345,
+     "avg_viewers": 79,
+     "max_viewers": 145,
+     "hours_watched": 8362,
+     "followers": 29,
+     "followers_total": 3017,
+     "streamed": true
+    },
+    "2026-12-15": {
+     "rank": 23154,
+     "minutes_streamed": 5715,
+     "avg_viewers": 77,
+     "max_viewers": 142,
+     "hours_watched": 7376,
+     "followers": 24,
+     "followers_total": 3017,
+     "streamed": true
+    },
+    "2026-12-16": {
+     "rank": 23305,
+     "minutes_streamed": 5687,
+     "avg_viewers": 76,
+     "max_viewers": 142,
+     "hours_watched": 7169,
+     "followers": 42,
+     "followers_total": 3039,
+     "streamed": true
+    },
+    "2026-12-17": {
+     "rank": 24090,
+     "minutes_streamed": 5560,
+     "avg_viewers": 74,
+     "max_viewers": 142,
+     "hours_watched": 6837,
+     "followers": 43,
+     "followers_total": 3041,
+     "streamed": true
+    },
+    "2026-12-18": {
+     "rank": 24794,
+     "minutes_streamed": 5462,
+     "avg_viewers": 72,
+     "max_viewers": 142,
+     "hours_watched": 6583,
+     "followers": 46,
+     "followers_total": 3046,
+     "streamed": true
+    },
+    "2026-12-19": {
+     "rank": 24095,
+     "minutes_streamed": 5844,
+     "avg_viewers": 73,
+     "max_viewers": 142,
+     "hours_watched": 7073,
+     "followers": 47,
+     "followers_total": 3047,
+     "streamed": true
+    },
+    "2026-12-20": {
+     "rank": 24489,
+     "minutes_streamed": 5730,
+     "avg_viewers": 72,
+     "max_viewers": 142,
+     "hours_watched": 6905,
+     "followers": 47,
+     "followers_total": 3052,
+     "streamed": true
+    },
+    "2026-12-21": {
+     "rank": 23524,
+     "minutes_streamed": 6019,
+     "avg_viewers": 73,
+     "max_viewers": 142,
+     "hours_watched": 7337,
+     "followers": 54,
+     "followers_total": 3059,
+     "streamed": true
     }
    },
    "player_name": "Chappy",
@@ -750,6 +1191,96 @@
      "max_viewers": 64,
      "hours_watched": 890,
      "followers": 14,
+     "followers_total": 682,
+     "streamed": true
+    },
+    "2026-12-13": {
+     "rank": 98670,
+     "minutes_streamed": 1922,
+     "avg_viewers": 27,
+     "max_viewers": 64,
+     "hours_watched": 852,
+     "followers": 11,
+     "followers_total": 681,
+     "streamed": true
+    },
+    "2026-12-14": {
+     "rank": 99025,
+     "minutes_streamed": 1922,
+     "avg_viewers": 27,
+     "max_viewers": 64,
+     "hours_watched": 852,
+     "followers": 11,
+     "followers_total": 681,
+     "streamed": true
+    },
+    "2026-12-15": {
+     "rank": 101594,
+     "minutes_streamed": 2032,
+     "avg_viewers": 26,
+     "max_viewers": 64,
+     "hours_watched": 886,
+     "followers": 10,
+     "followers_total": 680,
+     "streamed": true
+    },
+    "2026-12-16": {
+     "rank": 100982,
+     "minutes_streamed": 2032,
+     "avg_viewers": 26,
+     "max_viewers": 64,
+     "hours_watched": 886,
+     "followers": 10,
+     "followers_total": 680,
+     "streamed": true
+    },
+    "2026-12-17": {
+     "rank": 100655,
+     "minutes_streamed": 2032,
+     "avg_viewers": 26,
+     "max_viewers": 64,
+     "hours_watched": 886,
+     "followers": 10,
+     "followers_total": 680,
+     "streamed": true
+    },
+    "2026-12-18": {
+     "rank": 110972,
+     "minutes_streamed": 1803,
+     "avg_viewers": 25,
+     "max_viewers": 64,
+     "hours_watched": 748,
+     "followers": 5,
+     "followers_total": 680,
+     "streamed": true
+    },
+    "2026-12-19": {
+     "rank": 106440,
+     "minutes_streamed": 2533,
+     "avg_viewers": 21,
+     "max_viewers": 64,
+     "hours_watched": 907,
+     "followers": 7,
+     "followers_total": 682,
+     "streamed": true
+    },
+    "2026-12-20": {
+     "rank": 109678,
+     "minutes_streamed": 2244,
+     "avg_viewers": 22,
+     "max_viewers": 64,
+     "hours_watched": 816,
+     "followers": 6,
+     "followers_total": 682,
+     "streamed": true
+    },
+    "2026-12-21": {
+     "rank": 109953,
+     "minutes_streamed": 2306,
+     "avg_viewers": 22,
+     "max_viewers": 64,
+     "hours_watched": 827,
+     "followers": 6,
      "followers_total": 682,
      "streamed": true
     }
