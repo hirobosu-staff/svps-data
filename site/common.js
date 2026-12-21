@@ -95,6 +95,8 @@ const TEAM_COLORS = {
 const METRIC_LABELS = {
   followers: "Xフォロワー数",
   youtube_subscribers: "YouTube登録者数",
+  twitch_followers: "Twitchフォロワー数",
+  bilibili_followers: "Bilibiliフォロワー数",
   stream_duration: "配信時間 (h)",
   stream_duration_cumulative: "累積配信時間 (h)",
   watch_time: "配信視聴時間 (h)",

@@ -9,7 +9,8 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
 標準ライブラリだけで動く（deploy-pages.yml では pip install をしないため）。
 
 作るもの（いずれもリポジトリには入れず、公開用の出力先にだけ置く）:
-    timeseries.json    … 選手ごとの Xフォロワー数・YouTube登録者数の日次推移（history.csv から2指標だけ）
+    timeseries.json    … 選手ごとの Xフォロワー数・YouTube登録者数の日次推移（history.csv から2指標だけ）。
+                         2026-12-17 から Twitch・Bilibili のフォロワー数（data/vision_channels.json）も入れる
     stream_stats.json  … 選手ごとの配信集計（直近30日・直近90日・2026年6月〜・全期間）。比較ページが使う
     streams/{channel_id}.json … 選手1人分の配信一覧。選手詳細の配信分析が使う。配信中に記録した同接
                                 （data/live_sessions）がある YouTube の配信には live_avg・live_peak・live_cov を付ける（2026-12-12〜）
@@ -67,7 +68,20 @@ def build_timeseries(out_dir):
                 continue
             series[r["player_name"]][r["metric"]][r["date"]] = int(v) if v.is_integer() else v
             latest = max(latest, r["date"])
-    players = {name: {m: sorted(d.items()) for m, d in metrics.items()} for name, metrics in series.items()}
+    # Twitch・Bilibili のフォロワー数（scrape_vision.py が Shadowverse Vision から毎日記録。2026-12-17〜）。
+    # 選手詳細のグラフの「Twitchフォロワー数」「Bilibiliフォロワー数」。1人が同じ配信先に複数のチャンネルを持つときは合計する
+    vis_path = os.path.join(DATA_DIR, "vision_channels.json")
+    if os.path.exists(vis_path):
+        with open(vis_path, encoding="utf-8") as f:
+            vis = json.load(f)
+        history_by_url = vis.get("followers", {})
+        for c in vis.get("channels", []):
+            if c.get("platform") not in ("twitch", "bilibili") or not c.get("player_name"):
+                continue
+            target = series[c["player_name"]][f"{c['platform']}_followers"]
+            for d, n in history_by_url.get(c["channel_url"], {}).items():
+                target[d] = target.get(d, 0) + n
+    players = {name: {m: sorted(d.items()) for m, d in metrics.items() if d} for name, metrics in series.items()}
     write_json(os.path.join(out_dir, "timeseries.json"), {"updated": latest, "players": players})
     return sum(len(v) for m in players.values() for v in m.values())
 

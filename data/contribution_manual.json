@@ -19,6 +19,11 @@
   "Q8": 5,
   "Q16": 4,
   "Q3": 1.5,
+  "G1": 7,
+  "G2": 5.6,
+  "G4": 4.2,
+  "G8": 3.5,
+  "GD": 2.8,
   "L": 5,
   "T": 5,
   "X": 3
@@ -59,7 +64,14 @@
      "kind": "P"
     }
    ],
-   "tournaments": [],
+   "tournaments": [
+    {
+     "event": "Shadowverse Japan Wildcard Qualifier 2026 東京（12月6日）",
+     "result": "ベスト8",
+     "kind": "top8",
+     "url": "https://murashgaming.co.jp/news/shadowverse_006/"
+    }
+   ],
    "note": {
     "score": 0,
     "account": "",
@@ -128,7 +140,14 @@
      "kind": "B"
     }
    ],
-   "tournaments": [],
+   "tournaments": [
+    {
+     "event": "Shadowverse Japan Wildcard Qualifier 2026 東京（12月6日）",
+     "result": "優勝",
+     "kind": "win",
+     "url": "https://murashgaming.co.jp/news/shadowverse_006/"
+    }
+   ],
    "note": {
     "score": 0,
     "account": "",
@@ -138,6 +157,10 @@
     "result": "top16",
     "swiss": "5勝1敗",
     "detail": "1回戦 ヘイムに敗退"
+   },
+   "wgp": {
+    "result": "day1",
+    "detail": "34名中、Grand Finals 進出ならず"
    }
   },
   {
@@ -334,6 +357,10 @@
     "result": "",
     "swiss": "",
     "detail": ""
+   },
+   "wgp": {
+    "result": "day1",
+    "detail": "34名中、Grand Finals 進出ならず"
    }
   },
   {
@@ -360,6 +387,10 @@
     "result": "",
     "swiss": "",
     "detail": ""
+   },
+   "wgp": {
+    "result": "top4",
+    "detail": "準々決勝 RyoRyoに3-1、準決勝 Beitaに0-3（3位）"
    }
   },
   {
@@ -601,6 +632,7 @@
    "player": "智念せいら",
    "vision_slug": "seirachinen",
    "send": "youtube",
+   "ladder_weight": 3,
    "awards": [],
    "tournaments": [],
    "note": {
@@ -663,6 +695,10 @@
     "result": "win",
     "swiss": "4勝2敗",
     "detail": "1回戦 Winter、準々決勝 TBT、準決勝 ヘイム、決勝 ユーリに勝利"
+   },
+   "wgp": {
+    "result": "day1",
+    "detail": "34名中、Grand Finals 進出ならず"
    }
   },
   {

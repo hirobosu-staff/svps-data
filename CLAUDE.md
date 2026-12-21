@@ -13,11 +13,48 @@
 
 ## 0. セッション開始時にやること
 
-1. このファイルを読む
+1. このファイルを読む（「0.5 作業の状況」で、push 済みのものと残っている作業を確かめる）
 2. `README.md` の目次（`grep -n '^#' README.md`）を見て、触る領域の節だけ読む
 3. ユーザーの依頼を実行する。**リポジトリのファイルは直接編集する**（後述）
+4. 作業を終えるときに「0.5 作業の状況」を書き直す
 
 ---
+
+## 0.5 作業の状況（2026-12-21 時点。作業を終えるたびにここを書き直す）
+
+久しぶりに作業を再開したときに、どこまで済んでいるかをここで確かめる。AI は git を使えないので、
+「push 済みか」は GitHub 上のファイルと手元のファイルを比べて判断する（raw.githubusercontent.com から取れる）。
+
+### 公開済み（2026-12-12 までに push）
+
+- 選手詳細の配信分析: 再生数・配信時間のグラフの横軸を日付に、配信ごとの平均同接のグラフを追加
+- トップページの変更履歴（`site/index.html` の `CHANGELOG`）
+- Pages のデプロイを別ジョブに分割（`daily-update.yml`・`deploy-pages.yml`）、同接の記録率の計算の修正
+
+### 手元で変更済み・まだ push していないもの（2026-12-17〜12-21）
+
+- Shadowverse Vision の取り込み（`scrape_vision.py` 新規、`vision_channels.json`・`vision_events.json`）:
+  出演カレンダーをチーム活動・チーム横断に、Twitch・Bilibili のフォロワー数を選手詳細のグラフに、
+  Mishadow51 の Bilibili の投稿動画の再生数を貢献度に（`team_activity.py`・`build_site_data.py`・`build_contribution.py`）
+- Chappy の Twitch の配信を同接の記録（`data/live_sessions`）で自動で足す（`other_streams.py`）
+- 貢献度: 智念せいらのランクマッチを3倍（`ladder_weight`）、世界大会（WGP 2026）の項目（`wgp`、上限7点）、
+  Japan Wildcard Qualifier 2026 東京（glory 優勝・Toby ベスト8）を大会加点に追加
+
+### push した後に確かめること
+
+- 毎日の更新の「Fetch Shadowverse Vision」ステップが成功し、`data/vision_channels.json`・`data/vision_events.json` が
+  コミットされているか。ページの HTML から読むので、ページの作りが変わると取れない（失敗しても既存のファイルは残る）
+
+### 利用者の判断・作業待ち
+
+- monakawan の 9/16 の値の補正（「6. データ補正の運用ルール」の既知の異常）
+- Chappy の 11月29日〜12月4日の Twitch の配信5本（同接の記録が無い。入れるには TwitchTracker の HTML を取り込み直す）
+- `scrape_bilibili.py` が Actions から取れない原因（「Fetch Bilibili videos」のログが要る。Vision で代わりは取れている）
+- BO3リーグ当日（12-09 の昼〜夜）の同接の記録が無い件（手動で取った値で補うかどうか）
+
+### 次の予定
+
+- 第12節は 2026-12-27。アワードは第10弾の分が出たら `contribution_manual.json` の `awards` に足す
 
 ## 1. 絶対に守るルール
 
@@ -145,6 +182,8 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `data/twitch_streams.json` | Twitch の配信ごとの平均同接・最大同接・配信時間（TwitchTracker のページのHTMLを `import_twitchtracker.py` で取り込み）。2026-11-30 時点では Chappy のみ | 手動（利用者がHTMLを渡す） |
 | `data/twitch_conversion.json` | Twitch の平均同接・配信時間を再生数に換算する式（`fit_twitch_conversion.py`）。Twitch の再生数は全ページで※付きの換算値 | 手動 |
 | `data/twitch_summary.json` | TwitchTracker 公開API の直近30日の集計（検算用）。サイトの読み取りは禁止されているので一覧ページは読まない | 自動（2026-11-29〜） |
+| `data/vision_channels.json` | Shadowverse Vision の配信ステータス（`/streams`）の各チャンネルの集計（フォロワー数、配信・動画の本数と再生数など）と、チャンネルごとのフォロワー数の日ごとの記録。`scrape_vision.py` がページの HTML から読む。選手詳細の Twitch・Bilibili のフォロワー数のグラフと、貢献度の Bilibili の投稿動画に使う | 自動（2026-12-17〜） |
+| `data/vision_events.json` | Shadowverse Vision の出演カレンダー（`/schedule`）の、試合以外の予定と出た選手・役割。一度取れた予定は残す。貢献度の「チーム活動」「チーム横断」に使う | 自動（2026-12-17〜） |
 | `data/contribution_manual.json` | 貢献度の手入力分（配点・表彰・大会・note・WGP予選・Twitch推計・svlabo上の別表記、個人の補正 `players[].adjustments`、チームの補正 `team_adjustments`） | 手入力（Claude が依頼を受けて書く） |
 
 ### ページ構成（`site/`）
@@ -155,7 +194,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `contribution.html` | **貢献度**（ナビは順位表の右）。ランキングとチーム別平均の SVG グラフ。描画は `contribution.js`、値は公開時に `scripts/build_contribution.py` が作る `data/contribution.json`（毎日自動）。手入力分（表彰・大会・note・WGP予選・配点）は `data/contribution_manual.json`。ユーザーから受賞や大会結果の追加を頼まれたら、Claude が調べてこのファイルに書く |
 | `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻。`?team=` |
 | `players.html` | **選手一覧**。チームチップで絞り込み + 検索。`?team=` `?q=` 対応 |
-| `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」）。再生数と平均同接のグラフは横軸が日付で、2つの横軸の位置をそろえている（2026-12-12〜） |
+| `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」）。グラフの指標に Twitch・Bilibili のフォロワー数（2026-12-17〜、`vision_channels.json`）。再生数と平均同接のグラフは横軸が日付で、2つの横軸の位置をそろえている（2026-12-12〜） |
 | `streams.html` | **配信ランキング**（ナビは選手一覧の右）。月ごとのチームランキング・選手別ランキング（全選手またはチーム内。1本あたり再生数の中央値は、ユーザーローカルの最大同接との照合で同接と最もよく一致した指標）・再生数上位50本（全体またはチーム内）・投稿動画ランキング（チーム別・選手別の動画とショートの再生数と本数、動画ごとの上位50本。`video_ranking.json`、2026-11-30〜。配信の表の幅を変えないよう別の表にしている）。`?month=YYYY-MM|all&team=`。`stream_ranking.json`（2026年6月以降の全配信）を読み、集計はページ側（無ければ streams.json から）。対象月は2026年6月以降（`build_site_data.py` の `RANKING_FROM_MONTH`。それより前は配信の多い選手の取得が欠けている） |
 | `rounds.html` | 通算成績 |
 | `sections.html` | 節別結果（**最新の節がデフォルト選択**） |
@@ -328,16 +367,18 @@ def battle_is_played(b):
   Shadowverse Vision の API は GitHub Actions から読めている（2026-12-12 に確認。live-poll.yml は 12-09 夜から5時間45分ずつ
   途切れずに連鎖している）。切り替えた 12-09 の昼〜夜（BO3リーグ当日）は連鎖が始まる前で、記録が無い
 - Chappy の Twitch は 2026-11-30 から `twitch_streams.json` の換算値で採点している（`send` が `twitch`）。
-  `twitch_streams.json` は自動更新されないので、Chappy の新しい配信を入れるには利用者から TwitchTracker のHTMLをもらって取り込み直す
+  `twitch_streams.json` は自動更新されないが、2026-12-17 から、取り込んだ最後の配信より後は同接の記録（`data/live_sessions`）で
+  自動で足す（`other_streams.py`）。11月29日〜12月4日の5本は同接の記録が無いので、入れるには TwitchTracker のHTMLを取り込み直す
 - 同接の記録（`data/live_sessions/`）を貢献度に使うのは未実装。Twitch（Chappy と同時配信の選手）と Bilibili（Mishadow51 のライブ）の
   評価に使う予定。データが溜まってから、YouTube の配信で「同接・視聴時間」と「再生数」の関係を求めて換算する
-- `scrape_bilibili.py` は Actions からほとんど取れていない（2026-12-12 に確認）。11-29 に手で入れた25本のうち、その後に再生数が
+- `scrape_bilibili.py` は Actions からほとんど取れていない（2026-12-12 に確認）。2026-12-17 から、貢献度の Bilibili の投稿動画は
+  `vision_channels.json`（Shadowverse Vision）の方が新しければそちらを使うので、止まっていても貢献度は更新される。11-29 に手で入れた25本のうち、その後に再生数が
   更新されたのは4本だけで、12-07 以降は1本も取れず `bilibili_videos.json` が更新されていない（1本も取れない日は書き換えない作り）。
   原因の特定には Actions の「Fetch Bilibili videos」のログが要る（ログの閲覧には GitHub へのログインが必要で、AI からは見られない）
 
 - （済）YouTube Data API キー: 2026-10-29 に配信分析のため設定することになった（GitHub Secrets `YOUTUBE_API_KEY`）。
   Actions から YouTube の視聴ページを読むとボット判定で弾かれるため、配信1本ごとの日時・再生数はキーが前提
-- Twitch フォロワー数（API仕様上、本人のOAuthが必要で現実的に不可。README に調査結果あり）
+- （済）Twitch フォロワー数: API では本人のOAuthが必要で不可だったが、2026-12-17 から Shadowverse Vision のページの値を毎日記録している（`vision_channels.json`）
 - 過去データのバックフィル（reference側は4月前半まで遡れる）
 - クラス別勝率などの追加集計ページ
 

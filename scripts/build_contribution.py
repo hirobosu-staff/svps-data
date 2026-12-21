@@ -14,7 +14,9 @@
                      uploads.json の古い行に is_short が無いときは、長さ180秒以下をショートとみなす。
                      uploads.json が無い場合は history.csv に残っている shadowverse-reference.com の値（11月4日）を使う
     ランクマッチ   … data/svlabo_leaderboards.csv で、ladder_from_period 以降の各期間・各クラスの100位以内に入った回数
+                     contribution_manual.json の players[].ladder_weight がある選手は、回数をその倍率で数える（2026-12-17〜）
     配信（Bilibili）… data/bilibili_videos.json（scrape_bilibili.py）の投稿動画の再生数を「投稿動画」に足す。
+                     data/vision_channels.json（scrape_vision.py、Shadowverse Vision の集計）の方が新しければそちらを使う（2026-12-17〜）。
                      send="bilibili" の選手（Mishadow51）は、ライブ配信の再生数に当たる数字が無いため、
                      ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算する
     配信（Twitch）  … send="twitch" の選手（Chappy）は、data/twitch_streams.json（TwitchTracker から取り込み）の
@@ -145,6 +147,17 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         if v.get("kind") == "video" and v.get("view_count") is not None and _jst_date(v["published_at"]) >= bili_since:
             bili[v["player_name"]]["up"] += v["view_count"]
             bili[v["player_name"]]["un"] += 1
+    # scrape_bilibili.py は Actions から取れない日が続いている（2026-12-07〜）。Shadowverse Vision の集計
+    # （scrape_vision.py の vision_channels.json）の方が新しければ、Bilibili の投稿動画の再生数はそちらを使う（2026-12-17〜）。
+    # Vision の数字は、記録開始（2026-06-21）以降に投稿された動画（ライブ配信以外。ショートを含む）の今の再生数の合計
+    vis_doc = _read_json("vision_channels.json") or {}
+    bili_src, bili_updated = "bilibili", bili_doc.get("updated")
+    if (vis_doc.get("updated") or "") > (bili_doc.get("updated") or ""):
+        for c in vis_doc.get("channels", []):
+            vv = (c.get("video_views") or {}).get("all")
+            if c.get("platform") == "bilibili" and vv is not None and c.get("player_name") in team_of:
+                bili[c["player_name"]] = {"up": vv, "un": (c.get("video_counts") or {}).get("all") or 0}
+                bili_src, bili_updated = "vision", vis_doc["updated"]
     ref_up = {}
     for r in _read_csv("history.csv"):
         if r["metric"] == "video_view_count" and r["period"] == "regular_season" and r["value"] != "":
@@ -242,9 +255,13 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "nt": note.get("score", 0), "nacc": note.get("account", ""),
             "narts": [[a["title"], a["date"], a["url"]] for a in note.get("articles", [])],
             "wq": wq.get("result", ""), "wqs": wq.get("swiss", ""), "wqt": wq.get("detail", ""),
+            # wg: 世界大会（Shadowverse World Grand Prix 2026）の結果（win / second / top4 / top8 / day1）と、その内容（2026-12-17〜）
+            "wg": (e.get("wgp") or {}).get("result", ""), "wgt": (e.get("wgp") or {}).get("detail", ""),
             # adj: 手入力の個人の補正 [[名前, 点数, 説明, 出典URL], ...]（contribution_manual.json の players[].adjustments）
             "adj": [[a["label"], a["points"], a.get("note", ""), a.get("url", "")] for a in e.get("adjustments", [])],
-            "lad": len(entries), "ld": [[period_label(x[1]), x[2], x[3], x[4]] for x in entries],
+            # lad: 採点に使う回数（ladder_weight 倍）。ladn: 実際の回数、ladw: 倍率
+            "lad": len(entries) * e.get("ladder_weight", 1), "ladn": len(entries), "ladw": e.get("ladder_weight", 1),
+            "ld": [[period_label(x[1]), x[2], x[3], x[4]] for x in entries],
             # ta / xa: チーム活動・チーム横断の参加件数。tai / xai は team_activity.activities の番号
             "ta": len(acts_of[name]["T"]), "xa": len(acts_of[name]["X"]),
             "tai": acts_of[name]["T"], "xai": acts_of[name]["X"],
@@ -272,7 +289,7 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "live_from": live_from, "live_to": live_to,
         "uploads_updated": uploads_doc.get("updated") if uploads_doc else None,
         "uploads_since": uploads_doc.get("since") if uploads_doc else None,
-        "bilibili_updated": bili_doc.get("updated"),
+        "bilibili_updated": bili_updated, "bilibili_src": bili_src,
         "twitch_conversion": {k: tw_conv[k] for k in ("a", "b", "c", "n", "r2", "period")} if tw_conv else None,
         "ladder_periods": [period_label(p) for p in reversed(target)],
         "W": W, "K": K, "players": rows,

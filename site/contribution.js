@@ -1,7 +1,7 @@
 // 貢献度（contribution.html のグラフと、player.html の「貢献度」欄）。
 // 値は公開時に scripts/build_contribution.py が毎日の取得データから計算して data/contribution.json に書く
 // （2026-11-17 から。それまではこのファイルに第10節終了時点の値を直接書いていた）。
-// 配点・表彰・大会結果・note・WGP予選は data/contribution_manual.json の手入力分。
+// 配点・表彰・大会結果・note・WGP予選・世界大会は data/contribution_manual.json の手入力分。
 (function () {
   const DATA_URL = "data/contribution.json";
   let DATA = [], K = {}, W = {}, META = {};
@@ -21,10 +21,13 @@
   const WQKEY = { win: "Q1", second: "Q2", top4: "Q4", top8: "Q8", top16: "Q16", w3: "Q3" };
   const WQ_LABEL = { win: "優勝", second: "準優勝", top4: "ベスト4", top8: "ベスト8", top16: "決勝トーナメント進出", w3: "予選3勝" };
   const TOUR_LABEL = { win: "優勝", second: "準優勝", third: "3位", top8: "ベスト8" };
+  // 世界大会（Shadowverse World Grand Prix 2026。2026-12-17〜）。優勝7点を上限に、WGP予選と同じ比率で配点
+  const WGKEY = { win: "G1", second: "G2", top4: "G4", top8: "G8", day1: "GD" };
+  const WG_LABEL = { win: "優勝", second: "準優勝", top4: "3位（ベスト4）", top8: "ベスト8", day1: "Day 1 出場" };
   const ABBR_TAG = { CR: "CR", ZETA: "ZETA", DFM: "DFM", VRL: "VARREL", MRG: "MRG", RC: "REJECT", RDL: "RIDDLE", LVH: "LVH" };
   const ABBR = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VARREL", "MURASH GAMING": "MRG", "REJECT": "REJECT", "RIDDLE ORDER": "RIDDLE", "レバンガ北海道": "LVH" };
-  const COL = { comp: "#2A78D6", send: "#EB6834", note: "#8B5CC9", award: "#1BAF7A", bonus: "#0D366B", wgpq: "#D19A12", lad: "#D55181", team: "#2BA3B8", cross: "#9C7A54", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
-  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["note", COL.note], ["表彰", COL.award], ["大会加点", COL.bonus], ["WGP予選", COL.wgpq], ["ランクマッチ", COL.lad], ["チーム活動", COL.team], ["チーム横断", COL.cross]];
+  const COL = { comp: "#2A78D6", send: "#EB6834", note: "#8B5CC9", award: "#1BAF7A", bonus: "#0D366B", wgpq: "#D19A12", wgp: "#9F1239", lad: "#D55181", team: "#2BA3B8", cross: "#9C7A54", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
+  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["note", COL.note], ["表彰", COL.award], ["大会加点", COL.bonus], ["WGP予選", COL.wgpq], ["世界大会", COL.wgp], ["ランクマッチ", COL.lad], ["チーム活動", COL.team], ["チーム横断", COL.cross]];
   // チーム活動・チーム横断の点数（参加件数を、最多の選手を満点にして対数で比べる。2026-12-08〜）
   const actPts = (n, max, w) => n > 0 && max > 0 ? w * Math.log(1 + n) / Math.log(1 + max) : 0;
 
@@ -56,6 +59,7 @@
     const note = r.nt / 3 * W.N;
     const bonus = r.tour.reduce((s, t) => s + (W[t] || 0), 0);
     const wq = r.wq ? (W[WQKEY[r.wq]] || 0) : 0;
+    const wg = r.wg ? (W[WGKEY[r.wg]] || 0) : 0;
     const lad = r1(W.L * r.lad / K.ladmax);
     const sp = sendParts(r);
     let send = 0, conv = 0, base;
@@ -75,7 +79,7 @@
     const tact = actPts(r.ta || 0, K.tamax, W.T || 0), xact = actPts(r.xa || 0, K.xamax, W.X || 0);
     // 手入力の個人の補正（contribution_manual.json の players[].adjustments。マイナスもある）
     const adj = (r.adj || []).reduce((a, x) => a + Number(x[1] || 0), 0);
-    return { comp, send, note, award, bonus, wq, lad, tact, xact, adj, conv, sp, total: r1(r1(base) + bonus + wq + lad + tact + xact + adj) };
+    return { comp, send, note, award, bonus, wq, wg, lad, tact, xact, adj, conv, sp, total: r1(r1(base) + bonus + wq + wg + lad + tact + xact + adj) };
   }
   let cache = null;
   function ranking() {
@@ -110,7 +114,7 @@
       s += seg(x.comp, COL.comp);
       s += seg(x.send, COL.send, r.est ? 'fill-opacity="0.45"' : "");
       if (x.conv > 0) { const ww = sx(x.conv); s += `<rect x="${cx.toFixed(2)}" y="${y + 0.5}" width="${ww.toFixed(2)}" height="13" fill="none" stroke="${COL.muted}" stroke-dasharray="3 2"/>`; cx += ww; }
-      s += seg(x.note, COL.note); s += seg(x.award, COL.award); s += seg(x.bonus, COL.bonus); s += seg(x.wq || 0, COL.wgpq); s += seg(x.lad, COL.lad);
+      s += seg(x.note, COL.note); s += seg(x.award, COL.award); s += seg(x.bonus, COL.bonus); s += seg(x.wq || 0, COL.wgpq); s += seg(x.wg || 0, COL.wgp); s += seg(x.lad, COL.lad);
       s += seg(x.tact, COL.team); s += seg(x.xact, COL.cross); s += seg(Math.max(x.adj, 0), COL.adj);
       if (x.adj < 0) s += minusSeg(cx, sx(-x.adj), y, 14);
       const end = Math.max(x0 + sx(x.total), cx);  // マイナスの補正がある行は、薄く塗った部分の右に数字を出す
@@ -202,9 +206,11 @@
     uploads: () => [`SVPS選手データ（YouTube Data APIで取得した投稿動画の再生数、${md(META.uploads_updated)}更新）`, "index.html"],
     uploadsRef: ["shadowverse-reference.com の投稿動画の再生回数（11月4日時点。取得元の更新停止のため固定）", "https://shadowverse-reference.com/"],
     repo: ["SVPS選手データの公開リポジトリ（data/streams.json、data/uploads.json、data/contribution_manual.json）", "https://github.com/hirobosu-staff/svps-data"],
-    twitch: ["TwitchTracker の配信一覧（配信ごとの平均同接・最大同接・配信時間。11月30日に取り込み。data/twitch_streams.json）", "https://twitchtracker.com/chappy916/streams"],
+    twitch: ["TwitchTracker の配信一覧（配信ごとの平均同接・最大同接・配信時間。11月28日までの配信を11月30日に取り込み。data/twitch_streams.json）と、それ以降は配信中に記録した同接（data/live_sessions）", "https://twitchtracker.com/chappy916/streams"],
     twConv: ["SVPS選手データの換算式（data/twitch_conversion.json。YouTubeの配信の再生数と、shadowverse-reference.comの視聴時間から求めた式）", "https://github.com/hirobosu-staff/svps-data/blob/main/data/twitch_conversion.json"],
-    bili: () => [`SVPS選手データ（Bilibiliの投稿動画の再生数、${md(META.bilibili_updated)}更新。data/bilibili_videos.json）`, "https://github.com/hirobosu-staff/svps-data/blob/main/data/bilibili_videos.json"],
+    bili: () => META.bilibili_src === "vision"
+      ? [`Shadowverse Vision（Bilibiliの投稿動画の再生数、${md(META.bilibili_updated)}更新）`, "https://shadowverse-vision.com/streams?view=ranking&metric=videoViews"]
+      : [`SVPS選手データ（Bilibiliの投稿動画の再生数、${md(META.bilibili_updated)}更新。data/bilibili_videos.json）`, "https://github.com/hirobosu-staff/svps-data/blob/main/data/bilibili_videos.json"],
     watch: ["SVPS選手データ（shadowverse-reference.comから取得した視聴時間、11月4日更新）", "index.html"],
     award1: ["Shadowverse Vision アワード", "https://shadowverse-vision.com/awards"],
     award2: ["Premier Series 公式サイト 第2回アワード表彰結果", "https://ps.shadowverse-wb.com/26-27/news/369/"],
@@ -214,7 +220,9 @@
     wq1: ["Premier Series 公式サイト WGP Qualifier 2026 大会結果のお知らせ（決勝トーナメント表）", "https://ps.shadowverse-wb.com/26-27/news/381/"],
     wq2: ["Premier Series 公式サイト WGP Qualifier 2026 開催のお知らせ（大会形式）", "https://ps.shadowverse-wb.com/26-27/news/375/"],
     wq3: ["Premier Series 公式X（11月14日 スイスドロー各回戦の結果画像）", "https://x.com/shadowversePS"],
-    wq4: ["シャドラボ Premier Series WGP Qualifier 2026 結果＆デッキ分布", "https://svlabo.jp/blog-entry-2027.html"]
+    wq4: ["シャドラボ Premier Series WGP Qualifier 2026 結果＆デッキ分布", "https://svlabo.jp/blog-entry-2027.html"],
+    wg1: ["gamebiz「WGP 2026」Grand Finals レポート（トーナメント結果）", "https://gamebiz.jp/news/436919"],
+    wg2: ["GameWith WGP 2026 の出場選手34名と使用デッキ", "https://gamewith.jp/shadowverse-wb/595072"]
   };
   const link = s => /^https?:/.test(s[1]) ? `<a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a>` : `<a href="${s[1]}">${esc(s[0])}</a>`;
 
@@ -245,7 +253,7 @@
     } else if (r.lconv) {
       rows.push(`<tr><td class="item">配信</td><td colspan="2">主な配信先がBilibiliで、ライブ配信の再生数に当たる数字が無いため、ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算します。投稿動画とショートは、YouTubeとBilibiliの再生数で計算します。</td><td></td></tr>`);
       rows.push(`<tr><td class="item sub">ライブ（換算）</td><td>Bilibiliのライブ配信</td><td class="f">換算 = (PS ＋ note ＋ 表彰 ＋ 投稿動画 ＋ ショート) × (${W.LT} ＋ ${W.LM}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B} ＋ ${W.V} ＋ ${VS()})<br>= (${fmt(x.comp, 2)} ＋ ${fmt(x.note, 2)} ＋ ${fmt(x.award, 2)} ＋ ${fmt(x.sp.video, 2)} ＋ ${fmt(x.sp.short, 2)}) × ${W.LT + W.LM} ÷ ${W.C + W.N + W.P + W.B + W.V + VS()} = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
-      rows.push(`<tr><td class="item sub">投稿動画</td><td>レギュラーシーズン中（${md(META.uploads_since)}〜）の投稿動画（ショートを除く）${r.un}本 合計${fmt(r.up)}回<br>うちBilibili ${r.bbn}本 ${fmt(r.bbu)}回（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）</td><td class="f">${W.V} × log10(${fmt(r.up)} ÷ 1,000) ÷ log10(${fmt(K.umax)} ÷ 1,000) = ${fmt(x.sp.video, 2)}</td><td class="num">${fmt(x.sp.video, 2)}</td></tr>`);
+      rows.push(`<tr><td class="item sub">投稿動画</td><td>レギュラーシーズン中（${md(META.uploads_since)}〜）の投稿動画（ショートを除く）${r.un}本 合計${fmt(r.up)}回<br>うちBilibili ${r.bbn}本 ${fmt(r.bbu)}回${META.bilibili_src === "vision" ? "（Shadowverse Vision の集計。6月21日以降に投稿された動画）" : "（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）"}</td><td class="f">${W.V} × log10(${fmt(r.up)} ÷ 1,000) ÷ log10(${fmt(K.umax)} ÷ 1,000) = ${fmt(x.sp.video, 2)}</td><td class="num">${fmt(x.sp.video, 2)}</td></tr>`);
       if (VS()) rows.push(`<tr><td class="item sub">ショート</td><td>同期間のYouTubeのショート動画${r.sn}本 合計${fmt(r.sh)}回</td><td class="f">${VS()} × log10(${fmt(r.sh || 0)} ÷ 1,000) ÷ log10(${fmt(K.smax)} ÷ 1,000) = ${fmt(x.sp.short, 2)}</td><td class="num">${fmt(x.sp.short, 2)}</td></tr>`);
     } else {
       const a1 = W.LT * lg(r.ls, K.tmax), a2 = W.LM * lg(r.lm, K.mmax);
@@ -262,7 +270,8 @@
       : `予選スイスドロー ${r.wqs}` + (r.wq && r.wq !== "w3" ? `、決勝トーナメント ${WQ_LABEL[r.wq]}（${esc(r.wqt)}）` : (r.wq === "w3" ? "、決勝トーナメント進出ならず" : "、3敗でドロップ"));
     const wqCalc = r.wq ? `${WQ_LABEL[r.wq]} ${W[WQKEY[r.wq]]}点` : `0点（決勝トーナメント進出 ${W.Q16}点、予選3勝 ${W.Q3}点に届かず）`;
     rows.push(`<tr><td class="item">WGP予選</td><td>${wqDesc}</td><td class="f">${r.wqs ? wqCalc : "0点"}</td><td class="num">${fmt(x.wq, 2)}</td></tr>`);
-    rows.push(`<tr><td class="item">ランクマッチ補正</td><td>7月以降（${META.ladder_periods.map(esc).join("・")}）にクラス別トップ100へ入った回数 ${r.lad}回</td><td class="f">${W.L} × ${r.lad} ÷ ${K.ladmax}（最多回数） = ${fmt(x.lad, 1)}</td><td class="num">${fmt(x.lad, 1)}</td></tr>`);
+    rows.push(`<tr><td class="item">世界大会</td><td>${r.wg ? `Shadowverse World Grand Prix 2026 ${WG_LABEL[r.wg]}${r.wgt ? `（${esc(r.wgt)}）` : ""}` : "Shadowverse World Grand Prix 2026（12月10日・12日）に出場なし"}</td><td class="f">${r.wg ? `${WG_LABEL[r.wg]} ${W[WGKEY[r.wg]]}点（優勝${W.G1}点・準優勝${W.G2}点・3位${W.G4}点・ベスト8 ${W.G8}点・Day 1 出場${W.GD}点）` : "0点"}</td><td class="num">${fmt(x.wg, 2)}</td></tr>`);
+    rows.push(`<tr><td class="item">ランクマッチ補正</td><td>7月以降（${META.ladder_periods.map(esc).join("・")}）にクラス別トップ100へ入った回数 ${r.ladw > 1 ? `${r.ladn}回（${r.ladw}倍して${r.lad}回分）` : `${r.lad}回`}</td><td class="f">${W.L} × ${r.lad} ÷ ${K.ladmax}（最多回数） = ${fmt(x.lad, 1)}</td><td class="num">${fmt(x.lad, 1)}</td></tr>`);
     const TA = META.team_activity;
     const actList = idx => idx.map(i => TA.activities[i]).map(a => `${md(a.date)} ${KIND_LABEL[a.kind] || a.kind}：${activityItemsHTML(a)}`).join("<br>");
     if (TA) {
@@ -270,7 +279,7 @@
       rows.push(`<tr><td class="item">チーム横断</td><td>${md(TA.from)}以降、他チームのPS選手との配信や、外部大会のコーチ・解説、公式の場への出演 ${r.xa}件${r.xa ? `<br>${actList(r.xai)}` : ""}</td><td class="f">${r.xa ? `${W.X} × log(1 ＋ ${r.xa}) ÷ log(1 ＋ ${K.xamax}（最多件数）) = ${fmt(x.xact, 2)}` : "0点"}</td><td class="num">${fmt(x.xact, 2)}</td></tr>`);
     }
     (r.adj || []).forEach(a => rows.push(`<tr><td class="item">${esc(a[0])}</td><td>${esc(a[2] || "")}${a[3] ? `<br><a href="${esc(a[3])}" target="_blank" rel="noopener">出典</a>` : ""}</td><td class="f">手入力の補正</td><td class="num">${Number(a[1]) > 0 ? "＋" : ""}${fmt(Number(a[1]), 2)}</td></tr>`));
-    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、ランクマッチ補正、チーム活動、チーム横断${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
+    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、世界大会、ランクマッチ補正、チーム活動、チーム横断${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
 
     const ladderRows = r.ld.length ? r.ld.map(e => `<tr><td>${esc(e[0])}</td><td>${esc(e[1])}</td><td class="num">${e[2]}位</td><td class="num">${e[3]}</td></tr>`).join("") : `<tr><td colspan="4">記録なし</td></tr>`;
     const srcs = [SRC.comp()];
@@ -284,6 +293,7 @@
     if (r.aw.length) srcs.push(SRC.award1, SRC.award2);
     r.tr.forEach(t => srcs.push([t[0] + "の結果", t[3]]));
     if (r.wqs) srcs.push(SRC.wq1, SRC.wq2, SRC.wq3, SRC.wq4);
+    if (r.wg) srcs.push(SRC.wg1, SRC.wg2);
     srcs.push(SRC.ladder, SRC.rating);
     const uniq = [...new Map(srcs.map(s => [s[1] + s[0], s])).values()];
 

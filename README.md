@@ -34,6 +34,7 @@ svps-tracker/
 │   ├── scrape_uploads.py       YouTube の投稿動画（ライブ以外）の再生数を data/uploads.json に毎日取り直す（貢献度用。YouTube Data API）
 │   ├── scrape_bilibili.py      Bilibili の投稿動画の再生数を data/bilibili_videos.json に毎日取り直す（貢献度用。キー不要）
 │   ├── scrape_twitch_summary.py TwitchTracker の公開API（直近30日の集計）を data/twitch_summary.json に毎日記録する
+│   ├── scrape_vision.py        Shadowverse Vision のページの集計と出演カレンダーを data/vision_channels.json・vision_events.json に毎日記録する
 │   ├── import_twitchtracker.py TwitchTracker の配信一覧ページ（保存したHTML）から data/twitch_streams.json に取り込む（手動）
 │   ├── fit_twitch_conversion.py Twitch の平均同接・配信時間を再生数に換算する式を data/twitch_conversion.json に書く（手動）
 │   ├── team_activity.py        貢献度の「チーム活動」「チーム横断」の元データを、配信・チーム公式YouTube・手入力から集める
@@ -408,18 +409,19 @@ python scrape_svlabo_battle_details.py \
 | 配信（ライブ合計・1本あたり） | `streams.json` の 8月3日〜最新のライブ配信 | 自動 |
 | 配信（投稿動画） | `uploads.json`（`scrape_uploads.py`。レギュラーシーズン開始日以降の、ライブ配信・プレミア公開・ショート以外の動画）の合計再生数。配点2 | 自動。`uploads.json` が無い間は shadowverse-reference.com の11月4日の値 |
 | 配信（ショート） | `uploads.json` のショート動画（180秒以下で縦長）の合計再生数。満点の基準もショートだけの最高値。配点1（`weights` の `VS`） | 自動 |
-| ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。満点の基準は最多回数の選手 | 自動（新しい期間も自動で入る） |
+| ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。満点の基準は最多回数の選手。`players` に `"ladder_weight": 3` がある選手は回数を3倍で数える（智念せいら、2026-12-17〜） | 自動（新しい期間も自動で入る） |
 | 表彰・大会加点・note・WGP予選 | `data/contribution_manual.json` | 手入力 |
+| 世界大会（Shadowverse World Grand Prix 2026） | `players[].wgp` の結果。優勝7点を上限に、WGP予選と同じ比率（優勝7・準優勝5.6・3位4.2・ベスト8 3.5・Day 1 出場2.8。`weights` の G1・G2・G4・G8・GD）。大会加点とは別の枠 | 手入力（2026-12-17〜） |
 | Twitchのみの選手（Chappy）の配信 | `twitch_streams.json` の配信ごとの平均同接と配信時間を `twitch_conversion.json` の式で再生数に換算し、YouTube の選手と同じ「ライブ合計」「1本あたり（中央値）」で採点（`send` が `twitch`）。2026-11-29 までは11月4日の視聴時間からの推計（`send` が `twitch_est`） | 取り込み時（2026-11-30〜） |
 | チーム活動（配点5）・チーム横断（配点3） | `team_activity.py` が集めた2026-06-22以降の参加件数を、最多の選手を満点にして対数で比べる（`5 × log(1＋件数) ÷ log(1＋最多件数)`）。チームごとの件数と点数も同じ式で出す。詳細は「チーム活動について」 | 自動（2026-12-08〜）。外部大会のコーチなどは手入力 |
-| Bilibiliが主な配信先の選手（Mishadow51）の配信 | 投稿動画は YouTube と `bilibili_videos.json`（本人の投稿一覧に出る動画。共同クレジットの動画を含み、ライブ配信の録画は除く）の合計再生数。ライブ合計・1本あたりの2項目は、PS・note・表彰・投稿動画・ショートの合計から換算（`send` が `bilibili`） | 自動（2026-11-29〜） |
+| Bilibiliが主な配信先の選手（Mishadow51）の配信 | 投稿動画は YouTube と `bilibili_videos.json`（本人の投稿一覧に出る動画。共同クレジットの動画を含み、ライブ配信の録画は除く）の合計再生数。2026-12-17 からは `vision_channels.json`（Shadowverse Vision の集計）の方が新しければそちらを使う。ライブ合計・1本あたりの2項目は、PS・note・表彰・投稿動画・ショートの合計から換算（`send` が `bilibili`） | 自動（2026-11-29〜） |
 
 満点の基準（競技の最高素点、ライブ再生数・1本あたり・投稿動画の最高値）も毎回計算し直すので、
 他の選手の数字が伸びると、自分の点数が下がることがあります。
 
 ### 個人とチームの補正（2026-12-08〜）
 
-- 個人の貢献度 = PS・配信・note・表彰の合計（小数第1位で丸め）＋ 大会加点 ＋ WGP予選 ＋ ランクマッチ補正 ＋ チーム活動 ＋ チーム横断 ＋ 手入力の補正
+- 個人の貢献度 = PS・配信・note・表彰の合計（小数第1位で丸め）＋ 大会加点 ＋ WGP予選 ＋ 世界大会 ＋ ランクマッチ補正 ＋ チーム活動 ＋ チーム横断 ＋ 手入力の補正
 - チームの貢献度 = 所属選手の個人の貢献度の平均 ＋ チームの補正（チーム活動・チーム横断の点〔チームごとの件数で計算〕＋ 手入力のチームの補正）。
   貢献度ページの「チーム別の貢献度」のグラフと「チームの補正」の表はこの値。選手個人のチーム活動の点は平均の中に入っており、
   チームの補正とは別に数える
@@ -433,6 +435,7 @@ python scrape_svlabo_battle_details.py \
 - 表彰: `awards` に `{"name": "ベストバウト賞", "event": "第3回アワード（第12節の試合）", "kind": "B"}`。`kind` は P（プロモーションスター賞）か B（ベストバウト賞）
 - 大会: `tournaments` に `{"event": "大会名（日付）", "result": "準優勝", "kind": "second", "url": "結果の出典URL"}`。`kind` は win / second / third / top8
 - note: `note` の `score`（0〜3の評価値）と `articles`
+- 世界大会: `wgp` に `{"result": "top4", "detail": "準決勝で〇〇に0-3（3位）"}`。`result` は win / second / top4 / top8 / day1
 - 配点を変えるときは `weights`。選手名の svlabo 上の別表記は `svlabo_name_aliases`（`site/common.js` の `NAME_ALIASES` と合わせる）
 - 第10弾など新しいカードパックの期間名は `expansion_labels` に足すと「第10弾 前半戦」の表記になる（足さなくても svlabo の期間名で表示される）
 
@@ -869,6 +872,9 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
   再生数だけを更新する（新しい動画は一覧が取れた日に入る）。2026-11-29 時点の25本は手元で確認した値を入れてある
 - 実際には動画ページの取得も Actions からはほとんど通っていない（2026-12-12 に確認）。11-29 以降に再生数が更新されたのは
   25本中4本だけで、12-07 以降は1本も取れていない（1本も取れない日はファイルを書き換えない）。原因はログで確認する必要がある
+- そのため 2026-12-17 から、貢献度の Bilibili の投稿動画の再生数は、`data/vision_channels.json`（Shadowverse Vision の集計、
+  `scrape_vision.py`）の方が新しければそちらを使う。Vision の数字は記録開始（2026-06-21）以降に投稿された動画の合計で、
+  こちらの集計（7月11日以降、共同クレジットを含む）と範囲が少し違う。貢献度ページの内訳と出典にどちらを使ったかを出す
 
 ## Twitch・Bilibili の配信の取り込みについて（import_twitchtracker.py / other_streams.py）
 
@@ -878,6 +884,10 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
   HTML を利用者が保存し、`python scripts/import_twitchtracker.py <HTML>` で取り込む。ページのHTMLにはページ送りの先も含めた
   全配信が入っている。HTML内の開始時刻は UTC。TwitchTracker は自動での読み取りを禁止しているため、自動取得はしない。
   2026-11-30 時点では Chappy（chappy916）の466本（2025-04-29〜2026-11-29）。同時配信の選手も同じ手順で足せる
+- 取り込んだ最後の配信より後は、配信中に記録した同接（`data/live_sessions`、`poll_live.py`）の Twitch の配信で続きを足す
+  （2026-12-17〜。`other_streams.py`）。平均同接と配信時間が TwitchTracker と同じ形で取れるので、同じ換算式で再生数にする。
+  記録率（coverage）が0.5未満の配信は使わない。同接の記録に Twitch が入ったのは 2026-12-09 からなので、Chappy の
+  11月29日〜12月4日の5本は、TwitchTracker の HTML を取り込み直さない限り入らない
 - Twitch の再生数は換算値（画面では※付き）。`scripts/fit_twitch_conversion.py` が、YouTube だけで配信している選手27名の
   2026-07-11〜10-15 の配信から次の式を求め、`data/twitch_conversion.json` に書く（決定係数 0.967）。
   `log10(1本あたり再生数) = 1.7166 + 0.8241 × log10(平均同接) + 0.2820 × log10(1本あたりの配信時間〔時間〕)`
@@ -890,6 +900,24 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
 - 公開用のファイルは `streams/twitch_{ログイン名}.json`、`streams/bilibili_{ユーザーID}.json`。`streams/index.json` に
   配信データのあるチャンネルの一覧を書き、選手詳細は無いファイルを読みに行かない
 
+## Shadowverse Vision のページの集計について（scrape_vision.py）
+
+2026-12-17 から、Shadowverse Vision（https://shadowverse-vision.com/ 、非公式ファンサイト。robots.txt は全ページ許可）の
+ページに入っている集計を毎日記録しています。公開APIは配信状況の `/api/live` だけなので、ページの HTML（Next.js の
+`self.__next_f.push(...)` に入っているデータ）から読みます。ページの作りが変わって取れないときは、既存のファイルを残して終わります。
+
+- `data/vision_channels.json`: 配信ステータス（`/streams`）の各チャンネル（YouTube・Twitch・Bilibili）の集計。フォロワー数、
+  配信時間・配信本数・配信日数・配信の再生数、動画本数・動画の再生数（それぞれ7日・30日・記録開始〔2026-06-21〕以降）。
+  `followers` にチャンネルごとのフォロワー数を日ごとに残す。選手詳細のグラフの「Twitchフォロワー数」「Bilibiliフォロワー数」と、
+  貢献度の Bilibili の投稿動画の再生数に使う
+- `data/vision_events.json`: 日程・出演カレンダー（`/schedule`）の、試合以外の予定（大会・番組・ゲスト出演・イベント・
+  公開スクリム・コーチング配信など）と出た選手・役割。一度取れた予定はページから消えても残す。貢献度の
+  「チーム活動」「チーム横断」に使う（「チーム活動について」）
+- 「動画の再生数」は、その期間に投稿された動画（ライブ配信以外。ショートを含む）の今の再生数の合計で、期間中に増えた再生数
+  ではない。こちらの貢献度の「投稿動画」「ショート」と同じ動画を数えているので、貢献度に別の項目としては足していない
+- 調べたが使っていないもの: ゲーム内レート（`/rating`。svlabo のランクマッチ上位100名の記録と同じ）、ファンアート
+  （選手のひも付けが無い）、リーダースキン、デッキ傾向、プレーオフ進出予想
+
 ## チーム活動について（team_activity.py / data/team_activity.json）
 
 2026-12-08 から、貢献度に「チーム活動」（5点）と「チーム横断」（3点）を加えています。対象は最終ドラフトの翌日
@@ -899,6 +927,11 @@ Actions では10回続けて失敗した時点でその日の取得を打ち切�
   シャドバの動画・配信（1本1件）、チームのイベント（`team_events`、手入力）
 - チーム横断: 他チームのPS選手が出た配信（同じ日・同じチームの組み合わせは1件）、外部大会のコーチ・解説や
   公式の場への出演（`cross_events`、手入力。第2回CRSLのコーチ・解説、RAGE STのパブリックビューイングのゲストを入力済み）
+- Shadowverse Vision の出演カレンダー（`data/vision_events.json`、`scrape_vision.py`。2026-12-17〜）の予定も足す。
+  予定のチーム（Vision の `teams`、または予定名に出てくるチーム名）と同じチームの選手はチーム活動、それ以外はチーム横断。
+  選手が載っていないチーム同士の予定（公開スクリム）はチーム横断としてチームだけに数える。ミラー配信、役割の無い出場
+  （大会に選手として出たもの。大会の成績は別の項目）、`vision_skip_events` に書いた予定（手入力の `cross_events` と同じもの）、
+  同じ選手が同じ日にほかの活動で数えられている分は数えない
 - 判定（`team_activity.py`）:
   - 一緒に出ている選手は、タイトル・概要欄の選手名と @ハンドル（`player_handles` と players.csv の x_handle）で拾う
   - タイトルの名前は、「w/」「with」「ゲスト」の後ろ、「〇〇さんと」「〇〇さんから」「〇〇さんに教わる」の形、

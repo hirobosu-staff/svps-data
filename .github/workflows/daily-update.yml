@@ -103,6 +103,13 @@ jobs:
         run: python scrape_twitch_summary.py
         continue-on-error: true
 
+      - name: Fetch Shadowverse Vision (vision_channels.json / vision_events.json)
+        # Shadowverse Vision のページに入っている集計（各チャンネルのフォロワー数・Bilibiliの投稿動画の再生数）と
+        # 出演カレンダー（チーム活動・チーム横断に使う）。scrape_vision.py 参照。失敗しても既存のファイルは残す
+        working-directory: scripts
+        run: python scrape_vision.py
+        continue-on-error: true
+
       - name: Restore live polling results
         # live-poll.yml が actions/cache に置いている「終わった配信」の記録を読む（コミットはここで1日1回だけ）
         uses: actions/cache/restore@v4

@@ -17,6 +17,12 @@
         他チームとの配信 選手の配信で、他のチームのPS選手が出ているもの（タイトル・概要欄に名前か @ハンドル）。
                        タイトルに「スクリム」「合同」とチーム名があるものも入れる。同じ日・同じチームの組み合わせは1件
         手入力         外部大会のコーチ・解説、公式の場への出演（team_activity.json の cross_events）
+    Shadowverse Vision の出演カレンダー（data/vision_events.json。scrape_vision.py、2026-12-17〜）の予定も足す。
+        予定のチーム（Vision の teams、または予定名に出てくるチーム名）と同じチームの選手はチーム活動、
+        それ以外の選手はチーム横断。選手が出ていないチーム同士の予定（公開スクリム）はチーム横断としてチームだけに数える。
+        数えないもの: ミラー配信（公式戦を観る配信）、役割の無い出場（大会に選手として出たもの。大会の成績は別の項目で採点する）、
+        team_activity.json の vision_skip_events に書いた予定（手入力の cross_events に同じものがある予定）、
+        同じ選手が同じ日にほかの活動（配信・手入力）で数えられている分（同じ出来事を二重に数えないため）
     公式戦を観る配信（ミラー・同時視聴・観戦・ウォッチパーティ）は、概要欄に試合の出場選手が並ぶことが多いため、
     タイトルだけで判定し、チーム横断には数えない。
     概要欄に毎回同じ選手の名前（チームメンバーの紹介など）が入っているチャンネルは、その名前を概要欄では数えない
@@ -24,7 +30,7 @@
 
 使うデータ: data/streams.json（YouTube の配信）、data/stream_descriptions.json（配信の概要欄。scrape_streams.py）、
             data/twitch_streams.json（タイトルのみ）、data/team_videos.json（scrape_team_channels.py）、
-            data/players.csv、data/team_activity.json
+            data/vision_events.json（scrape_vision.py）、data/players.csv、data/team_activity.json
 """
 import csv
 import json
@@ -69,6 +75,10 @@ TEAM_TOKENS = {
 }
 TEAM_TOKEN_RE = {t: re.compile(rf"(?:(?<=vs)|(?<![A-Za-z]))(?:{p})(?![A-Za-z])", re.I if t != "VRL" else 0)
                  for t, p in TEAM_TOKENS.items()}
+# Shadowverse Vision のチームID → players.csv の team_tag（出演カレンダーの teams に使う）
+VISION_TEAM = {"crazy-raccoon": "CR", "zeta-division": "ZETA", "detonation-focusme": "DFM", "varrel": "VRL",
+               "murash-gaming": "MRG", "reject": "RC", "riddle-order": "RDL", "levanga-hokkaido": "LVH"}
+VISION_SKIP_KINDS = {"ミラー配信"}  # 公式戦を観る配信は、タイトルからの判定と同じく数えない
 
 
 def _read_json(name, default=None):
@@ -140,6 +150,49 @@ class Matcher:
 
 def teams_in_title(title):
     return {t for t, rx in TEAM_TOKEN_RE.items() if rx.search(title or "")}
+
+
+def vision_activities(cfg, team_of, acts, since):
+    """Shadowverse Vision の出演カレンダー（data/vision_events.json）の予定を、チーム活動・チーム横断の形にする。
+    数え方はこのファイルの先頭の説明を参照。acts はそれまでに集めた活動（同じ選手・同じ日の重複を除くのに使う）。"""
+    doc = _read_json("vision_events.json", {}) or {}
+    skip = set(cfg.get("vision_skip_events", []))
+    done = {(p, a["date"]) for a in acts for p in a["players"]}
+    done_teams = {(frozenset(a["teams"]), a["date"]) for a in acts if a["kind"] in ("cross_stream", "cross_event")}
+    out = []
+    for e in doc.get("events", []):
+        if e["date"] < since or e.get("event_id") in skip or e.get("kind") in VISION_SKIP_KINDS:
+            continue
+        hosts = {VISION_TEAM[t] for t in e.get("teams", []) if t in VISION_TEAM}
+        hosts |= {t for t, r in TEAM_TOKEN_RE.items() if r.search(e.get("name", ""))}
+        title = e.get("name", "")
+        if not e.get("participants"):
+            # 選手の名前が載っていないチーム同士の予定（公開スクリムなど）は、チームだけに数える
+            if len(hosts) >= 2 and (frozenset(hosts), e["date"]) not in done_teams:
+                out.append({"kind": "cross_event", "date": e["date"], "teams": sorted(hosts), "players": set(),
+                            "items": [{"title": title, "url": e.get("url", ""), "player": ""}]})
+                done_teams.add((frozenset(hosts), e["date"]))
+            continue
+        ps = [p for p in e["participants"]
+              if p.get("role") and p["player_name"] in team_of and (p["player_name"], e["date"]) not in done]
+        if not ps:
+            continue
+        roles = "・".join(dict.fromkeys(p["role"] for p in ps))
+        item = {"title": f"{title}（{roles}）", "url": e.get("url", ""), "player": ""}
+        own, cross = {}, set()
+        for p in ps:
+            t = team_of[p["player_name"]]
+            if t in hosts:
+                own.setdefault(t, set()).add(p["player_name"])
+            else:
+                cross.add(p["player_name"])
+            done.add((p["player_name"], e["date"]))
+        for t, names in sorted(own.items()):
+            out.append({"kind": "team_event", "date": e["date"], "teams": [t], "players": names, "items": [dict(item)]})
+        if cross:
+            out.append({"kind": "cross_event", "date": e["date"], "teams": sorted({team_of[p] for p in cross}),
+                        "players": cross, "role": roles, "items": [dict(item)]})
+    return out
 
 
 def collect():
@@ -246,6 +299,8 @@ def collect():
         acts.append({"kind": "cross_event", "date": e["date"], "teams": sorted({team_of[p] for p in ps}),
                      "players": set(ps), "role": e.get("role", ""),
                      "items": [{"title": f"{e['event']}（{e.get('role', '')}）", "url": e.get("url", ""), "player": ""}]})
+
+    acts += vision_activities(cfg, team_of, acts, since)
 
     acts.sort(key=lambda a: (a["date"], a["kind"], a["teams"]))
     player_T, player_X = Counter(), Counter()

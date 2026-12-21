@@ -6,6 +6,9 @@ build_site_data.py（配信ランキング・選手詳細の配信分析・比�
 Twitch … data/twitch_streams.json（import_twitchtracker.py で TwitchTracker のページから取り込んだ配信ごとの
           平均同接・最大同接・配信時間）。Twitch には再生数が無いので、data/twitch_conversion.json
           （fit_twitch_conversion.py が YouTube の配信から求めた式）で再生数に換算し、view_est=True を付ける。
+          取り込んだ最後の配信より後は、配信中に記録した同接（data/live_sessions、poll_live.py）の Twitch の配信で
+          続きを足す（2026-12-17〜。平均同接と配信時間が同じ形で取れるので、同じ式で換算する）。記録率（coverage）が
+          0.5未満の配信は、平均同接が配信全体を表していないおそれがあるので使わない。
 Bilibili … data/bilibili_videos.json のライブ配信の録画（kind="live_replay"）を、配信1回ごとにまとめる。
           録画のタイトルに入っている「2026年11月01日12点场」（北京時間）を開始時刻とし、録画の長さの合計を
           配信時間とする（配信中にタイトルを変えると録画が分かれるため）。Bilibili は過去の配信の視聴者数を
@@ -48,13 +51,50 @@ def twitch_views(avg_viewers, duration_sec, conv):
     return round(10 ** (conv["a"] + conv["b"] * math.log10(avg_viewers) + conv["c"] * math.log10(hours)))
 
 
+MIN_LIVE_COVERAGE = 0.5
+
+
+def live_twitch_sessions(channels, last_end):
+    """data/live_sessions/*.json の Twitch の配信のうち、channels（twitch_streams.json の channels）のチャンネルで、
+    取り込んだ最後の配信（last_end[ログイン名]）より後に始まったものを、twitch_streams.json の配信と同じ形で返す。"""
+    folder = os.path.join(DATA_DIR, "live_sessions")
+    if not os.path.isdir(folder):
+        return []
+    out = []
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            sessions = json.load(f).get("sessions", [])
+        for s in sessions:
+            if s.get("platform") != "twitch" or not s.get("key", "").startswith("tw:"):
+                continue
+            login = s["key"].split(":")[1].lower()
+            ch = channels.get(login)
+            if not ch or not s.get("avg_viewers") or not s.get("duration_sec") or (s.get("coverage") or 0) < MIN_LIVE_COVERAGE:
+                continue
+            start = datetime.fromisoformat(s["started_at"].replace("Z", "+00:00"))
+            if login in last_end and start <= last_end[login]:
+                continue
+            out.append({"login": login, "player_name": ch["player_name"], "team_tag": ch["team_tag"],
+                        "title": s.get("title", ""), "start_at": _iso(start), "duration_sec": s["duration_sec"],
+                        "avg_viewers": round(s["avg_viewers"]), "max_viewers": s.get("peak_viewers"),
+                        "views_at": (s.get("ended_at") or s["started_at"])[:10]})
+    return out
+
+
 def twitch_streams():
     doc, conv = _read("twitch_streams.json"), conversion()
     if not doc:
         return []
     imported = {k: v.get("imported") for k, v in doc.get("channels", {}).items()}
-    out = []
+    last_end = {}
     for s in doc.get("streams", []):
+        end = datetime.fromisoformat(s["start_at"].replace("Z", "+00:00")) + timedelta(seconds=s["duration_sec"])
+        last_end[s["login"]] = max(last_end.get(s["login"], end), end)
+    live = live_twitch_sessions({k.lower(): v for k, v in doc.get("channels", {}).items()}, last_end)
+    out = []
+    for s in doc.get("streams", []) + live:
         start = datetime.fromisoformat(s["start_at"].replace("Z", "+00:00"))
         out.append({
             "platform": "twitch", "channel_id": f"twitch_{s['login']}", "video_id": None,
@@ -63,7 +103,7 @@ def twitch_streams():
             "start_at": s["start_at"], "end_at": _iso(start + timedelta(seconds=s["duration_sec"])),
             "duration_sec": s["duration_sec"],
             "view_count": twitch_views(s["avg_viewers"], s["duration_sec"], conv) if conv else None,
-            "view_est": True, "views_at": imported.get(s["login"]),
+            "view_est": True, "views_at": s.get("views_at") or imported.get(s["login"]),
             "avg_viewers": s["avg_viewers"], "max_viewers": s["max_viewers"], "status": "ok",
         })
     return out

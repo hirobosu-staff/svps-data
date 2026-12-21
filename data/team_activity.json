@@ -168,6 +168,10 @@
   ]
  },
  "team_events": [],
+ "vision_skip_events_説明": "Shadowverse Vision の出演カレンダー（data/vision_events.json）のうち、下の cross_events に手で入れてあるため数えない予定の event_id",
+ "vision_skip_events": [
+  "cr-streamer-league-shadowverse"
+ ],
  "cross_events": [
   {
    "date": "2026-07-13",
