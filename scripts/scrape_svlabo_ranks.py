@@ -31,7 +31,9 @@ from common import DATA_DIR, save_snapshot
 OUT_CSV = os.path.join(DATA_DIR, "svlabo_leaderboards.csv")
 ENTRY_URL = "https://svlabo.jp/blog-entry-1608.html"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; svps-tracker-bot/1.0)"}
-RANK_JS_RE = re.compile(r"https?://blog-imgs-\d+\.fc2\.com/d/u/e/duesemi/rank_\d+\.js")
+# ファイル名は rank_YYMMDD.js のほか、同じ日に出し直すと rank_YYMMDD_1.js のように枝番が付く。
+# 2026-11-26 に rank_261126_1.js になり、枝番を想定していなかったため 11-25 から毎日失敗していた（2026-12-22 修正）。
+RANK_JS_RE = re.compile(r"https?://blog-imgs-\d+\.fc2\.com/d/u/e/duesemi/rank_\d+(?:_\d+)?\.js")
 CLASSES = {1: "エルフ", 2: "ロイヤル", 3: "ウィッチ", 4: "ドラゴン", 5: "ナイトメア", 6: "ビショップ", 7: "ネメシス"}
 RANK_VAR_NAMES = ("tmpRanks", "rankData")  # JS ファイル内でランキングを持つ変数名（先に見つかった方を使う）
 FIELDS = ["period", "class", "rank", "team_tag", "player_name", "rating"]

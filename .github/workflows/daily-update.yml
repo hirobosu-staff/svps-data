@@ -2,12 +2,19 @@ name: Daily stats update
 
 on:
   schedule:
-    # 毎日 12:17 JST (=03:17 UTC) に実行。
-    # 夜間にする必然性は無く、日中に実行しておけば仮に遅延しても日付を跨ぐリスクが低い。
-    # また毎時ちょうど(0分)はGitHub Actions全体のスケジュール実行が集中して混雑しやすいため
-    # （実際に22:00予定→翌00:37実行という遅延が発生した）、分もずらしている。
-    - cron: "17 3 * * *"
+    # 1日3回起動し、その日（日本時間）の更新がまだ済んでいなければ取得する（check ジョブ）。
+    # 以前は 12:17 JST の1回だけだったが、2026-11 以降 GitHub 側の遅れが6〜20時間になり、
+    # 日付を跨いで 12-01・12-09 の記録が抜けた（12-16 は2回動いた）。2026-12-22 から3回起動にした。
+    # 毎時ちょうど(0分)はスケジュール実行が集中して遅れやすいので、分をずらしている。
+    - cron: "17 21 * * *"  # 06:17 JST
+    - cron: "17 3 * * *"   # 12:17 JST
+    - cron: "17 9 * * *"   # 18:17 JST
   workflow_dispatch: {}  # 手動実行用（Actionsタブから "Run workflow" で即実行できる）
+  push:
+    # 利用者が main に push したときにも取得する（2026-12-22〜、利用者の希望）。
+    # このワークフロー自身のデータのコミット（GITHUB_TOKEN での push）では起動しないので、繰り返しにはならない。
+    # サイトだけの即時の再デプロイは deploy-pages.yml が別に行う（同じ concurrency グループなので順に動く）。
+    branches: [main]
 
 permissions:
   contents: write
@@ -19,7 +26,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    # その日（日本時間）の更新が済んでいるかを、ボットのコミットのメッセージ（日付は日本時間）で確かめる。
+    # 済んでいれば以降のジョブを飛ばす。手動実行（workflow_dispatch）と push は必ず取得する。
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TODAY=$(TZ=Asia/Tokyo date +%Y-%m-%d)
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if gh api "repos/${{ github.repository }}/commits?per_page=30" --jq '.[].commit.message' | grep -qx "chore: daily stats update $TODAY"; then
+            echo "$TODAY の更新は済んでいるので取得しない"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   scrape-and-update:
+    needs: check
+    if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -189,8 +218,9 @@ jobs:
           git config user.name "svps-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/ site/images/
-          git diff --cached --quiet && echo "No changes" || git commit -m "chore: daily stats update $(date -u +%Y-%m-%d)"
-          git push
+          git diff --cached --quiet && echo "No changes" || git commit -m "chore: daily stats update $(TZ=Asia/Tokyo date +%Y-%m-%d)"  # 日付は日本時間（check ジョブがこれを見る）
+          # 取得の間に利用者が push していると push が拒否されるので、そのときだけ取り込んでから push し直す（2026-12-22〜）
+          git push || (git pull --rebase --autostash origin main && git push)
 
       - name: Build Pages output (site/ + data/ をまとめる)
         run: |

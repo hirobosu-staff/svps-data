@@ -301,8 +301,12 @@ function drawTeamSummary(D, team) {
   const maxCls = Math.max(1, ...classes.map(c => agg.byClass[c].w + agg.byClass[c].l));
 
   const yRounds = 262, cellH = 100, yPlayers = yRounds + 40 + cellH * 2 + 12 + 60;
-  const PR = 68, yHead = yPlayers + 40, yClass = yHead + 30 + rows.length * PR + 60;
-  const CR = 46, H = yClass + 40 + Math.max(classes.length * CR, 140) + 110;
+  // 画像の大きさは選手の人数・使ったクラスの数によらず一定（横1200×縦1600、3:4）にする（2026-12-22 利用者の希望）。
+  // 選手別の欄は「5人＋チームバトル」の6行分の高さに固定し、人数が少ないチームは1行を高くして埋める。
+  // クラス別の欄は7クラス分の高さに固定する（使っていないクラスがあれば下が空く）。
+  const PAREA = Math.max(6 * 68, rows.length * 60), PR = PAREA / rows.length;
+  const yHead = yPlayers + 40, yClass = yHead + 30 + PAREA + 60;
+  const CR = 46, H = Math.max(1600, yClass + 40 + Math.max(TC_CLASSES.length, classes.length) * CR + 110);
 
   return tcCanvas(H, g => {
     g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
@@ -345,9 +349,9 @@ function drawTeamSummary(D, team) {
     [["選手", cName, "left"], ["成績", cBar, "left"], ["勝率", cRate, "right"], ["使用クラス", cUsed, "left"]]
       .forEach(([t, xx, al]) => tcText(g, t, xx, yHead + 12, tcF(700, 13), TC.sub, al));
     rows.forEach((r, i) => {
-      const y = yHead + 30 + i * PR;
+      const top = yHead + 30 + i * PR, y = top + (PR - 68) / 2; // 行の中身は高さ68を前提に描き、行の中で上下中央に置く
       if (r.team) {
-        g.fillStyle = TC.soft; g.fillRect(M, y + 1, BW, PR - 2);
+        g.fillStyle = TC.soft; g.fillRect(M, top + 1, BW, PR - 2);
         tcLogo(g, D.assets, team, cName + 4, y + 14, 38);
         tcText(g, "チームバトル", cName + 60, y + 41, tcF(700, 19), TC.ink);
       } else {
@@ -370,7 +374,7 @@ function drawTeamSummary(D, team) {
         if (r.used[c] > 1) ux += tcText(g, `×${r.used[c]}`, ux, y + 40, tcF(500, 13), TC.sub) + 8;
         else ux += 6;
       });
-      g.fillStyle = TC.line; g.fillRect(M, y + PR - 1, BW, 1);
+      g.fillStyle = TC.line; g.fillRect(M, top + PR - 1, BW, 1);
     });
 
     // クラス別（左）と先攻・後攻（右）

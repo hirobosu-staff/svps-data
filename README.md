@@ -162,7 +162,7 @@ svps-tracker/
 1. このフォルダの中身を、あなたのGitHubリポジトリのルートにそのままコピーしてpushする
 2. リポジトリの Settings → Pages → Source を「GitHub Actions」に設定する
 3. Actionsタブで `Daily stats update` を一度 `Run workflow`（手動実行）して、正常に動くか確認する
-4. 以降は毎日 22:00 JST に自動実行される（`.github/workflows/daily-update.yml` の cron で変更可能）
+4. 以降は毎日自動実行される。1日3回（06:17・12:17・18:17 JST）起動し、その日（日本時間）の更新がまだなら取得する（`.github/workflows/daily-update.yml` の `check` ジョブ。2026-12-22〜）。GitHub のスケジュール実行が6〜20時間遅れ、日付を跨いで 12-01・12-09 の記録が抜けたため。更新済みかどうかはボットのコミットのメッセージ「chore: daily stats update YYYY-MM-DD」（日本時間の日付）で判定する。手動実行と、利用者が main に push したとき（2026-12-22〜）は必ず取得する。push のときは deploy-pages.yml もサイトだけを先に再デプロイする
 5. 公開URLは `https://<ユーザー名>.github.io/<リポジトリ名>/` になる
 
 `daily-update.yml`は`schedule`と`workflow_dispatch`（手動実行）でしか動かないため、`site/`配下（表示用ページ）だけを直してpushしても、それだけではPagesは更新されない。この用途のために`deploy-pages.yml`を用意しており、`site/**`または`data/history.csv`・`data/players.csv`のpushをトリガーに、スクレイピングを挟まずサイトだけを即座に再デプロイする。
@@ -220,6 +220,10 @@ GitHub Actions方式を採用しています。Claude側では初期セットア
 どちらも実ファイルで確かめずに作ったためです。
 1. JS ファイルは BOM 付き UTF-16 なのに UTF-8 として読んでいた（`decode_js()` で判定するよう修正）。
 2. JS ファイル内の変数名は `tmpRanks` で、`rankData` はページ側でそれを移した変数だった（両方を探すよう修正）。
+
+2026-11-25〜12-21 も毎日失敗していました。データファイルの名前が `rank_261126_1.js` のように枝番付きになり、
+ファイル名の正規表現（`rank_\d+\.js`）に合わなかったためです。枝番も受け付けるよう修正しました（2026-12-22）。
+この間に始まった期間「ニーゲルヘリア神殺事件 前半戦」が `svlabo_leaderboards.csv` に入っていませんでした（修正後の初回の実行で入る）。
 
 - JS は**実行せず**、テキストから `tmpRanks = {...}` を切り出して JSON として読みます（第三者のコードを Actions で動かさないため）。
 - `cls` は 1=エルフ〜7=ネメシス、`name` は「TAG｜名前」の形で、最初の「｜」でチームタグと名前に分けます。
@@ -487,6 +491,7 @@ Shadowverse Vision の「チーム戦(バトル4・5)をピックしたデッキ
 （利用者の希望「情報が多すぎる」「チームバトルの詳細は非表示」）。**詳細版**（`team-card.html`、`drawTeamCard()`）は残してあり、
 2つのページは互いにリンクしています。順位表の画像はどちらも同じです。まとめ版のファイル名は `SVPS_summary_4_LVH_s11.png`・`SVPS_summary_s11.zip`。
 `style.css` の `canvas { max-height: 420px; }`（グラフ用）が効くと画像が縦につぶれるので、`.team-card-canvas` で `max-height: none` にしています。
+まとめ版の画像は、チームの人数や使ったクラスの数によらず横1200×縦1600（3:4、書き出しは2倍）で一定です。選手別の欄は「5人＋チームバトル」の6行分に固定し、4人のチームは1行を高くして埋めます（2026-12-22〜）。
 
 以下は詳細版の説明です。
 

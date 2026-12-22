@@ -25,30 +25,30 @@
 久しぶりに作業を再開したときに、どこまで済んでいるかをここで確かめる。AI は git を使えないので、
 「push 済みか」は GitHub 上のファイルと手元のファイルを比べて判断する（raw.githubusercontent.com から取れる）。
 
-### 公開済み（2026-12-12 までに push）
+### 公開済み（2026-12-22 までに push）
 
-- 選手詳細の配信分析: 再生数・配信時間のグラフの横軸を日付に、配信ごとの平均同接のグラフを追加
-- トップページの変更履歴（`site/index.html` の `CHANGELOG`）
-- Pages のデプロイを別ジョブに分割（`daily-update.yml`・`deploy-pages.yml`）、同接の記録率の計算の修正
+- 選手詳細の配信分析（横軸を日付に、配信ごとの平均同接のグラフ）、トップページの変更履歴、Pages のデプロイの分割
+- Shadowverse Vision の取り込み（`scrape_vision.py`。出演カレンダー、Twitch・Bilibili のフォロワー数、Bilibili の投稿動画）。
+  2026-12-22 の毎日の更新で `vision_channels.json`・`vision_events.json` がコミットされたことを確認済み
+- Chappy の Twitch の配信を同接の記録で自動で足す、貢献度の智念せいらのランクマッチ3倍・世界大会・Japan Wildcard Qualifier
+- チームバトルの担当デッキ（`team-stats.js`）、チーム成績の画像（まとめ版 `team-summary.html`・詳細版 `team-card.html`）
 
-### 手元で変更済み・まだ push していないもの（2026-12-17〜12-22）
+### 手元で変更済み・まだ push していないもの（2026-12-22 の自動取得の点検）
 
-- Shadowverse Vision の取り込み（`scrape_vision.py` 新規、`vision_channels.json`・`vision_events.json`）:
-  出演カレンダーをチーム活動・チーム横断に、Twitch・Bilibili のフォロワー数を選手詳細のグラフに、
-  Mishadow51 の Bilibili の投稿動画の再生数を貢献度に（`team_activity.py`・`build_site_data.py`・`build_contribution.py`）
-- Chappy の Twitch の配信を同接の記録（`data/live_sessions`）で自動で足す（`other_streams.py`）
-- 貢献度: 智念せいらのランクマッチを3倍（`ladder_weight`）、世界大会（WGP 2026）の項目（`wgp`、上限7点）、
-  Japan Wildcard Qualifier 2026 東京（glory 優勝・Toby ベスト8）を大会加点に追加
-
-- チームバトルの担当デッキ（2026-12-22）: 共通の集計 `site/team-stats.js` を新設し、`team.html` の集計をそこへ移した。
-  チーム戦績に担当を表示。チーム成績の画像のページを新設（順位表と8チーム、ZIP で一括保存）: まとめ版 `site/team-summary.html`
-  （チーム戦績からのリンク先。チームバトルは選手別の一番下に1行）と詳細版 `site/team-card.html`（担当デッキの一覧付き）。描画は `site/team-card.js`。
-  `style.css`（新しい部品のクラスだけ追加）、`index.html` の CHANGELOG、README
+- `scripts/scrape_svlabo_ranks.py`: データファイル名の枝番（`rank_261126_1.js`）を受け付ける。11-25 から毎日失敗していた
+- `.github/workflows/daily-update.yml`: 1日3回起動し、その日（日本時間）の更新が済んでいなければ取得する `check` ジョブ。
+  コミットのメッセージの日付を日本時間に
+- `scripts/scrape_x.py`: 二巡目でも取れない選手を、5分空けて最後にもう一度試す
+- `daily-update.yml`: 利用者が main に push したときも取得する（`push` トリガー）。データのコミットの push が拒否されたときだけ、取り込んでから push し直す
+- `site/team-card.js`: まとめ版の画像の大きさを、人数によらず 1200×1600 で一定に
+- README・CLAUDE.md
 
 ### push した後に確かめること
 
-- 毎日の更新の「Fetch Shadowverse Vision」ステップが成功し、`data/vision_channels.json`・`data/vision_events.json` が
-  コミットされているか。ページの HTML から読むので、ページの作りが変わると取れない（失敗しても既存のファイルは残る）
+- 「Fetch svlabo.jp CR rankings」が成功し、`svlabo_leaderboards.csv` に「ニーゲルヘリア神殺事件 前半戦」が入るか
+- 1日3回の起動のうち、2回目以降が `check` ジョブで止まり、取得が1日1回になっているか（Actions の一覧で scrape-and-update が skipped）
+- Annotations の「Process completed with exit code 1」が1件（Bilibili）に減るか
+- push したときに Daily stats update が動き（event が push）、データのコミットが入るか
 
 ### 利用者の判断・作業待ち
 
@@ -128,7 +128,7 @@ outputs フォルダに作ってから提示する、という流れは取らな
 |---|---|
 | ローカルリポジトリ | `C:\Users\mgtfu\Documents\GitHub\svps-data` |
 | 公開URL | https://hirobosu-staff.github.io/svps-data/ |
-| 自動実行 | GitHub Actions `daily-update.yml`、cron `17 3 * * *` (UTC) = **12:17 JST** |
+| 自動実行 | GitHub Actions `daily-update.yml`。**1日3回（06:17・12:17・18:17 JST）起動し、その日の更新がまだなら取得**（`check` ジョブ。2026-12-22〜。GitHub 側の遅れで日付を跨ぎ、記録が抜けたため）。**利用者が main に push したときも必ず取得する**（2026-12-22〜） |
 | サイトのみ再デプロイ | `deploy-pages.yml`（`site/**` 等の push がトリガー） |
 | 改行コード | Actions が書く `data/` のファイル（players.csv 以外）は **CRLF**。`site/` `scripts/` `.github/` `*.md` と `data/players.csv` は **LF**。書き換え時は元の形式を維持すること |
 
@@ -290,6 +290,8 @@ def battle_is_played(b):
 | 通算成績の第8節以降に第1〜4節の使用クラス・配信リンクを表示（65試合） | `findBattleDetail()` が節を見ていなかった | 節も一致させる（11-17） |
 | Chappy・ぱんさくの第8弾以降の BEYOND回数・最高順位が数えられていなかった | `NAME_ALIASES` が別名1つだけで本人名を見ていなかった | 別名を配列にし本人名も対象に（11-17） |
 | Pages のデプロイが「No artifacts named "github-pages"」で失敗（2026-12-10・12-11 に3回。公開サイトが12-10の内容のまま止まった） | アップロード直後の成果物を同じジョブで探すと、一覧への反映が間に合わないことがある（actions/deploy-pages#451）。同じ実行を Re-run すると成果物が2つになり必ず失敗する | daily-update.yml・deploy-pages.yml ともデプロイを別ジョブに分けた（12-12）。失敗したら deploy ジョブだけ Re-run |
+| ランクマッチの自動取得が 11-25〜12-21 毎日失敗していた（新しい期間が入っていなかった） | データファイル名が `rank_261126_1.js` と枝番付きになり、正規表現に合わなかった。`continue-on-error` で Actions は成功表示 | 枝番を受け付けるよう修正（12-22）。**点検では Annotations の「Process completed with exit code 1」の件数と、各データファイルの最終更新日を見る** |
+| 12-01・12-09 の日次の記録が抜けた | GitHub のスケジュール実行が6〜20時間遅れ、12:17 JST 予定の実行が翌日（日本時間）にずれた | 1日3回起動し、その日の更新が済んでいなければ取得する（12-22） |
 | 同接の記録率（coverage）が0.13前後と低く出ていた（12-09〜12-11） | Shadowverse Vision の更新間隔（約15分15秒）が、空白とみなす長さ（15分）をわずかに超えていた | `poll_live.py` の `GAP_LIMIT` を20分に。`merge_live_sessions.py` が取り込むたびに計算し直す（12-12） |
 
 ### 環境上のハマりどころ

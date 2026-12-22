@@ -17,6 +17,7 @@
     - まれに存在するアカウントでも一時的に 404 が返る（2026-10-28の試験で37人中2人、
       同日の GitHub Actions での初回実行でも37人中1人が3回連続で失敗した）。
       そのため1人あたり最大3回まで再試行し、全員を一巡した後に失敗した選手だけもう一度試す。
+      それでも取れない選手は、5分空けて最後にもう一度試す（2026-12-22〜）。
     - 取れなかった選手はその日の行を書かない。古い値で埋めると推移が嘘になるため。
 
 出力: data/snapshots/x_{today}.json
@@ -35,6 +36,7 @@ HEADERS = {"User-Agent": "svps-data (https://github.com/hirobosu-staff/svps-data
 MAX_TRIES = 3
 RETRY_WAIT_SEC = 5
 SECOND_PASS_WAIT_SEC = 60  # 一巡目で失敗した選手を再挑戦するまでの待ち時間
+THIRD_PASS_WAIT_SEC = 300  # 二巡目でも失敗した選手を最後にもう一度試すまでの待ち時間
 INTERVAL_SEC = 1.0  # 選手ごとの間隔（レート制限には遠く及ばないが、短時間に集中させない）
 
 
@@ -88,6 +90,12 @@ def main():
     if missed:
         print(f"[x] retrying {len(missed)} players after {SECOND_PASS_WAIT_SEC}s: {[p['x_handle'] for p in missed]}")
         time.sleep(SECOND_PASS_WAIT_SEC)
+        missed = run(missed)
+    # 2026-12-15〜17・12-22 に、二巡目でも4〜10人が取れない日があった（同じチームの選手が続けて失敗する）。
+    # しばらく間を空けると取れることがあるので、最後にもう一度だけ試す（2026-12-22〜）。
+    if missed:
+        print(f"[x] last try for {len(missed)} players after {THIRD_PASS_WAIT_SEC}s: {[p['x_handle'] for p in missed]}")
+        time.sleep(THIRD_PASS_WAIT_SEC)
         missed = run(missed)
     failed = [p["x_handle"] for p in missed]
 
