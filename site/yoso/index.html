@@ -278,6 +278,14 @@ function viewPerson() {
   const r = list[i];
   if (!r) return `<p class="note">応募がありません。</p>`;
   const lines = Y.sheet(r.sub, s.opts);
+  // 的中したときの払い戻しの想定（画面だけ。画像には出さない）。複勝・ワイドはオッズの幅の両端で計算
+  const potential = (b, key) => { const [lo, hi] = Y.range(s.opts.odds[b.kind][key]); return [Math.round(b.stake * lo), Math.round(b.stake * hi)]; };
+  const rangeText = ([lo, hi]) => lo === hi ? Y.fmt(lo) : `${Y.fmt(lo)}〜${Y.fmt(hi)}`;
+  const linePot = l => {
+    if (!l.bet.kind || !l.combos.length) return "-";
+    const ps = l.combos.map(c => potential(l.bet, c.key));
+    return rangeText([Math.min(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))]);
+  };
   const safeUrl = /^https:\/\//.test(r.sub.xUrl || "") ? r.sub.xUrl : "";
   return `${settingBar()}
   <div class="row">
@@ -302,13 +310,14 @@ function viewPerson() {
     <tr><th>感想</th><td>${esc(r.sub.feedback).replace(/\n/g, "<br>") || "-"}</td></tr>
   </tbody></table>
   <h2>買い目（${lines.length}件）</h2>
-  <p class="note">行をクリックすると、その買い目に含まれる組番を全部出します（的中した組番は緑）。オッズは、的中した組番は確定オッズ、それ以外は企画のサイトのオッズです。</p>
-  <div class="scroll"><table><thead><tr><th>券種</th><th>買い方</th><th>買い目</th><th class="n">点数</th><th class="n">1点のpt</th><th class="n">合計pt</th><th>的中</th><th class="n">払い戻し</th></tr></thead><tbody>
+  <p class="note">行をクリックすると、その買い目に含まれる組番を全部出します（的中した組番は緑）。オッズは、的中した組番は確定オッズ、それ以外は企画のサイトのオッズです。
+  「的中時の払い戻し（想定）」は、その買い目が当たったときに戻るptです（組番が複数ある買い目は、一番少ない組番〜一番多い組番。複勝・ワイドはオッズの幅の両端で計算）。この欄は画面だけで、画像には出しません。</p>
+  <div class="scroll"><table><thead><tr><th>券種</th><th>買い方</th><th>買い目</th><th class="n">点数</th><th class="n">1点のpt</th><th class="n">合計pt</th><th class="n">的中時の払い戻し（想定）</th><th>的中</th><th class="n">払い戻し</th></tr></thead><tbody>
   ${lines.map((l, j) => `<tr class="click ${l.pay ? "top" : ""}" data-line="${j}"><td>${l.bet.kind ? Y.kindByKey[l.bet.kind].label : "?"}</td><td>${esc(l.bet.method)}</td><td>${shapeHTML(l.bet)}</td>
-    <td class="n">${l.combos.length}</td><td class="n">${Y.fmt(l.bet.stake)}</td><td class="n">${Y.fmt(l.spent)}</td>
+    <td class="n">${l.combos.length}</td><td class="n">${Y.fmt(l.bet.stake)}</td><td class="n">${Y.fmt(l.spent)}</td><td class="n">${linePot(l)}</td>
     <td>${l.hits.map(h => `${combo(h.key, Y.kindByKey[l.bet.kind].ordered)} ${h.odds.toFixed(1)}倍`).join("　")}</td><td class="n">${l.pay ? `<b>${Y.fmt(l.pay)}</b>` : "-"}</td></tr>
-    <tr class="detail hidden" id="l-${j}"><td colspan="8">${l.combos.map(c => `<span style="display:inline-block;margin:2px 10px 2px 0;${c.hit ? "background:var(--accSoft);font-weight:700;" : ""}">${combo(c.key, Y.kindByKey[l.bet.kind].ordered)} ${esc(c.odds)}</span>`).join("")}</td></tr>`).join("")}
-  </tbody><tfoot><tr><td colspan="5">合計</td><td class="n">${Y.fmt(r.sub.spent)}</td><td></td><td class="n"><b>${Y.fmt(r.payout)}</b></td></tr></tfoot></table></div>
+    <tr class="detail hidden" id="l-${j}"><td colspan="9">${l.combos.map(c => `<span style="display:inline-block;margin:2px 14px 2px 0;${c.hit ? "background:var(--accSoft);font-weight:700;" : ""}">${combo(c.key, Y.kindByKey[l.bet.kind].ordered)} ${esc(c.odds)}倍　${c.hit ? Y.fmt(c.pay) : rangeText(potential(l.bet, c.key))}pt</span>`).join("")}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="5">合計</td><td class="n">${Y.fmt(r.sub.spent)}</td><td></td><td></td><td class="n"><b>${Y.fmt(r.payout)}</b></td></tr></tfoot></table></div>
   <h2>記事に貼る画像（予想・的中額・コメント）</h2>
   <div class="row">
     <label><input type="checkbox" id="artFb" ${ST.artFeedback ? "checked" : ""}> 企画への感想も入れる</label>
