@@ -273,5 +273,18 @@ Y.doneSection = function (schedule) {
   return done;
 };
 
+// 一人分の買い目ごとの的中（個人ページ用）。opts は Y.settle と同じ
+Y.sheet = function (sub, opts) {
+  const win = Y.winningKeys(opts.order), top3 = opts.order.slice(0, 3);
+  return sub.bets.map(b => {
+    const combos = (b.combos || []).map(k => {
+      const hit = !!b.kind && win[b.kind].includes(k);
+      const odds = b.kind ? (hit ? Y.finalOdds(opts.odds, b.kind, k, top3, opts.method, opts.overrides) : opts.odds[b.kind][k]) : "";
+      return { key: k, hit, odds, pay: hit ? Math.round(b.stake * odds) : 0 };
+    });
+    return { bet: b, combos, hits: combos.filter(c => c.hit), pay: combos.reduce((a, c) => a + c.pay, 0), spent: b.stake * combos.length };
+  });
+};
+
 Y.comboLabel = key => key.split("-").join(" - ");
 Y.fmt = n => Number(n).toLocaleString("ja-JP");

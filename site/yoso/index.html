@@ -71,13 +71,15 @@ pre.raw { white-space: pre-wrap; font-size: 12px; background: var(--soft); paddi
 const LS = "ps-yoso-v1";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fhtml = no => `<span class="f ${no === 1 ? "f1" : ""}" style="background:${Y.byNo[no].bg};color:${Y.byNo[no].fg}">${no}</span>`;
+// 個人ページへのリンク（#person=Xアカウント。ページ内で開く）
+const plink = (sub, text) => `<a href="#person=${encodeURIComponent(sub.xKey)}" data-goto="${esc(sub.xKey)}">${text}</a>`;
 const combo = key => key.split("-").map(n => fhtml(Number(n))).join("");
 let D = { odds: null, schedule: [], done: 0 };
 let ST = {
   csv: "", csvName: "", loadedAt: "", tab: "data",
   section: null, manual: false, manualOrder: [8, 1, 3, 2, 5, 6, 7, 4], final: false,
   method: "partner", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
-  showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "",
+  showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "", sheetName: false,
 };
 try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
 function save() { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) { /* 容量超過など */ } }
@@ -121,15 +123,15 @@ function build() {
 }
 
 // ---- 画面 ----
-const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["awards", "表彰"]];
+const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["person", "個人ページ"], ["awards", "表彰"]];
 let S = null;
 function render() {
   S = build();
   const app = document.getElementById("app");
   const tabs = `<div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${ST.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, awards: viewAwards }[ST.tab])();
+  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, person: viewPerson, awards: viewAwards }[ST.tab])();
   app.innerHTML = tabs + body;
-  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.tab; save(); render(); });
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.tab; save(); if (ST.tab !== "person") history.replaceState(null, "", location.pathname); render(); });
   bind(app);
   drawPreviews(app);
 }
@@ -175,11 +177,12 @@ function viewData() {
   <div class="scroll"><table><thead><tr><th>単勝のpt</th>${winPt.map(x => `<th class="n">${fhtml(x.t.no)}${x.t.tag}</th>`).join("")}</tr></thead><tbody>
     <tr><td></td>${winPt.map(x => `<td class="n">${Y.fmt(x.pt)}</td>`).join("")}</tr></tbody></table></div>
   <h2>応募の一覧</h2>
+  <p class="note">名前をクリックすると、その人の個人ページ（全部の買い目と払い戻し）を開きます。的中が無い人も同じです。</p>
   <div class="row"><input type="text" id="q" placeholder="名前・X・コメントで探す" value="${esc(ST.query)}" style="width:280px"><button class="btn" id="rawBtn">CSV をそのまま見る</button></div>
   <pre class="raw hidden" id="raw">${esc(ST.csv)}</pre>
   <div class="scroll"><table><thead><tr><th>提出日時</th><th>表示名</th><th>X</th><th>公開</th><th>印</th><th class="n">使用pt</th><th class="n">点数</th><th>注意</th></tr></thead><tbody>
   ${rows.map(x => `<tr class="click ${x.dupOf !== null ? "dup" : ""}" data-sub="${x.idx}">
-    <td>${esc(x.timeStr)}</td><td>${esc(x.name)}${x.dupOf !== null ? "（上書きされた送信）" : ""}</td><td>${esc(x.x)}</td>
+    <td>${esc(x.timeStr)}</td><td>${x.dupOf !== null ? esc(x.name) + "（上書きされた送信）" : plink(x, esc(x.name))}</td><td>${esc(x.x)}</td>
     <td><span class="pill ${x.publish ? "ok" : ""}">${x.publish ? "公開OK" : "非公開"}</span></td><td>${esc(x.marks)}</td>
     <td class="n">${Y.fmt(x.spent)}</td><td class="n">${x.bets.reduce((a, b) => a + b.combos.length, 0)}</td><td class="warn">${x.warns.length ? "あり" : ""}</td></tr>
     <tr class="detail hidden" id="d-${x.idx}"><td colspan="8">
@@ -224,7 +227,7 @@ function viewOdds() {
 
 function rankTable(list, cols) {
   return `<div class="scroll"><table><thead><tr><th class="n">順位</th><th>名前</th><th class="n">払い戻し</th><th class="n">ボーナス</th><th class="n">合計</th><th class="n">使用pt</th><th class="n">回収率</th><th>的中</th></tr></thead><tbody>
-  ${list.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="n">${r.rank}</td><td>${esc(S.name(r))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
+  ${list.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="n">${r.rank}</td><td>${plink(r.sub, esc(S.name(r)))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
     <td>${r.hits.map(h => `${Y.kindByKey[h.kind].label} ${combo(h.key)} ${Y.fmt(h.pay)}`).join("　")}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
@@ -249,15 +252,54 @@ function viewBoard() {
 }
 function viewPayout() {
   const s = S, hitters = s.results.filter(r => r.payout > 0), pages = Math.max(1, Math.ceil(hitters.length / 22));
-  const person = s.results.find(r => r.sub.xKey === ST.person) || s.results[0];
   return `${settingBar()}
   <h2>払い戻しの一覧（${esc(s.label)}）</h2>
   ${Array.from({ length: pages }, (_, i) => imageBlock("plist" + i, `一覧の画像（${i + 1}/${pages}）`, `yoso_payout_${i + 1}.png`)).join("")}
-  <h2>一人分の明細</h2>
-  <div class="row"><label>参加者 <select id="person">${s.results.map(r => `<option value="${esc(r.sub.xKey)}" ${person && r.sub.xKey === person.sub.xKey ? "selected" : ""}>${r.rank}位 ${esc(S.name(r))}（${Y.fmt(r.score)}pt）</option>`).join("")}</select></label></div>
-  ${person ? imageBlock("personal", "明細の画像", "yoso_personal.png") : ""}
   <h2>全員の払い戻し</h2>
+  <p class="note">一人分の買い目と払い戻しは「個人ページ」で見られます（名前をクリック）。</p>
   ${rankTable(s.results)}`;
+}
+function viewPerson() {
+  const s = S, list = s.results;
+  const i = Math.max(0, list.findIndex(r => r.sub.xKey === ST.person));
+  const r = list[i];
+  if (!r) return `<p class="note">応募がありません。</p>`;
+  const lines = Y.sheet(r.sub, s.opts);
+  const safeUrl = /^https:\/\//.test(r.sub.xUrl || "") ? r.sub.xUrl : "";
+  return `${settingBar()}
+  <div class="row">
+    <button class="btn" data-goto="${esc(list[(i - 1 + list.length) % list.length].sub.xKey)}">前の人</button>
+    <select id="person">${list.map(x => `<option value="${esc(x.sub.xKey)}" ${x === r ? "selected" : ""}>${x.rank}位 ${esc(x.sub.name)}${x.sub.publish ? "" : "（非公開）"}（${Y.fmt(x.score)}pt）</option>`).join("")}</select>
+    <button class="btn" data-goto="${esc(list[(i + 1) % list.length].sub.xKey)}">次の人</button>
+  </div>
+  <h2>${esc(r.sub.name)}　<span class="pill ${r.sub.publish ? "ok" : ""}">${r.sub.publish ? "公開OK" : "非公開"}</span></h2>
+  <div class="tiles">
+    <div class="tile"><b>${r.rank}位</b><span>${esc(s.label)}（${list.length}人中）</span></div>
+    <div class="tile"><b>${Y.fmt(r.score)}</b><span>払い戻し${r.bonus ? `（ボーナス${Y.fmt(r.bonus)}を含む）` : ""}</span></div>
+    <div class="tile"><b>${Y.fmt(r.sub.spent)}</b><span>使ったpt</span></div>
+    <div class="tile"><b>${Math.round(r.roi * 100)}%</b><span>回収率</span></div>
+    <div class="tile"><b>${r.hits.length}</b><span>的中した組番</span></div>
+  </div>
+  <table style="margin-top:12px"><tbody>
+    <tr><th>提出日時</th><td>${esc(r.sub.timeStr)}</td></tr>
+    <tr><th>Xアカウント</th><td>${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener">${esc(r.sub.x)}</a>` : esc(r.sub.x)}</td></tr>
+    <tr><th>印</th><td>${esc(r.sub.marks) || "-"}</td></tr>
+    <tr><th>購入チーム割合</th><td>${esc(r.sub.share)}</td></tr>
+    <tr><th>コメント</th><td>${esc(r.sub.comment).replace(/\n/g, "<br>") || "-"}</td></tr>
+    <tr><th>感想</th><td>${esc(r.sub.feedback).replace(/\n/g, "<br>") || "-"}</td></tr>
+  </tbody></table>
+  <h2>買い目（${lines.length}件）</h2>
+  <p class="note">行をクリックすると、その買い目に含まれる組番を全部出します（的中した組番は緑）。オッズは、的中した組番は確定オッズ、それ以外は企画のサイトのオッズです。</p>
+  <div class="scroll"><table><thead><tr><th>券種</th><th>買い方</th><th>買い目</th><th class="n">点数</th><th class="n">1点のpt</th><th class="n">合計pt</th><th>的中</th><th class="n">払い戻し</th></tr></thead><tbody>
+  ${lines.map((l, j) => `<tr class="click ${l.pay ? "top" : ""}" data-line="${j}"><td>${l.bet.kind ? Y.kindByKey[l.bet.kind].label : "?"}</td><td>${esc(l.bet.method)}</td><td>${esc(l.bet.body ?? l.bet.raw)}</td>
+    <td class="n">${l.combos.length}</td><td class="n">${Y.fmt(l.bet.stake)}</td><td class="n">${Y.fmt(l.spent)}</td>
+    <td>${l.hits.map(h => `${combo(h.key)} ${h.odds.toFixed(1)}倍`).join("　")}</td><td class="n">${l.pay ? `<b>${Y.fmt(l.pay)}</b>` : "-"}</td></tr>
+    <tr class="detail hidden" id="l-${j}"><td colspan="8">${l.combos.map(c => `<span style="display:inline-block;margin:2px 10px 2px 0;${c.hit ? "background:var(--accSoft);font-weight:700;" : ""}">${combo(c.key)} ${esc(c.odds)}</span>`).join("")}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="5">合計</td><td class="n">${Y.fmt(r.sub.spent)}</td><td></td><td class="n"><b>${Y.fmt(r.payout)}</b></td></tr></tfoot></table></div>
+  <h2>画像</h2>
+  <div class="row">${r.sub.publish ? "" : `<label><input type="checkbox" id="sheetName" ${ST.sheetName ? "checked" : ""}> 非公開の人の画像にも名前を入れる（本人に送るときなど）</label>`}
+    <button class="btn" id="zipAll">全員分の画像をZIPで保存</button></div>
+  ${imageBlock("sheet", "この人の画像", `yoso_person_${r.rank}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user"}.png`)}`;
 }
 function viewAwards() {
   return `${settingBar()}
@@ -269,7 +311,7 @@ function viewAwards() {
 
 const CANVAS = {
   progress: () => YD.progress(S), trend: () => YD.trend(S), board: () => YD.board(S), awards: () => YD.awards(S),
-  personal: () => YD.personal(S, S.results.find(r => r.sub.xKey === ST.person) || S.results[0]),
+  sheet: () => YD.sheet(S, S.results.find(r => r.sub.xKey === ST.person) || S.results[0], !!ST.sheetName),
 };
 function canvasFor(id) {
   if (id.startsWith("plist")) return YD.payoutList(S, Number(id.slice(5)));
@@ -282,6 +324,11 @@ function drawPreviews(app) {
   });
 }
 
+function goPerson(xKey) {
+  ST.tab = "person"; ST.person = xKey; save();
+  history.replaceState(null, "", "#person=" + encodeURIComponent(xKey));
+  render(); window.scrollTo(0, 0);
+}
 function loadFile(f) {
   const r = new FileReader();
   r.onload = () => {
@@ -310,7 +357,24 @@ function bind(app) {
   if ($("bonusBefore")) $("bonusBefore").onchange = e => { ST.bonusBefore = e.target.value; save(); render(); };
   app.querySelectorAll("[data-ov]").forEach(i => i.onchange = () => { if (i.value === "") delete ST.overrides[i.dataset.ov]; else ST.overrides[i.dataset.ov] = Number(i.value); save(); render(); });
   if ($("cps")) $("cps").onchange = e => { ST.checkpoints = e.target.value; save(); render(); };
-  if ($("person")) $("person").onchange = e => { ST.person = e.target.value; save(); render(); };
+  if ($("person")) $("person").onchange = e => goPerson(e.target.value);
+  app.querySelectorAll("[data-goto]").forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); goPerson(a.dataset.goto); });
+  app.querySelectorAll("tr[data-line]").forEach(tr => tr.onclick = () => $("l-" + tr.dataset.line).classList.toggle("hidden"));
+  if ($("sheetName")) $("sheetName").onchange = e => { ST.sheetName = e.target.checked; save(); render(); };
+  if ($("zipAll")) $("zipAll").onclick = async e => {
+    const btn = e.currentTarget, label = btn.textContent;
+    btn.disabled = true;
+    try {
+      const files = [];
+      for (let i = 0; i < S.results.length; i++) {
+        const r = S.results[i];
+        btn.textContent = `作成中 ${i + 1}/${S.results.length}`;
+        const c = YD.sheet(S, r, !!ST.sheetName);
+        files.push({ name: `${String(r.rank).padStart(2, "0")}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user" + i}.png`, data: await YD.bytes(c) });
+      }
+      YD.downloadBlob(YD.zip(files), `yoso_people_${ST.manual ? "final" : "s" + S.sec}.zip`);
+    } finally { btn.disabled = false; btn.textContent = label; }
+  };
   app.querySelectorAll("[data-save]").forEach(b => b.onclick = () => YD.download(canvasFor(b.dataset.save), b.dataset.file));
 }
 
@@ -324,6 +388,9 @@ async function boot() {
   D.done = Y.doneSection(D.schedule);
   try { await Promise.all(["400 16px", "700 16px", "900 16px"].map(f => document.fonts.load(`${f} "Noto Sans JP"`, "あ")).concat(document.fonts.load('700 16px "Inter Tight"', "1"))); } catch (e) { /* 端末のフォントで描く */ }
   await YD.loadLogos("../images/teams/");
+  // #person=Xアカウント で開いたら、その人の個人ページ
+  const m = location.hash.match(/^#person=(.+)$/);
+  if (m) { ST.tab = "person"; ST.person = decodeURIComponent(m[1]); }
   render();
 }
 boot().catch(e => { document.getElementById("app").textContent = "読み込めませんでした: " + e.message; });

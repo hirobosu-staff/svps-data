@@ -225,37 +225,6 @@ YD.payoutList = function (S, page, per = 22) {
   });
 };
 
-// ---- 一人分の払い戻し ----
-YD.personal = function (S, r) {
-  const groups = {};
-  r.hits.forEach(h => { const k = h.kind + ":" + h.key; groups[k] = groups[k] || { ...h, pay: 0, stake: 0 }; groups[k].pay += h.pay; groups[k].stake += h.stake; });
-  const rows = Object.values(groups).sort((a, b) => Y.KINDS.indexOf(Y.kindByKey[a.kind]) - Y.KINDS.indexOf(Y.kindByKey[b.kind]));
-  const RH = 60, y0 = 400, H = Math.max(1000, y0 + rows.length * RH + 200);
-  return ydCanvas(H, g => {
-    ydHeader(g, `PS予想企画　${S.label}`, ydFit(S.name(r, true), ydF(900, 52), YD.BW - 320), "払い戻しの明細");
-    g.fillStyle = YD.soft; g.fillRect(YD.W - YD.M - 300, 40, 300, 150);
-    g.fillStyle = YD.acc; g.fillRect(YD.W - YD.M - 300, 40, 8, 150);
-    ydText(g, `${r.rank}位　払い戻し`, YD.W - YD.M - 270, 78, ydF(700, 15), YD.sub);
-    ydText(g, Y.fmt(r.score), YD.W - YD.M - 270, 146, ydN(56), YD.acc);
-    ydText(g, "pt", YD.W - YD.M - 30, 146, ydF(700, 20), YD.acc, "right");
-    ydText(g, `使ったpt ${Y.fmt(r.sub.spent)}　回収率 ${Math.round(r.roi * 100)}%${r.bonus ? `　ボーナス ${Y.fmt(r.bonus)}pt` : ""}`, YD.W - YD.M - 270, 178, ydF(500, 13), YD.sub);
-    ydSection(g, "的中した買い目", y0 - 60);
-    [["券種", YD.M], ["組番", YD.M + 120], ["賭けたpt", YD.M + 560, "right"], ["オッズ", YD.M + 720, "right"], ["払い戻し", YD.W - YD.M, "right"]]
-      .forEach(([t, x, al]) => ydText(g, t, x, y0 - 12, ydF(700, 13), YD.sub, al));
-    if (!rows.length) ydText(g, "的中はありません", YD.M, y0 + 40, ydF(500, 18), YD.sub);
-    rows.forEach((h, i) => {
-      const y = y0 + i * RH;
-      ydText(g, ydKindShort(h.kind), YD.M, y + 38, ydF(700, 18), YD.ink);
-      ydCombo(g, h.key, YD.M + 120, y + 12, 32, Y.kindByKey[h.kind].ordered);
-      ydText(g, Y.fmt(h.stake), YD.M + 560, y + 38, ydN(20), YD.ink, "right");
-      ydText(g, h.odds.toFixed(1), YD.M + 720, y + 38, ydN(20), YD.ink, "right");
-      ydText(g, `${Y.fmt(h.pay)}pt`, YD.W - YD.M, y + 38, ydN(24), YD.acc, "right");
-      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
-    });
-    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ。");
-  });
-};
-
 // ---- 表彰 ----
 YD.awards = function (S) {
   const H = 1600;
@@ -290,6 +259,80 @@ YD.awards = function (S) {
     });
     ydFooter(g, H, "非公開を選んだ人は名前を出していません。");
   });
+};
+
+// ---- 一人分の買い目と払い戻し（個人ページ） ----
+// showName が false で、その人が「非公開」なら名前を出さない
+YD.sheet = function (S, r, showName) {
+  const lines = Y.sheet(r.sub, S.opts);
+  const name = r.sub.publish || showName ? r.sub.name : "非公開の参加者";
+  const RH = 46, y0 = 480, H = Math.max(1200, y0 + lines.length * RH + 150);
+  return ydCanvas(H, g => {
+    ydHeader(g, `PS予想企画　${S.label}`, ydFit(name, ydF(900, 52), YD.BW - 330), "買い目と払い戻し");
+    g.fillStyle = YD.soft; g.fillRect(YD.W - YD.M - 300, 40, 300, 150);
+    g.fillStyle = YD.acc; g.fillRect(YD.W - YD.M - 300, 40, 8, 150);
+    ydText(g, `${r.rank}位　払い戻し`, YD.W - YD.M - 270, 78, ydF(700, 15), YD.sub);
+    const sw = ydText(g, Y.fmt(r.score), YD.W - YD.M - 270, 146, ydN(56), YD.acc);
+    ydText(g, "pt", YD.W - YD.M - 270 + sw + 8, 146, ydF(700, 20), YD.acc);
+    ydText(g, `使ったpt ${Y.fmt(r.sub.spent)}　回収率 ${Math.round(r.roi * 100)}%${r.bonus ? `　ボーナス ${Y.fmt(r.bonus)}pt` : ""}`, YD.W - YD.M - 270, 178, ydF(500, 13), YD.sub);
+    if (r.sub.marks) ydText(g, ydFit(`印　${r.sub.marks}`, ydF(500, 17), YD.BW - 340), YD.M, 214, ydF(500, 17), YD.ink);
+    ydPodium(g, S.standings, 246);
+    ydSection(g, `買い目（${lines.length}件）`, y0 - 60);
+    [["券種", YD.M], ["買い目", YD.M + 110], ["点数", YD.M + 590, "right"], ["pt", YD.M + 700, "right"], ["的中", YD.M + 740], ["払い戻し", YD.W - YD.M, "right"]]
+      .forEach(([t, x, al]) => ydText(g, t, x, y0 - 12, ydF(700, 13), YD.sub, al));
+    lines.forEach((l, i) => {
+      const y = y0 + i * RH, b = l.bet;
+      if (l.pay) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, RH - 2); }
+      ydText(g, b.kind ? Y.kindByKey[b.kind].label : "?", YD.M + 4, y + 30, ydF(700, 16), YD.ink);
+      const body = (b.method ? `${b.method}　` : "") + (b.body ?? b.raw);
+      if (l.combos.length === 1) ydCombo(g, l.combos[0].key, YD.M + 110, y + 10, 26, Y.kindByKey[b.kind].ordered);
+      else ydText(g, ydFit(body, ydF(500, 15), 440), YD.M + 110, y + 29, ydF(500, 15), YD.ink);
+      ydText(g, l.combos.length, YD.M + 590, y + 30, ydN(17), YD.ink, "right");
+      ydText(g, Y.fmt(l.spent), YD.M + 700, y + 30, ydN(17), YD.ink, "right");
+      let hx = YD.M + 740;
+      l.hits.slice(0, 2).forEach(h => {
+        h.key.split("-").forEach((no, k) => ydFrame(g, Number(no), hx + k * 24, y + 12, 22));
+        hx += h.key.split("-").length * 24 + 10;
+        hx += ydText(g, `${h.odds.toFixed(1)}倍`, hx, y + 30, ydF(500, 13), YD.sub) + 12;
+      });
+      if (l.hits.length > 2) ydText(g, `ほか${l.hits.length - 2}`, hx, y + 30, ydF(500, 13), YD.sub);
+      ydText(g, l.pay ? `${Y.fmt(l.pay)}pt` : "-", YD.W - YD.M, y + 30, ydN(19), l.pay ? YD.acc : YD.sub, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ（1点のpt×的中した組番のオッズ）。");
+  });
+};
+
+// ---- ZIP（無圧縮。PNG はもともと圧縮済み） ----
+const YD_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function ydCrc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = YD_CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+YD.zip = function (files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = ydCrc32(f.data), size = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true);
+    c.setUint32(42, offset, true);
+    central.push(new Uint8Array(c.buffer), name);
+    offset += 30 + name.length + size;
+  });
+  const csize = central.reduce((a, p) => a + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+};
+YD.bytes = c => new Promise(res => c.toBlob(b => b.arrayBuffer().then(a => res(new Uint8Array(a))), "image/png"));
+YD.downloadBlob = function (blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 };
 
 YD.download = function (canvas, name) {
