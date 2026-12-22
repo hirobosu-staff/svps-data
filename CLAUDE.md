@@ -20,7 +20,7 @@
 
 ---
 
-## 0.5 作業の状況（2026-12-21 時点。作業を終えるたびにここを書き直す）
+## 0.5 作業の状況（2026-12-22 時点。作業を終えるたびにここを書き直す）
 
 久しぶりに作業を再開したときに、どこまで済んでいるかをここで確かめる。AI は git を使えないので、
 「push 済みか」は GitHub 上のファイルと手元のファイルを比べて判断する（raw.githubusercontent.com から取れる）。
@@ -31,7 +31,7 @@
 - トップページの変更履歴（`site/index.html` の `CHANGELOG`）
 - Pages のデプロイを別ジョブに分割（`daily-update.yml`・`deploy-pages.yml`）、同接の記録率の計算の修正
 
-### 手元で変更済み・まだ push していないもの（2026-12-17〜12-21）
+### 手元で変更済み・まだ push していないもの（2026-12-17〜12-22）
 
 - Shadowverse Vision の取り込み（`scrape_vision.py` 新規、`vision_channels.json`・`vision_events.json`）:
   出演カレンダーをチーム活動・チーム横断に、Twitch・Bilibili のフォロワー数を選手詳細のグラフに、
@@ -39,6 +39,11 @@
 - Chappy の Twitch の配信を同接の記録（`data/live_sessions`）で自動で足す（`other_streams.py`）
 - 貢献度: 智念せいらのランクマッチを3倍（`ladder_weight`）、世界大会（WGP 2026）の項目（`wgp`、上限7点）、
   Japan Wildcard Qualifier 2026 東京（glory 優勝・Toby ベスト8）を大会加点に追加
+
+- チームバトルの担当デッキ（2026-12-22）: 共通の集計 `site/team-stats.js` を新設し、`team.html` の集計をそこへ移した。
+  チーム戦績に担当を表示。チーム成績の画像のページを新設（順位表と8チーム、ZIP で一括保存）: まとめ版 `site/team-summary.html`
+  （チーム戦績からのリンク先。チームバトルは選手別の一番下に1行）と詳細版 `site/team-card.html`（担当デッキの一覧付き）。描画は `site/team-card.js`。
+  `style.css`（新しい部品のクラスだけ追加）、`index.html` の CHANGELOG、README
 
 ### push した後に確かめること
 
@@ -192,7 +197,9 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 |---|---|
 | `index.html` | **順位表**。先頭に「次の節」パネル。チームはアコーディオン、中身は軽量な選手名リストとチーム戦績へのリンク。一番上に最新の追加1件、一番下に**変更履歴**（`CHANGELOG`、2026-12-12〜） |
 | `contribution.html` | **貢献度**（ナビは順位表の右）。ランキングとチーム別平均の SVG グラフ。描画は `contribution.js`、値は公開時に `scripts/build_contribution.py` が作る `data/contribution.json`（毎日自動）。手入力分（表彰・大会・note・WGP予選・配点）は `data/contribution_manual.json`。ユーザーから受賞や大会結果の追加を頼まれたら、Claude が調べてこのファイルに書く |
-| `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻。`?team=` |
+| `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻・チームバトルの担当別と担当デッキ。`?team=`。集計は `team-stats.js` |
+| `team-summary.html` | **チーム成績のまとめ画像**（ナビには無く、チーム戦績の「成績を画像で見る」から入る）。順位表と各チームの成績を canvas で PNG にし、1枚ずつ、または全9枚を ZIP で保存。チームバトルは選手別の一番下に1行。描画は `team-card.js` の `drawTeamSummary()`、集計は `team-stats.js`。`?team=CR` / `?team=standings` |
+| `team-card.html` | 上の**詳細版**（チームバトルの担当デッキの一覧と担当の列あり。`drawTeamCard()`）。まとめ版と互いにリンク |
 | `players.html` | **選手一覧**。チームチップで絞り込み + 検索。`?team=` `?q=` 対応 |
 | `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」）。グラフの指標に Twitch・Bilibili のフォロワー数（2026-12-17〜、`vision_channels.json`）。再生数と平均同接のグラフは横軸が日付で、2つの横軸の位置をそろえている（2026-12-12〜） |
 | `streams.html` | **配信ランキング**（ナビは選手一覧の右）。月ごとのチームランキング・選手別ランキング（全選手またはチーム内。1本あたり再生数の中央値は、ユーザーローカルの最大同接との照合で同接と最もよく一致した指標）・再生数上位50本（全体またはチーム内）・投稿動画ランキング（チーム別・選手別の動画とショートの再生数と本数、動画ごとの上位50本。`video_ranking.json`、2026-11-30〜。配信の表の幅を変えないよう別の表にしている）。`?month=YYYY-MM|all&team=`。`stream_ranking.json`（2026年6月以降の全配信）を読み、集計はページ側（無ければ streams.json から）。対象月は2026年6月以降（`build_site_data.py` の `RANKING_FROM_MONTH`。それより前は配信の多い選手の取得が欠けている） |
@@ -238,6 +245,11 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 
 svlabo 側は略称が違うことがあるので `TEAM_TAG_ALIASES` で吸収している（`VL→VRL`, `RID→RDL`）。
 選手名の表記ゆれは `NAME_ALIASES`（common.js。別名は配列で、本人名も常に対象。Chappy と ぱんさく は期間によって svlabo 上の表記が変わる）。
+
+### チームバトルの担当
+
+チームバトル（BATTLE4・5）のクラスは、個人戦で使わなかったクラスから選ぶ。各クラスは個人戦の選手のだれか1人が持ち込んだもの（class_pool）なので、
+**チームバトルで使ったクラスを持ち込んだ選手が「担当」**（Shadowverse Vision と同じ考え方）。新しい取得は要らない。`team-stats.js` 参照。
 
 ### クラス番号（svlabo の `battle_info`）
 

@@ -28,6 +28,7 @@
 </main>
 
 <script src="common.js"></script>
+<script src="team-stats.js"></script>
 <script>
 // チーム単位の戦績ページ。1節につき1チーム1ROUNDなので、節ごとに1行
 // （第N節 / 日付 / 対戦相手 / スコア / 勝敗）を並べ、行を開くとそのROUNDのバトル内訳を出す
@@ -44,79 +45,14 @@ let players = [], images = {}, schedule = [], battleDetails = [], matches = [], 
 let teamNames = {};
 let currentTeam = "";
 
-// 指定チーム視点で、1ROUND分のバトル一覧を返す。
-// 戻り値: { source: "svlabo" | "official" | "none", battles: [{ no, me, mePool, meUsed, opp, oppPool, oppUsed, fise, win, video, isTeam }] }
-function roundBattles(team, r) {
-  // 節と対戦カード（2チームの組み合わせ）で突き合わせる。1節で同じ組み合わせは1回だけ。
-  // 以前は half と round_no も一致させていたが、1日開催の節（3節・6節・10節など）は schedule.csv が
-  // half 空・ROUND 1〜4、battle_details.csv が 前半戦/後半戦・ROUND 1〜2 と付け方が違うため一致せず、
-  // svlabo のデータがあるのに「データが無い」と表示していた（2026-11-17 修正）。
-  const pair = [r.team1, r.team2].sort().join("|");
-  const fromDetails = battleDetails.filter(b =>
-    b.section === r.section && [b.team1, b.team2].sort().join("|") === pair
-    && (b.team1 === team || b.team2 === team));
-  if (fromDetails.length) {
-    const battles = fromDetails.map(b => {
-      const mine = b.team1 === team;
-      const t1win = b.winlose === "WIN";
-      return {
-        no: Number(b.battle_no),
-        me: mine ? b.player1 : b.player2,
-        mePool: mine ? b.class1_pool : b.class2_pool,
-        meUsed: mine ? b.class1_used : b.class2_used,
-        opp: mine ? b.player2 : b.player1,
-        oppPool: mine ? b.class2_pool : b.class1_pool,
-        oppUsed: mine ? b.class2_used : b.class1_used,
-        // fiseはteam1側から見た先攻/後攻なので、team2視点では反転する
-        fise: mine ? b.fise : (b.fise === "先攻" ? "後攻" : b.fise === "後攻" ? "先攻" : b.fise),
-        win: mine ? t1win : !t1win,
-        video: b.video_url || "",
-        isTeam: b.player1 === "チームバトル",
-      };
-    }).sort((a, b) => a.no - b.no);
-    return { source: "svlabo", battles };
-  }
+// バトル内訳と集計は team-stats.js（team-card.html と共通）
+function roundBattles(team, r) { return tsRoundBattles({ battleDetails, matches }, team, r); }
+function teamRounds(team) { return tsTeamRounds(schedule, team); }
 
-  // match_results.csvのhalfは「前半」「後半」表記（schedule側は「前半戦」「後半戦」）
-  const half = r.half.replace(/戦$/, "");
-  const fromMatches = matches.filter(m =>
-    m.section === r.section && m.half === half && m.round_no === r.round_no && m.team_tag === team);
-  if (fromMatches.length) {
-    const battles = fromMatches.map(m => ({
-      no: Number(m.battle_no),
-      me: m.player_name, mePool: "", meUsed: m.class,
-      opp: m.opponent_name, oppPool: "", oppUsed: m.opponent_class,
-      fise: "", win: m.result === "WIN", video: "", isTeam: false,
-    })).sort((a, b) => a.no - b.no);
-    return { source: "official", battles };
-  }
-  return { source: "none", battles: [] };
-}
-
-// そのチームの全14節分の行（schedule.csv）を節順に返す
-function teamRounds(team) {
-  return schedule
-    .filter(r => r.team1 === team || r.team2 === team)
-    .map(r => {
-      const mine = r.team1 === team;
-      const played = r.score1 !== "" && r.score2 !== "";
-      const myScore = mine ? Number(r.score1) : Number(r.score2);
-      const oppScore = mine ? Number(r.score2) : Number(r.score1);
-      return {
-        row: r,
-        section: Number(r.section),
-        opponent: mine ? r.team2 : r.team1,
-        played,
-        myScore, oppScore,
-        win: played && myScore > oppScore,
-      };
-    })
-    .sort((a, b) => a.section - b.section || (a.row.date < b.row.date ? -1 : 1));
-}
-
-function playerCellHTML(name, pool, used) {
+function playerCellHTML(name, pool, used, owner) {
   if (name === "チームバトル") {
-    return `<div class="team-result__teambattle">チームバトル</div>${pool ? classPoolHTML(pool, used, 18) : classIconHTML(used, 18)}`;
+    const by = owner ? `<div class="team-result__owner">担当 ${escapeAttr(owner)}</div>` : "";
+    return `<div class="team-result__teambattle">チームバトル</div>${pool ? classPoolHTML(pool, used, 18) : classIconHTML(used, 18)}${by}`;
   }
   const p = players.find(x => x.player_name === name);
   const label = p
@@ -136,9 +72,9 @@ function roundDetailHTML(team, item) {
   const rows = battles.map(b => `
     <tr>
       <td>BATTLE${b.no}</td>
-      <td>${playerCellHTML(b.me, b.mePool, b.meUsed)}</td>
+      <td>${playerCellHTML(b.me, b.mePool, b.meUsed, b.owner)}</td>
       <td class="team-result__fise">${b.fise || "-"}</td>
-      <td>${playerCellHTML(b.opp, b.oppPool, b.oppUsed)}</td>
+      <td>${playerCellHTML(b.opp, b.oppPool, b.oppUsed, b.oppOwner)}</td>
       <td><span class="result-badge ${b.win ? "win" : "lose"}">${b.win ? "勝ち" : "負け"}</span></td>
       <td>${b.video ? `<a href="${escapeAttr(b.video)}" target="_blank" rel="noopener" style="font-size:12px;">配信</a>` : "-"}</td>
     </tr>`).join("");
@@ -188,30 +124,7 @@ function roundRowHTML(item) {
     </details>`;
 }
 
-// 選手別・クラス別の集計。どちらも上の内訳と同じroundBattles()の結果から数える。
-function aggregate(team, rounds) {
-  const byPlayer = {}, byClass = {}, byFise = { 先攻: { w: 0, l: 0 }, 後攻: { w: 0, l: 0 } };
-  const teamBattle = { w: 0, l: 0 };
-  let missingTeamBattle = 0;
-  rounds.filter(x => x.played).forEach(item => {
-    const { source, battles } = roundBattles(team, item.row);
-    if (source !== "svlabo") missingTeamBattle++;
-    battles.forEach(b => {
-      const k = b.win ? "w" : "l";
-      if (b.isTeam) teamBattle[k]++;
-      else {
-        if (!byPlayer[b.me]) byPlayer[b.me] = { w: 0, l: 0 };
-        byPlayer[b.me][k]++;
-      }
-      if (b.meUsed) {
-        if (!byClass[b.meUsed]) byClass[b.meUsed] = { w: 0, l: 0 };
-        byClass[b.meUsed][k]++;
-      }
-      if (byFise[b.fise]) byFise[b.fise][k]++;
-    });
-  });
-  return { byPlayer, byClass, byFise, teamBattle, missingTeamBattle };
-}
+function aggregate(team, rounds) { return tsAggregate({ battleDetails, matches }, team, rounds); }
 
 function recordCells(rec) {
   const n = rec.w + rec.l;
@@ -242,10 +155,40 @@ function statsHTML(team, rounds) {
     .join("");
   const fiseRows = ["先攻", "後攻"].map(f => `<tr><td>${f}</td>${recordCells(agg.byFise[f])}</tr>`).join("");
 
+  const head = `<thead><tr><th></th><th class="num">試合</th><th class="num">勝</th><th class="num">敗</th><th class="num">勝率</th></tr></thead>`;
+  // チームバトルの担当（そのクラスを持ち込んだ選手）。team-stats.js 参照
+  const ownerRows = roster
+    .filter(p => agg.byOwner[p.player_name])
+    .map(p => `
+    <tr>
+      <td><a class="player-link" href="player.html?name=${encodeURIComponent(p.player_name)}">${avatarHTML(p, images, 24)}<span>${p.player_name}</span></a></td>
+      ${recordCells(agg.byOwner[p.player_name])}
+    </tr>`).join("");
+  const tbRows = agg.teamBattles.map(t => `
+    <tr>
+      <td>第${t.section}節</td>
+      <td>${t.no}</td>
+      <td><span class="vs-cell">${teamLogoHTML(t.opponent, 18)}<span>${t.opponent}</span></span></td>
+      <td><span class="vs-cell">${classIconHTML(t.cls, 18)}<span>${t.cls}</span></span></td>
+      <td>${t.owner ? escapeAttr(t.owner) : "-"}</td>
+      <td><span class="result-badge ${t.win ? "win" : "lose"}">${t.win ? "勝ち" : "負け"}</span></td>
+    </tr>`).join("");
+  const ownerHTML = agg.teamBattles.length ? `
+    <div class="team-stats">
+      <div class="team-stats__box">
+        <h2 class="team-stats__title">チームバトルの担当別</h2>
+        <table class="rank-table">${head}<tbody>${ownerRows}</tbody></table>
+        <div class="team-result__note">担当は、チームバトルで使ったクラスを持ち込んだ選手です。</div>
+      </div>
+      <div class="team-stats__box">
+        <h2 class="team-stats__title">チームバトルの担当デッキ</h2>
+        <table class="rank-table"><thead><tr><th>節</th><th>BATTLE</th><th>相手</th><th>クラス</th><th>担当</th><th>結果</th></tr></thead><tbody>${tbRows}</tbody></table>
+      </div>
+    </div>` : "";
+
   const note = agg.missingTeamBattle
     ? `<div class="team-result__note">チームバトル・先攻/後攻は、節別詳細（svlabo）のデータがある節だけで集計しています（${agg.missingTeamBattle}ROUND分は個人戦のみ）。</div>`
     : "";
-  const head = `<thead><tr><th></th><th class="num">試合</th><th class="num">勝</th><th class="num">敗</th><th class="num">勝率</th></tr></thead>`;
   return `
     <div class="team-stats">
       <div class="team-stats__box">
@@ -259,6 +202,7 @@ function statsHTML(team, rounds) {
         <table class="rank-table">${head}<tbody>${fiseRows}</tbody></table>
       </div>
     </div>
+    ${ownerHTML}
     ${note}`;
 }
 
@@ -270,6 +214,7 @@ function summaryHTML(team) {
     <div class="detail-header">
       ${teamLogoHTML(team, 48)}
       <div class="info"><h2>${teamNames[team] || team}</h2></div>
+      <a class="team-card-link" href="team-summary.html?team=${encodeURIComponent(team)}">成績を画像で見る</a>
     </div>
     <div class="quick-stats">
       <div class="quick-stat"><div class="label">順位</div><div class="value">${s.rank ? s.rank + "位" : "-"}</div></div>

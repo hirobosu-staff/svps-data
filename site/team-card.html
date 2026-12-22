@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チーム成績の画像（詳細版） | Shadowverse Premier Series 26-27 選手データ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn active" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script src="team-stats.js"></script>
+<script src="team-card.js"></script>
+<script>
+// チーム成績の画像のページ。順位表と8チーム分の画像を作り、1枚ずつ、または全部まとめて（ZIP）保存できる。
+// ?team=CR で開くとそのチーム、?team=standings で順位表を出す。
+const D = {};
+let current = "";
+
+function chipsHTML() {
+  const chip = (key, label, logo) => {
+    const on = current === key;
+    return `<button class="team-select-btn ${on ? "active" : ""}" data-key="${escapeAttr(key)}"
+      style="${on ? "background:#00463c;color:#fff;border-color:transparent;" : ""}">${logo}<span>${label}</span></button>`;
+  };
+  return chip("standings", "順位表", "") + D.standings.map(t => chip(t.team_tag, t.team_tag, teamLogoHTML(t.team_tag, 18))).join("");
+}
+
+function drawCurrent() {
+  return current === "standings" ? drawStandingsCard(D) : drawTeamCard(D, current);
+}
+// ファイル名は英数字だけにする（日本語の名前は、ブラウザによっては保存時に「download」になる）
+function fileName(key) {
+  const sec = tcDoneSection(D.schedule);
+  if (key === "standings") return `SVPS_standings_s${sec}.png`;
+  const t = D.standings.find(x => x.team_tag === key);
+  return `SVPS_team_${t ? t.rank + "_" : ""}${key}_s${sec}.png`;
+}
+
+function render() {
+  document.getElementById("chips").innerHTML = chipsHTML();
+  document.querySelectorAll("#chips button").forEach(b => b.addEventListener("click", () => {
+    current = b.dataset.key;
+    history.replaceState(null, "", `?team=${encodeURIComponent(current)}`);
+    render();
+  }));
+  const wrap = document.getElementById("preview");
+  wrap.innerHTML = "";
+  const c = drawCurrent();
+  c.className = "team-card-canvas";
+  c.setAttribute("role", "img");
+  c.setAttribute("aria-label", current === "standings" ? "順位表の画像" : `${current} の成績の画像`);
+  wrap.appendChild(c);
+  document.getElementById("saveOne").onclick = () => c.toBlob(b => tcDownload(b, fileName(current)), "image/png");
+}
+
+async function saveAll(btn) {
+  btn.disabled = true;
+  const label = btn.textContent;
+  try {
+    const keys = ["standings", ...D.standings.map(t => t.team_tag)];
+    const files = [];
+    for (let i = 0; i < keys.length; i++) {
+      btn.textContent = `作成中 ${i + 1}/${keys.length}`;
+      const c = keys[i] === "standings" ? drawStandingsCard(D) : drawTeamCard(D, keys[i]);
+      files.push({ name: `${String(i).padStart(2, "0")}_${fileName(keys[i])}`, data: await tcCanvasBytes(c) });
+    }
+    tcDownload(tcZip(files), `SVPS_teams_s${tcDoneSection(D.schedule)}.zip`);
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+async function boot() {
+  const app = document.getElementById("app");
+  let resultJson, playersText;
+  try {
+    [playersText, D.matches, resultJson, D.schedule, D.battleDetails] = await Promise.all([
+      fetch(PLAYERS_URL).then(r => r.ok ? r.text() : Promise.reject(new Error(`players.csv fetch failed: ${r.status}`))),
+      loadMatches(), loadResultJson(), loadSchedule(), loadBattleDetails()]);
+  } catch (err) {
+    app.innerHTML = loadErrorHTML(err);
+    return;
+  }
+  D.players = parseCSV(playersText);
+  let images = {};
+  try { const r = await fetch(IMAGES_MANIFEST_URL); if (r.ok) images = await r.json(); } catch (e) { /* 写真が無くても描ける */ }
+  D.standings = computeTeamStandings(D.players, D.matches, resultJson).list;
+  try {
+    await Promise.all([tcF(400, 16), tcF(500, 16), tcF(700, 16), tcF(900, 16), tcN(16)].map(f => document.fonts.load(f, "あ漢A1")));
+  } catch (e) { /* 読めなければ端末のフォントで描く */ }
+  D.assets = await tcLoadAssets(D.players, images);
+
+  const param = new URLSearchParams(location.search).get("team");
+  current = param === "standings" || D.standings.some(t => t.team_tag === param) ? param : "standings";
+
+  app.innerHTML = `
+    <div class="detail-header"><div class="info"><h2>チーム成績の画像（詳細版）</h2></div>
+      <a class="team-card-link" href="team-summary.html?team=${encodeURIComponent(current)}">まとめ版の画像</a>
+      <a class="team-card-link team-card-link--next" href="team.html">チーム戦績に戻る</a></div>
+    <p class="team-card-lead">順位表と各チームの成績を画像にしています。数字はチーム戦績のページと同じ集計です。</p>
+    <div class="team-select-row" id="chips"></div>
+    <div class="team-card-actions">
+      <button class="team-card-btn primary" id="saveOne">この画像を保存</button>
+      <button class="team-card-btn" id="saveAll">全チームをまとめて保存（ZIP）</button>
+    </div>
+    <div id="preview" class="team-card-preview"></div>`;
+  document.getElementById("saveAll").addEventListener("click", e => saveAll(e.currentTarget));
+  render();
+}
+
+boot();
+</script>
+</body>
+</html>

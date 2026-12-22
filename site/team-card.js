@@ -1,0 +1,478 @@
+// チーム成績の画像（team-card.html）。canvas に描いて PNG にする。
+// 集計は team-stats.js（team.html と共通）なので、チーム戦績ページの数字と必ず一致する。
+// 色は白地に深緑（#00463c）を基調にする（2026-12-22 利用者の希望。目標配分の画像の色合い）。
+
+const TC = {
+  W: 1200, M: 64, K: 2,
+  acc: "#00463c", accSoft: "#e6f0ec", ink: "#121212", sub: "#5b6168", line: "#e2e4e7",
+  soft: "#f4f6f5", loss: "#c8371e", lossBar: "#d3d7db",
+};
+TC.BW = TC.W - TC.M * 2;
+const TC_CLASSES = ["エルフ", "ロイヤル", "ウィッチ", "ドラゴン", "ナイトメア", "ビショップ", "ネメシス"];
+
+const tcF = (w, px) => `${w} ${px}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
+const tcN = (px) => `700 ${px}px "Inter Tight", "Noto Sans JP", sans-serif`;
+const tcMeasure = document.createElement("canvas").getContext("2d");
+function tcW(text, font) { tcMeasure.font = font; return tcMeasure.measureText(text).width; }
+function tcFit(text, font, max) {
+  text = String(text);
+  if (tcW(text, font) <= max) return text;
+  while (text.length > 1 && tcW(text + "…", font) > max) text = text.slice(0, -1);
+  return text + "…";
+}
+function tcRate(r) { const n = r.w + r.l; return n ? Math.round(r.w / n * 100) + "%" : "-"; }
+function tcRecord(r) { return `${r.w}勝${r.l}敗`; }
+function tcToday() { const d = new Date(); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; }
+
+// 画像の読み込み（ロゴ・クラスアイコン・選手写真）。失敗したものは null にして、描く側で代わりを出す
+const tcImageCache = {};
+function tcImage(src) {
+  if (!src) return Promise.resolve(null);
+  if (!tcImageCache[src]) {
+    tcImageCache[src] = new Promise(resolve => {
+      const img = new Image();
+      const timer = setTimeout(() => resolve(null), 8000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
+  return tcImageCache[src];
+}
+async function tcLoadAssets(players, images) {
+  const out = { logo: {}, cls: {}, avatar: {} };
+  const jobs = [];
+  Object.entries(TEAM_LOGO_FILES).forEach(([t, f]) => jobs.push(tcImage(`images/teams/${f}`).then(i => { out.logo[t] = i; })));
+  TC_CLASSES.forEach(c => jobs.push(tcImage(`images/classes/${CLASS_ICONS[c]}`).then(i => { out.cls[c] = i; })));
+  players.forEach(p => jobs.push(tcImage(images[p.player_name]).then(i => { out.avatar[p.player_name] = i; })));
+  await Promise.all(jobs);
+  return out;
+}
+
+function tcCanvas(H, paint) {
+  const c = document.createElement("canvas");
+  c.width = TC.W * TC.K; c.height = H * TC.K;
+  const g = c.getContext("2d");
+  g.scale(TC.K, TC.K);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, TC.W, H);
+  paint(g);
+  return c;
+}
+function tcText(g, text, x, y, font, color, align) {
+  g.font = font; g.fillStyle = color;
+  const w = g.measureText(text).width;
+  g.fillText(text, align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
+  return w;
+}
+function tcLogo(g, assets, team, x, y, size) {
+  const img = assets.logo[team];
+  if (img) { g.drawImage(img, x, y, size, size); return; }
+  g.fillStyle = TEAM_COLORS[team] || "#888"; g.fillRect(x, y, size, size);
+  tcText(g, team, x + size / 2, y + size / 2 + 5, tcF(700, Math.round(size / 3.2)), "#fff", "center");
+}
+function tcClassIcon(g, assets, cls, x, y, size) {
+  const img = assets.cls[cls];
+  if (img) {
+    // アイコンは 374x280 の横長。縦横比を保って正方形の枠の中央に置く
+    const r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
+    const w = r >= 1 ? size : size * r, h = r >= 1 ? size / r : size;
+    g.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h);
+  } else {
+    tcText(g, cls.slice(0, 1), x + size / 2, y + size * 0.75, tcF(700, size * 0.7), TC.sub, "center");
+  }
+}
+function tcAvatar(g, assets, player, x, y, size) {
+  const img = assets.avatar[player.player_name];
+  g.save();
+  g.beginPath(); g.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); g.clip();
+  if (img) {
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, x, y, size, size);
+  } else {
+    g.fillStyle = TEAM_COLORS[player.team_tag] || "#888"; g.fillRect(x, y, size, size);
+    tcText(g, (player.player_name || "?").charAt(0), x + size / 2, y + size * 0.66, tcF(700, size * 0.45), "#fff", "center");
+  }
+  g.restore();
+}
+// 勝ち（深緑）と負け（灰）を並べた棒。full は棒全体の長さに当たる試合数
+function tcWinBar(g, rec, x, y, w, h, full) {
+  g.fillStyle = TC.soft; g.fillRect(x, y, w, h);
+  const n = rec.w + rec.l;
+  if (!n || !full) return;
+  const ww = w * rec.w / full, lw = w * rec.l / full;
+  g.fillStyle = TC.acc; g.fillRect(x, y, ww, h);
+  g.fillStyle = TC.lossBar; g.fillRect(x + ww, y, lw, h);
+}
+function tcSection(g, title, y) {
+  tcText(g, title, TC.M, y, tcF(700, 21), TC.ink);
+  g.fillStyle = TC.ink; g.fillRect(TC.M, y + 14, TC.BW, 2);
+}
+function tcPill(g, win, x, y) {
+  const label = win ? "勝ち" : "負け", font = tcF(700, 13), w = tcW(label, font) + 18;
+  g.fillStyle = win ? TC.acc : "#fff"; g.fillRect(x - w, y, w, 24);
+  if (!win) { g.strokeStyle = TC.loss; g.lineWidth = 1.5; g.strokeRect(x - w + 0.75, y + 0.75, w - 1.5, 22.5); }
+  tcText(g, label, x - w / 2, y + 17, font, win ? "#fff" : TC.loss, "center");
+}
+
+// 何節まで終わっているか（その節以前の試合が全部終わっている一番大きい節）
+function tcDoneSection(schedule) {
+  const secs = [...new Set(schedule.map(r => Number(r.section)))].sort((a, b) => a - b);
+  let done = 0;
+  for (const s of secs) {
+    if (schedule.filter(r => Number(r.section) === s).every(r => r.score1 !== "" && r.score2 !== "")) done = s;
+    else break;
+  }
+  return done;
+}
+
+function tcFooter(g, H, note) {
+  g.fillStyle = TC.line; g.fillRect(TC.M, H - 64, TC.BW, 1);
+  tcText(g, note, TC.M, H - 34, tcF(400, 13), TC.sub);
+  tcText(g, `hirobosu-staff.github.io/svps-data　${tcToday()}`, TC.W - TC.M, H - 34, tcF(400, 13), TC.sub, "right");
+}
+
+// ---- チームごとの画像 ----
+function drawTeamCard(D, team) {
+  const { M, W, BW } = TC;
+  const ctx = { battleDetails: D.battleDetails, matches: D.matches };
+  const rounds = tsTeamRounds(D.schedule, team);
+  const agg = tsAggregate(ctx, team, rounds);
+  const st = D.standings.find(t => t.team_tag === team) || { wins: 0, losses: 0, diff: 0, points: 0 };
+  const roster = D.players.filter(p => p.team_tag === team);
+  const done = tcDoneSection(D.schedule);
+  const teamName = (roster[0] && roster[0].team_name) || team;
+
+  // 選手: 個人戦の試合数の多い順、同じなら勝ち数の多い順
+  const prow = roster.map(p => ({ p, ind: agg.byPlayer[p.player_name] || { w: 0, l: 0 }, own: agg.byOwner[p.player_name] || { w: 0, l: 0 },
+    used: agg.used[p.player_name] || {}, pool: agg.pool[p.player_name] || {} }))
+    .sort((a, b) => (b.ind.w + b.ind.l) - (a.ind.w + a.ind.l) || b.ind.w - a.ind.w);
+  const maxInd = Math.max(1, ...prow.map(r => r.ind.w + r.ind.l));
+  const classes = TC_CLASSES.filter(c => agg.byClass[c])
+    .sort((a, b) => (agg.byClass[b].w + agg.byClass[b].l) - (agg.byClass[a].w + agg.byClass[a].l) || TC_CLASSES.indexOf(a) - TC_CLASSES.indexOf(b));
+  const maxCls = Math.max(1, ...classes.map(c => agg.byClass[c].w + agg.byClass[c].l));
+  const tbs = agg.teamBattles;
+  const tbCols = tbs.length > 8 ? 2 : 1, tbPerCol = Math.ceil(tbs.length / tbCols);
+
+  const yRounds = 262, cellH = 100, yPlayers = yRounds + 40 + cellH * 2 + 12 + 60;
+  const PR = 68, yHead = yPlayers + 40, yClass = yHead + 30 + prow.length * PR + 60;
+  const CR = 46, rightH = 300, yTB = yClass + 40 + Math.max(classes.length * CR, rightH) + 60;
+  const TR = 44, H = yTB + 40 + 30 + Math.max(tbPerCol, 1) * TR + 110;
+
+  return tcCanvas(H, g => {
+    g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
+    // 見出し
+    tcText(g, `SVPS 26-27 チーム成績　第${done}節終了時点`, M, 62, tcF(700, 18), TC.sub);
+    tcLogo(g, D.assets, team, M, 86, 76);
+    tcText(g, tcFit(teamName, tcF(900, 50), BW - 300 - 100), M + 96, 144, tcF(900, 50), TC.ink);
+    let x = M;
+    [["ROUND", `${st.wins}勝${st.losses}敗`], ["W/L DIFF", (st.diff > 0 ? "+" : "") + st.diff], ["BATTLE POINT", String(st.points)]].forEach(([k, v]) => {
+      x += tcText(g, k, x, 200, tcF(700, 14), TC.sub) + 10;
+      x += tcText(g, v, x, 202, tcF(700, 22), TC.ink) + 32;
+    });
+    // 順位
+    const bx = W - M - 250, by = 40, bw = 250, bh = 176;
+    g.fillStyle = TC.soft; g.fillRect(bx, by, bw, bh);
+    g.fillStyle = TC.acc; g.fillRect(bx, by, 8, bh);
+    tcText(g, "現在の順位", bx + 30, by + 38, tcF(700, 15), TC.sub);
+    const rk = String(st.rank || "-");
+    const rw = tcText(g, rk, bx + 30, by + 134, tcN(96), TC.acc);
+    tcText(g, "位", bx + 36 + rw, by + 132, tcF(700, 30), TC.acc);
+    tcText(g, `${D.standings.length}チーム中`, bx + 30, by + 162, tcF(400, 13), TC.sub);
+
+    // 節ごとの結果（7列×2段）
+    tcSection(g, "節ごとの結果", yRounds);
+    const gap = 10, cw = (BW - gap * 6) / 7;
+    rounds.slice(0, 14).forEach((it, i) => {
+      const cx = M + (i % 7) * (cw + gap), cy = yRounds + 32 + Math.floor(i / 7) * (cellH + gap);
+      if (it.played) { g.fillStyle = it.win ? TC.accSoft : TC.soft; g.fillRect(cx, cy, cw, cellH); }
+      else { g.strokeStyle = TC.line; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, cellH - 1); }
+      tcText(g, `第${it.section}節`, cx + 12, cy + 24, tcF(700, 13), TC.sub);
+      tcLogo(g, D.assets, it.opponent, cx + 12, cy + 36, 26);
+      tcText(g, it.opponent, cx + 44, cy + 55, tcF(700, 15), TC.ink);
+      if (it.played) {
+        tcText(g, `${it.myScore}-${it.oppScore}`, cx + 12, cy + 90, tcN(24), TC.ink);
+        tcText(g, it.win ? "勝ち" : "負け", cx + cw - 12, cy + 88, tcF(700, 14), it.win ? TC.acc : TC.loss, "right");
+      } else {
+        tcText(g, `${shortDate(it.row.date)}(${weekdayJa(it.row.weekday)})`, cx + 12, cy + 88, tcF(400, 14), TC.sub);
+      }
+    });
+
+    // 選手別
+    tcSection(g, "選手別の成績", yPlayers);
+    const cName = M, cBar = M + 270, cRec = M + 500, cRate = M + 668, cOwn = M + 704, cUsed = M + 850;
+    [["選手", cName, "left"], ["個人戦（BATTLE1〜3）", cBar, "left"], ["勝率", cRate, "right"], ["チームバトル担当", cOwn, "left"], ["使用クラス", cUsed, "left"]]
+      .forEach(([t, xx, al]) => tcText(g, t, xx, yHead + 12, tcF(700, 13), TC.sub, al));
+    prow.forEach((r, i) => {
+      const y = yHead + 30 + i * PR;
+      tcAvatar(g, D.assets, r.p, cName, y + 10, 46);
+      tcText(g, tcFit(r.p.player_name, tcF(700, 19), 200), cName + 60, y + 41, tcF(700, 19), TC.ink);
+      const n = r.ind.w + r.ind.l;
+      if (n) {
+        tcWinBar(g, r.ind, cBar, y + 24, 210, 18, maxInd);
+        tcText(g, tcRecord(r.ind), cRec - 6, y + 40, tcF(700, 17), TC.ink);
+        tcText(g, tcRate(r.ind), cRate, y + 42, tcN(24), TC.ink, "right");
+      } else {
+        tcText(g, "出場なし", cBar, y + 40, tcF(400, 16), TC.sub);
+      }
+      const on = r.own.w + r.own.l;
+      tcText(g, on ? tcRecord(r.own) : "-", cOwn, y + 40, tcF(on ? 700 : 400, 17), on ? TC.ink : TC.sub);
+      let ux = cUsed;
+      TC_CLASSES.filter(c => r.used[c]).sort((a, b) => r.used[b] - r.used[a]).forEach(c => {
+        if (ux > W - M - 40) return;
+        tcClassIcon(g, D.assets, c, ux, y + 20, 26);
+        ux += 28;
+        if (r.used[c] > 1) ux += tcText(g, `×${r.used[c]}`, ux, y + 40, tcF(500, 13), TC.sub) + 8;
+        else ux += 6;
+      });
+      g.fillStyle = TC.line; g.fillRect(M, y + PR - 1, BW, 1);
+    });
+
+    // クラス別（左）と先攻・後攻・チームバトル（右）
+    const colW = (BW - 48) / 2, rx = M + colW + 48;
+    tcText(g, "クラス別の成績", M, yClass, tcF(700, 21), TC.ink);
+    g.fillStyle = TC.ink; g.fillRect(M, yClass + 14, colW, 2);
+    tcText(g, "先攻・後攻とチームバトル", rx, yClass, tcF(700, 21), TC.ink);
+    g.fillStyle = TC.ink; g.fillRect(rx, yClass + 14, colW, 2);
+    classes.forEach((c, i) => {
+      const y = yClass + 30 + i * CR, rec = agg.byClass[c];
+      tcClassIcon(g, D.assets, c, M, y + 10, 26);
+      tcText(g, c, M + 36, y + 30, tcF(700, 16), TC.ink);
+      tcWinBar(g, rec, M + 150, y + 16, 190, 14, maxCls);
+      tcText(g, tcRecord(rec), M + 352, y + 30, tcF(500, 15), TC.ink);
+      tcText(g, tcRate(rec), M + colW, y + 31, tcN(19), TC.ink, "right");
+      g.fillStyle = TC.line; g.fillRect(M, y + CR - 1, colW, 1);
+    });
+    const blocks = [["先攻", agg.byFise["先攻"]], ["後攻", agg.byFise["後攻"]], ["チームバトル", agg.teamBattle]];
+    blocks.forEach(([label, rec], i) => {
+      const bw2 = i < 2 ? (colW - 16) / 2 : colW, bx2 = i === 1 ? rx + bw2 + 16 : rx, by2 = yClass + 34 + (i < 2 ? 0 : 140);
+      g.fillStyle = TC.soft; g.fillRect(bx2, by2, bw2, 124);
+      tcText(g, label, bx2 + 20, by2 + 32, tcF(700, 15), TC.sub);
+      tcText(g, tcRate(rec), bx2 + 20, by2 + 86, tcN(46), TC.acc);
+      tcText(g, `${tcRecord(rec)}（${rec.w + rec.l}戦）`, bx2 + 20, by2 + 112, tcF(500, 14), TC.ink);
+    });
+
+    // チームバトルの担当デッキ
+    tcSection(g, "チームバトルの担当デッキ", yTB);
+    const tw = tbCols === 2 ? (BW - 48) / 2 : BW;
+    for (let col = 0; col < tbCols; col++) {
+      const x0 = M + col * (tw + 48), hy = yTB + 40;
+      [["節", x0], ["BATTLE", x0 + 70], ["相手", x0 + 136], ["クラス", x0 + 226], ["担当", x0 + 340]].forEach(([t, xx]) => tcText(g, t, xx, hy + 12, tcF(700, 13), TC.sub));
+      tbs.slice(col * tbPerCol, (col + 1) * tbPerCol).forEach((t, i) => {
+        const y = hy + 24 + i * TR;
+        tcText(g, `第${t.section}節`, x0, y + 28, tcF(500, 15), TC.ink);
+        tcText(g, String(t.no), x0 + 70, y + 28, tcF(500, 15), TC.ink);
+        tcLogo(g, D.assets, t.opponent, x0 + 136, y + 10, 24);
+        tcText(g, t.opponent, x0 + 166, y + 28, tcF(500, 14), TC.ink);
+        tcClassIcon(g, D.assets, t.cls, x0 + 226, y + 9, 26);
+        tcText(g, t.cls, x0 + 258, y + 28, tcF(500, 15), TC.ink);
+        tcText(g, tcFit(t.owner || "-", tcF(700, 15), tw - 340 - 62), x0 + 340, y + 28, tcF(700, 15), TC.ink);
+        tcPill(g, t.win, x0 + tw, y + 10);
+        g.fillStyle = TC.line; g.fillRect(x0, y + TR - 1, tw, 1);
+      });
+    }
+    if (!tbs.length) tcText(g, "チームバトルの記録はまだありません", M, yTB + 70, tcF(400, 16), TC.sub);
+
+    const miss = agg.missingTeamBattle ? `（${agg.missingTeamBattle}節分は個人戦のみ）` : "";
+    tcFooter(g, H, `公式サイトと svlabo の試合記録から集計${miss}。担当は、チームバトルで使ったクラスを持ち込んだ選手。`);
+  });
+}
+
+// ---- チームごとの画像（まとめ版。team-summary.html） ----
+// 詳細版（drawTeamCard）から、チームバトルの担当デッキの一覧と担当の列を外し、
+// チームバトルは選手別の一番下に1行でまとめる（2026-12-22 利用者の希望「情報が多すぎる」）。
+function drawTeamSummary(D, team) {
+  const { M, W, BW } = TC;
+  const ctx = { battleDetails: D.battleDetails, matches: D.matches };
+  const rounds = tsTeamRounds(D.schedule, team);
+  const agg = tsAggregate(ctx, team, rounds);
+  const st = D.standings.find(t => t.team_tag === team) || { wins: 0, losses: 0, diff: 0, points: 0 };
+  const roster = D.players.filter(p => p.team_tag === team);
+  const done = tcDoneSection(D.schedule);
+  const teamName = (roster[0] && roster[0].team_name) || team;
+
+  const prow = roster.map(p => ({ p, rec: agg.byPlayer[p.player_name] || { w: 0, l: 0 }, used: agg.used[p.player_name] || {} }))
+    .sort((a, b) => (b.rec.w + b.rec.l) - (a.rec.w + a.rec.l) || b.rec.w - a.rec.w);
+  const tbUsed = {};
+  agg.teamBattles.forEach(t => { if (t.cls) tbUsed[t.cls] = (tbUsed[t.cls] || 0) + 1; });
+  const rows = [...prow, { team: true, rec: agg.teamBattle, used: tbUsed }];
+  const maxN = Math.max(1, ...rows.map(r => r.rec.w + r.rec.l));
+  const classes = TC_CLASSES.filter(c => agg.byClass[c])
+    .sort((a, b) => (agg.byClass[b].w + agg.byClass[b].l) - (agg.byClass[a].w + agg.byClass[a].l) || TC_CLASSES.indexOf(a) - TC_CLASSES.indexOf(b));
+  const maxCls = Math.max(1, ...classes.map(c => agg.byClass[c].w + agg.byClass[c].l));
+
+  const yRounds = 262, cellH = 100, yPlayers = yRounds + 40 + cellH * 2 + 12 + 60;
+  const PR = 68, yHead = yPlayers + 40, yClass = yHead + 30 + rows.length * PR + 60;
+  const CR = 46, H = yClass + 40 + Math.max(classes.length * CR, 140) + 110;
+
+  return tcCanvas(H, g => {
+    g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
+    tcText(g, `SVPS 26-27 チーム成績　第${done}節終了時点`, M, 62, tcF(700, 18), TC.sub);
+    tcLogo(g, D.assets, team, M, 86, 76);
+    tcText(g, tcFit(teamName, tcF(900, 50), BW - 300 - 100), M + 96, 144, tcF(900, 50), TC.ink);
+    let x = M;
+    [["ROUND", `${st.wins}勝${st.losses}敗`], ["W/L DIFF", (st.diff > 0 ? "+" : "") + st.diff], ["BATTLE POINT", String(st.points)]].forEach(([k, v]) => {
+      x += tcText(g, k, x, 200, tcF(700, 14), TC.sub) + 10;
+      x += tcText(g, v, x, 202, tcF(700, 22), TC.ink) + 32;
+    });
+    const bx = W - M - 250, by = 40, bw = 250, bh = 176;
+    g.fillStyle = TC.soft; g.fillRect(bx, by, bw, bh);
+    g.fillStyle = TC.acc; g.fillRect(bx, by, 8, bh);
+    tcText(g, "現在の順位", bx + 30, by + 38, tcF(700, 15), TC.sub);
+    const rw = tcText(g, String(st.rank || "-"), bx + 30, by + 134, tcN(96), TC.acc);
+    tcText(g, "位", bx + 36 + rw, by + 132, tcF(700, 30), TC.acc);
+    tcText(g, `${D.standings.length}チーム中`, bx + 30, by + 162, tcF(400, 13), TC.sub);
+
+    tcSection(g, "節ごとの結果", yRounds);
+    const gap = 10, cw = (BW - gap * 6) / 7;
+    rounds.slice(0, 14).forEach((it, i) => {
+      const cx = M + (i % 7) * (cw + gap), cy = yRounds + 32 + Math.floor(i / 7) * (cellH + gap);
+      if (it.played) { g.fillStyle = it.win ? TC.accSoft : TC.soft; g.fillRect(cx, cy, cw, cellH); }
+      else { g.strokeStyle = TC.line; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, cellH - 1); }
+      tcText(g, `第${it.section}節`, cx + 12, cy + 24, tcF(700, 13), TC.sub);
+      tcLogo(g, D.assets, it.opponent, cx + 12, cy + 36, 26);
+      tcText(g, it.opponent, cx + 44, cy + 55, tcF(700, 15), TC.ink);
+      if (it.played) {
+        tcText(g, `${it.myScore}-${it.oppScore}`, cx + 12, cy + 90, tcN(24), TC.ink);
+        tcText(g, it.win ? "勝ち" : "負け", cx + cw - 12, cy + 88, tcF(700, 14), it.win ? TC.acc : TC.loss, "right");
+      } else {
+        tcText(g, `${shortDate(it.row.date)}(${weekdayJa(it.row.weekday)})`, cx + 12, cy + 88, tcF(400, 14), TC.sub);
+      }
+    });
+
+    // 選手別（一番下にチームバトル）
+    tcSection(g, "選手別の成績", yPlayers);
+    const cName = M, cBar = M + 280, cRec = M + 580, cRate = M + 780, cUsed = M + 830;
+    [["選手", cName, "left"], ["成績", cBar, "left"], ["勝率", cRate, "right"], ["使用クラス", cUsed, "left"]]
+      .forEach(([t, xx, al]) => tcText(g, t, xx, yHead + 12, tcF(700, 13), TC.sub, al));
+    rows.forEach((r, i) => {
+      const y = yHead + 30 + i * PR;
+      if (r.team) {
+        g.fillStyle = TC.soft; g.fillRect(M, y + 1, BW, PR - 2);
+        tcLogo(g, D.assets, team, cName + 4, y + 14, 38);
+        tcText(g, "チームバトル", cName + 60, y + 41, tcF(700, 19), TC.ink);
+      } else {
+        tcAvatar(g, D.assets, r.p, cName, y + 10, 46);
+        tcText(g, tcFit(r.p.player_name, tcF(700, 19), 200), cName + 60, y + 41, tcF(700, 19), TC.ink);
+      }
+      const n = r.rec.w + r.rec.l;
+      if (n) {
+        tcWinBar(g, r.rec, cBar, y + 24, 280, 18, maxN);
+        tcText(g, tcRecord(r.rec), cRec, y + 40, tcF(700, 17), TC.ink);
+        tcText(g, tcRate(r.rec), cRate, y + 42, tcN(24), TC.ink, "right");
+      } else {
+        tcText(g, "出場なし", cBar, y + 40, tcF(400, 16), TC.sub);
+      }
+      let ux = cUsed;
+      TC_CLASSES.filter(c => r.used[c]).sort((a, b) => r.used[b] - r.used[a]).forEach(c => {
+        if (ux > W - M - 40) return;
+        tcClassIcon(g, D.assets, c, ux, y + 20, 26);
+        ux += 28;
+        if (r.used[c] > 1) ux += tcText(g, `×${r.used[c]}`, ux, y + 40, tcF(500, 13), TC.sub) + 8;
+        else ux += 6;
+      });
+      g.fillStyle = TC.line; g.fillRect(M, y + PR - 1, BW, 1);
+    });
+
+    // クラス別（左）と先攻・後攻（右）
+    const colW = (BW - 48) / 2, rx = M + colW + 48;
+    tcText(g, "クラス別の成績", M, yClass, tcF(700, 21), TC.ink);
+    g.fillStyle = TC.ink; g.fillRect(M, yClass + 14, colW, 2);
+    tcText(g, "先攻・後攻", rx, yClass, tcF(700, 21), TC.ink);
+    g.fillStyle = TC.ink; g.fillRect(rx, yClass + 14, colW, 2);
+    classes.forEach((c, i) => {
+      const y = yClass + 30 + i * CR, rec = agg.byClass[c];
+      tcClassIcon(g, D.assets, c, M, y + 10, 26);
+      tcText(g, c, M + 36, y + 30, tcF(700, 16), TC.ink);
+      tcWinBar(g, rec, M + 150, y + 16, 190, 14, maxCls);
+      tcText(g, tcRecord(rec), M + 352, y + 30, tcF(500, 15), TC.ink);
+      tcText(g, tcRate(rec), M + colW, y + 31, tcN(19), TC.ink, "right");
+      g.fillStyle = TC.line; g.fillRect(M, y + CR - 1, colW, 1);
+    });
+    [["先攻", agg.byFise["先攻"]], ["後攻", agg.byFise["後攻"]]].forEach(([label, rec], i) => {
+      const bw2 = (colW - 16) / 2, bx2 = rx + i * (bw2 + 16), by2 = yClass + 34;
+      g.fillStyle = TC.soft; g.fillRect(bx2, by2, bw2, 124);
+      tcText(g, label, bx2 + 20, by2 + 32, tcF(700, 15), TC.sub);
+      tcText(g, tcRate(rec), bx2 + 20, by2 + 86, tcN(46), TC.acc);
+      tcText(g, `${tcRecord(rec)}（${rec.w + rec.l}戦）`, bx2 + 20, by2 + 112, tcF(500, 14), TC.ink);
+    });
+
+    const miss = agg.missingTeamBattle ? `（${agg.missingTeamBattle}節分は個人戦のみ）` : "";
+    tcFooter(g, H, `公式サイトと svlabo の試合記録から集計${miss}。クラス別と先攻・後攻はチームバトルを含む。`);
+  });
+}
+
+// ---- 順位表の画像 ----
+function drawStandingsCard(D) {
+  const { M, W, BW } = TC;
+  const done = tcDoneSection(D.schedule);
+  const RH = 92, y0 = 220, H = y0 + 40 + D.standings.length * RH + 110;
+  return tcCanvas(H, g => {
+    g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
+    tcText(g, `SVPS 26-27　第${done}節終了時点`, M, 62, tcF(700, 18), TC.sub);
+    tcText(g, "順位表", M, 130, tcF(900, 54), TC.ink);
+    tcText(g, "並びは ROUND の勝ち数、W/L DIFF、BATTLE POINT の順", M, 172, tcF(400, 15), TC.sub);
+    const cRank = M, cLogo = M + 76, cName = M + 140, cRec = M + 520, cDiff = M + 660, cBP = M + 760, cForm = M + 800;
+    [["順位", cRank, "left"], ["チーム", cName, "left"], ["ROUND", cRec, "right"], ["DIFF", cDiff, "right"], ["BP", cBP, "right"], ["節ごとの結果", cForm, "left"]]
+      .forEach(([t, xx, al]) => tcText(g, t, xx, y0 + 12, tcF(700, 13), TC.sub, al));
+    g.fillStyle = TC.ink; g.fillRect(M, y0 + 24, BW, 2);
+    D.standings.forEach((t, i) => {
+      const y = y0 + 30 + i * RH;
+      tcText(g, String(t.rank || "-"), cRank + 8, y + 60, tcN(40), TC.acc);
+      tcLogo(g, D.assets, t.team_tag, cLogo, y + 20, 52);
+      tcText(g, tcFit(t.team_name || t.team_tag, tcF(700, 22), cRec - cName - 110), cName, y + 54, tcF(700, 22), TC.ink);
+      tcText(g, `${t.wins}勝${t.losses}敗`, cRec, y + 56, tcF(700, 20), TC.ink, "right");
+      tcText(g, (t.diff > 0 ? "+" : "") + t.diff, cDiff, y + 57, tcN(22), TC.ink, "right");
+      tcText(g, String(t.points), cBP, y + 57, tcN(22), TC.ink, "right");
+      const rounds = tsTeamRounds(D.schedule, t.team_tag);
+      const sw = (W - M - cForm - 13 * 4) / 14;
+      rounds.slice(0, 14).forEach((r, j) => {
+        const x = cForm + j * (sw + 4), yy = y + 30;
+        if (r.played) { g.fillStyle = r.win ? TC.acc : TC.lossBar; g.fillRect(x, yy, sw, 32); }
+        else { g.strokeStyle = TC.line; g.lineWidth = 1; g.strokeRect(x + 0.5, yy + 0.5, sw - 1, 31); }
+      });
+      g.fillStyle = TC.line; g.fillRect(M, y + RH - 1, BW, 1);
+    });
+    const ly = y0 + 30 + D.standings.length * RH + 30;
+    g.fillStyle = TC.acc; g.fillRect(cForm, ly - 12, 14, 14);
+    tcText(g, "勝ち", cForm + 20, ly, tcF(400, 13), TC.sub);
+    g.fillStyle = TC.lossBar; g.fillRect(cForm + 70, ly - 12, 14, 14);
+    tcText(g, "負け", cForm + 90, ly, tcF(400, 13), TC.sub);
+    tcFooter(g, H, "公式サイトの試合結果から集計。");
+  });
+}
+
+// ---- ZIP（無圧縮。PNG はもともと圧縮済みなので圧縮しない） ----
+const TC_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function tcCrc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = TC_CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function tcZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = tcCrc32(f.data), size = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true);
+    c.setUint32(42, offset, true);
+    central.push(new Uint8Array(c.buffer), name);
+    offset += 30 + name.length + size;
+  });
+  const csize = central.reduce((a, p) => a + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+function tcCanvasBytes(c) {
+  return new Promise(res => c.toBlob(b => b.arrayBuffer().then(a => res(new Uint8Array(a))), "image/png"));
+}
+function tcDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}

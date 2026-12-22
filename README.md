@@ -79,6 +79,13 @@ svps-tracker/
     │                             公開時に scripts/build_contribution.py が毎日計算する）。contribution.htmlとplayer.htmlが使う
     ├── team.html                チーム戦績（チームごとに14節分の結果を1行ずつ並べ、行を開くとバトル内訳を表示。
     │                             ?team=CR で直接開ける。詳細は「チーム戦績について」参照）
+    ├── team-stats.js            チーム戦績の集計（節ごとの行・バトル内訳・選手別・クラス別・先後・チームバトルの担当）。
+    │                             team.html と team-card.html が使う（2026-12-22〜）
+    ├── team-summary.html        チーム成績のまとめ画像（チーム戦績の「成績を画像で見る」から入る。順位表と各チームの成績を
+    │                             canvas で PNG にする。1枚ずつ保存、または全9枚をZIPで保存。?team=CR / ?team=standings）
+    ├── team-card.html           チーム成績の画像の詳細版（まとめ画像にチームバトルの担当デッキの一覧と担当の列を足したもの）
+    ├── team-card.js             上の2ページの画像の描画（drawTeamSummary / drawTeamCard / drawStandingsCard）とZIPの作成。
+    │                             詳細は「チーム戦績について」参照
     ├── players.html             選手一覧（37人をフラットに表示。チーム絞り込みチップが主、名前検索が従。
     │                             カードから選手詳細へ飛ぶ。詳細は「選手一覧について」参照）
     ├── player.html              選手詳細（写真・現在値・X/YouTubeへのリンク・折れ線グラフ、
@@ -462,6 +469,33 @@ python scrape_svlabo_battle_details.py \
 スコアそのもの（schedule.csv）は全節そろっており、全8チームで`result.json`の勝敗・DIFF・BATTLE POINTと一致することを確認済みです。
 
 `sections.html`（節別結果）との違いは軸だけです。あちらは「ある節の全ROUND」、こちらは「あるチームの全節」を見ます。
+
+### チームバトルの担当（2026-12-22〜）
+
+チームバトル（BATTLE4・5）は、個人戦で使わなかったクラスから選びます。各クラスは個人戦の選手のだれか1人が持ち込んだもの
+（`battle_details.csv`の`class1_pool`・`class2_pool`）なので、**チームバトルで使ったクラスを持ち込んだ選手を「担当」**とします。
+Shadowverse Vision の「チーム戦(バトル4・5)をピックしたデッキの担当選手」と同じ考え方で、新しい取得は要りません。
+2026-12-22 時点の全122件（第1〜11節、両チーム分）で担当が1人に決まること、ふえたの個人戦の成績（7勝4敗）と
+持ち込みクラスの回数（ネメシス×8 など）が Shadowverse Vision と一致することを確かめています。
+集計は`site/team-stats.js`（`tsRoundBattles()`の`owner`・`oppOwner`、`tsAggregate()`の`byOwner`・`teamBattles`）。
+チーム戦績では、行を開いたチームバトルの下に「担当 だれ」、ページ下部に「チームバトルの担当別」と「チームバトルの担当デッキ」を出します。
+
+### チーム成績の画像（team-summary.html・team-card.html、2026-12-22〜）
+
+2種類あります。チーム戦績の「成績を画像で見る」から入るのは**まとめ版**（`team-summary.html`、`drawTeamSummary()`）で、
+詳細版にあるチームバトルの担当デッキの一覧と担当の列を外し、チームバトルは選手別の一番下に1行（成績と使ったクラス）でまとめています
+（利用者の希望「情報が多すぎる」「チームバトルの詳細は非表示」）。**詳細版**（`team-card.html`、`drawTeamCard()`）は残してあり、
+2つのページは互いにリンクしています。順位表の画像はどちらも同じです。まとめ版のファイル名は `SVPS_summary_4_LVH_s11.png`・`SVPS_summary_s11.zip`。
+`style.css` の `canvas { max-height: 420px; }`（グラフ用）が効くと画像が縦につぶれるので、`.team-card-canvas` で `max-height: none` にしています。
+
+以下は詳細版の説明です。
+
+順位表と8チーム分の成績を、白地に深緑（`#00463c`）の画像にします（横1200px相当、2倍の解像度で書き出し）。
+チームの画像は、順位・ROUND勝敗・DIFF・BATTLE POINT、節ごとの結果（14節）、選手別（個人戦の成績と勝率、チームバトル担当の成績、
+使用クラス）、クラス別、先攻・後攻、チームバトル全体、チームバトルの担当デッキの一覧です。数字はチーム戦績と同じ`team-stats.js`の集計です。
+「第N節終了時点」は、その節までの全試合が終わっている一番大きい節です。
+保存するファイル名は英数字だけ（`SVPS_team_4_LVH_s11.png`、`SVPS_teams_s11.zip`）。日本語の名前は、ブラウザによっては保存時に「download」になるためです。
+ZIP はページの中で作っています（無圧縮。PNG はもともと圧縮済み）。フォントは Google Fonts の Noto Sans JP と Inter Tight を、このページだけ読み込みます。
 
 ## 選手一覧について（players.html）
 
