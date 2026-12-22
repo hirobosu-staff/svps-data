@@ -71,7 +71,29 @@ pre.raw { white-space: pre-wrap; font-size: 12px; background: var(--soft); paddi
 <script src="yoso-draw.js"></script>
 <script>
 // このページは選手データのサイトのナビからはたどれない（BEYOND の「未来を担う自覚のない者」から入る）。
-// 応募の CSV はこのブラウザの localStorage にだけ置く。リポジトリやサイトには上げない。
+// 応募の CSV は、ページのパスワードで暗号化した submissions.enc.json としてこのフォルダに置いてある（2026-12-23〜）。
+// ページを開くとパスワードを聞き、復号できたら中身を見せる（パスワードはこのブラウザに覚えさせる）。パスワードはリポジトリに書かない。
+// 暗号は PBKDF2-SHA256（60万回）で作った鍵の AES-GCM。新しい CSV は「応募データ」から暗号化したファイルを作って差し替える。
+// ファイルを読み込んだ場合はそちらを優先し、「サイトに置いたCSVに戻す」で戻せる。
+const PASS_KEY = "ps-yoso-pass";
+const b64 = { enc: u8 => btoa(String.fromCharCode(...u8)), dec: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+async function yKey(pw, salt, iterations) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function yDecrypt(obj, pw) {
+  const key = await yKey(pw, b64.dec(obj.salt), obj.iterations);
+  const buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64.dec(obj.iv) }, key, b64.dec(obj.data));
+  return new TextDecoder().decode(buf);
+}
+async function yEncrypt(text, pw, source) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iterations = 600000;
+  const key = await yKey(pw, salt, iterations);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
+  // 大きい配列を一度に String.fromCharCode に渡すと失敗するので分けて変換する
+  let bin = ""; for (let i = 0; i < ct.length; i += 0x8000) bin += String.fromCharCode(...ct.subarray(i, i + 0x8000));
+  return { v: 1, kdf: "PBKDF2-SHA256", iterations, salt: b64.enc(salt), iv: b64.enc(iv), data: btoa(bin), source };
+}
 const LS = "ps-yoso-v1";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fhtml = no => `<span class="f ${no === 1 ? "f1" : ""}" style="background:${Y.byNo[no].bg};color:${Y.byNo[no].fg}">${no}</span>`;
@@ -94,7 +116,6 @@ let ST = {
   method: "partner", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
   showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "", sheetName: false, artFeedback: false,
 };
-try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
 function save() { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) { /* 容量超過など */ } }
 
 // ---- 計算をまとめる ----
@@ -173,7 +194,8 @@ function viewData() {
   return `
   <h2>応募の CSV</h2>
   <div class="drop" id="drop">企画のサイトから書き出した CSV をここに落とすか、<label class="btn"><input type="file" id="file" accept=".csv,text/csv" class="hidden">ファイルを選ぶ</label></div>
-  <p class="note">CSV はこのブラウザにだけ保存されます（サイトやリポジトリには上がりません）。${ST.csvName ? `読み込み中のファイル: ${esc(ST.csvName)}（${esc(ST.loadedAt)}）` : ""}</p>
+  <p class="note">${ST.csvFrom === "upload" ? `読み込んだファイルを使っています: ${esc(ST.csvName)}（${esc(ST.loadedAt)}）。 <button class="btn" id="useSite">サイトに置いたCSVに戻す</button> <button class="btn" id="makeEnc">このCSVを暗号化したファイルを保存</button>` : `サイトに置いたCSV（${esc(D.siteSource || "submissions.enc.json")}）を使っています。別のファイルを読み込むと、このブラウザではそちらを優先します。`}</p>
+  <p class="note">新しいCSVをサイトに置くときは、ここで読み込んでから「このCSVを暗号化したファイルを保存」を押し、保存された submissions.enc.json を site/yoso/ に差し替えてください（今のパスワードで暗号化されます）。　<button class="btn" id="logout">このブラウザのパスワードを消す</button></p>
   ${ST.csv ? `
   <div class="tiles">
     <div class="tile"><b>${s.valid.length}</b><span>応募（同じXアカウントの重複${dup}件を除く）</span></div>
@@ -411,7 +433,7 @@ function goPerson(xKey) {
 function loadFile(f) {
   const r = new FileReader();
   r.onload = () => {
-    ST.csv = String(r.result); ST.csvName = f.name; ST.loadedAt = new Date().toLocaleString("ja-JP"); save(); render();
+    ST.csv = String(r.result); ST.csvName = f.name; ST.csvFrom = "upload"; ST.loadedAt = new Date().toLocaleString("ja-JP"); save(); render();
   };
   r.readAsText(f, "utf-8");
 }
@@ -425,6 +447,15 @@ function bind(app) {
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); };
   }
   if ($("q")) $("q").oninput = e => { ST.query = e.target.value; save(); const pos = e.target.selectionStart; render(); const q = $("q"); q.focus(); q.setSelectionRange(pos, pos); };
+  if ($("useSite")) $("useSite").onclick = () => { ST.csvFrom = "site"; ST.csv = D.siteCsv || ""; ST.csvName = D.siteSource || ""; save(); render(); };
+  if ($("makeEnc")) $("makeEnc").onclick = async () => {
+    const obj = await yEncrypt(ST.csv, D.pass, ST.csvName);
+    YD.downloadBlob(new Blob([JSON.stringify(obj)], { type: "application/json" }), "submissions.enc.json");
+  };
+  if ($("logout")) $("logout").onclick = () => {
+    try { localStorage.removeItem(PASS_KEY); localStorage.removeItem(LS); } catch (e) { /* なにもしない */ }
+    location.reload();
+  };
   if ($("rawBtn")) $("rawBtn").onclick = () => $("raw").classList.toggle("hidden");
   app.querySelectorAll("tr[data-sub]").forEach(tr => tr.onclick = () => $("d-" + tr.dataset.sub).classList.toggle("hidden"));
   if ($("secSel")) $("secSel").onchange = e => { if (e.target.value === "manual") ST.manual = true; else { ST.manual = false; ST.section = Number(e.target.value); } save(); render(); };
@@ -472,11 +503,47 @@ function bind(app) {
   app.querySelectorAll("[data-save]").forEach(b => b.onclick = () => YD.download(canvasFor(b.dataset.save), b.dataset.file));
 }
 
+function askPassword(enc) {
+  return new Promise(resolve => {
+    const app = document.getElementById("app");
+    app.innerHTML = `<form id="pwForm" style="max-width:360px;margin:60px auto;text-align:center">
+      <h2 style="border:0">パスワード</h2>
+      <p class="note">このページを見るにはパスワードが必要です。</p>
+      <input type="password" id="pw" inputmode="numeric" autocomplete="current-password" style="font-size:20px;width:100%;padding:10px;text-align:center" autofocus>
+      <div class="row" style="justify-content:center"><label><input type="checkbox" id="pwRemember" checked> このブラウザで覚える</label></div>
+      <button class="btn primary" style="width:100%">開く</button>
+      <p class="warn" id="pwErr"></p></form>`;
+    document.getElementById("pwForm").onsubmit = async e => {
+      e.preventDefault();
+      const pw = document.getElementById("pw").value;
+      document.getElementById("pwErr").textContent = "確認しています";
+      try {
+        const csv = await yDecrypt(enc, pw);
+        if (document.getElementById("pwRemember").checked) { try { localStorage.setItem(PASS_KEY, pw); } catch (er) { /* 覚えられなくても開く */ } }
+        resolve({ csv, pw });
+      } catch (er) { document.getElementById("pwErr").textContent = "パスワードが違います"; }
+    };
+  });
+}
 async function boot() {
-  const [odds, sched] = await Promise.all([
+  const [odds, sched, enc] = await Promise.all([
     fetch("odds.json").then(r => r.json()),
     fetch("../data/schedule.csv").then(r => r.ok ? r.text() : ""),
+    fetch("submissions.enc.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
+  if (!enc) throw new Error("submissions.enc.json がありません");
+  // パスワード。覚えているものがあれば試し、だめなら入力してもらう
+  let saved = ""; try { saved = localStorage.getItem(PASS_KEY) || ""; } catch (e) { /* 保存できない環境 */ }
+  let csv = null;
+  if (saved) { try { csv = await yDecrypt(enc, saved); D.pass = saved; } catch (e) { csv = null; } }
+  if (csv === null) {
+    const r = await askPassword(enc);
+    csv = r.csv; D.pass = r.pw;
+  }
+  // パスワードが通る前のデータは残さない（別の人が前に開いていた場合に備えて、ここで初めて保存を読む）
+  try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
+  D.siteCsv = csv; D.siteSource = enc.source || "submissions.enc.json";
+  if (ST.csvFrom !== "upload") { ST.csv = csv; ST.csvName = D.siteSource; ST.csvFrom = "site"; }
   D.odds = odds;
   D.schedule = Y.parseCSV(sched || "");
   D.done = Y.doneSection(D.schedule);

@@ -1,0 +1,3 @@
+# PS予想企画の応募CSV（暗号化していないもの）。公開しないため、リポジトリに入れない（2026-12-23）。
+# サイトが使うのは暗号化した site/yoso/submissions.enc.json
+site/yoso/submissions.csv
