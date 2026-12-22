@@ -94,6 +94,25 @@ function tcAvatar(g, assets, player, x, y, size) {
   }
   g.restore();
 }
+// 使ったクラスを、回数の多い順にアイコンで並べ、右下に回数を小さく添える（1回でも付ける）。
+// 欄の幅はアイコン7個分で、7クラス全部使っても必ず収まる（2026-12-22〜。以前は「×3」を横に書いていたため、
+// 5クラスを超えると欄からはみ出す分が描かれずに抜けていた）。slot は1クラス分の幅
+function tcUsedClasses(g, assets, used, x, y, slot) {
+  const size = Math.min(30, slot - 6);
+  TC_CLASSES.filter(c => used[c])
+    .sort((a, b) => used[b] - used[a] || TC_CLASSES.indexOf(a) - TC_CLASSES.indexOf(b))
+    .forEach((c, i) => {
+      const ix = x + i * slot;
+      tcClassIcon(g, assets, c, ix, y, size);
+      const t = String(used[c]), font = tcN(13);
+      g.font = font;
+      const tx = ix + size + 3 - g.measureText(t).width, ty = y + size + 4;
+      g.lineWidth = 4; g.strokeStyle = "#fff"; g.lineJoin = "round";
+      g.strokeText(t, tx, ty);
+      g.fillStyle = TC.ink; g.fillText(t, tx, ty);
+    });
+}
+
 // 勝ち（深緑）と負け（灰）を並べた棒。full は棒全体の長さに当たる試合数
 function tcWinBar(g, rec, x, y, w, h, full) {
   g.fillStyle = TC.soft; g.fillRect(x, y, w, h);
@@ -216,14 +235,7 @@ function drawTeamCard(D, team) {
       }
       const on = r.own.w + r.own.l;
       tcText(g, on ? tcRecord(r.own) : "-", cOwn, y + 40, tcF(on ? 700 : 400, 17), on ? TC.ink : TC.sub);
-      let ux = cUsed;
-      TC_CLASSES.filter(c => r.used[c]).sort((a, b) => r.used[b] - r.used[a]).forEach(c => {
-        if (ux > W - M - 40) return;
-        tcClassIcon(g, D.assets, c, ux, y + 20, 26);
-        ux += 28;
-        if (r.used[c] > 1) ux += tcText(g, `×${r.used[c]}`, ux, y + 40, tcF(500, 13), TC.sub) + 8;
-        else ux += 6;
-      });
+      tcUsedClasses(g, D.assets, r.used, cUsed, y + 16, (W - M - cUsed) / 7);
       g.fillStyle = TC.line; g.fillRect(M, y + PR - 1, BW, 1);
     });
 
@@ -366,14 +378,7 @@ function drawTeamSummary(D, team) {
       } else {
         tcText(g, "出場なし", cBar, y + 40, tcF(400, 16), TC.sub);
       }
-      let ux = cUsed;
-      TC_CLASSES.filter(c => r.used[c]).sort((a, b) => r.used[b] - r.used[a]).forEach(c => {
-        if (ux > W - M - 40) return;
-        tcClassIcon(g, D.assets, c, ux, y + 20, 26);
-        ux += 28;
-        if (r.used[c] > 1) ux += tcText(g, `×${r.used[c]}`, ux, y + 40, tcF(500, 13), TC.sub) + 8;
-        else ux += 6;
-      });
+      tcUsedClasses(g, D.assets, r.used, cUsed, y + 16, (W - M - cUsed) / 7);
       g.fillStyle = TC.line; g.fillRect(M, top + PR - 1, BW, 1);
     });
 
