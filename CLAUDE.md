@@ -36,16 +36,19 @@
 ### 手元で変更済み・まだ push していないもの（2026-12-22 の自動取得の点検）
 
 - `scripts/scrape_svlabo_ranks.py`: データファイル名の枝番（`rank_261126_1.js`）を受け付ける。11-25 から毎日失敗していた
+  （push 済み。12-22 の push での取得で「ニーゲルヘリア神殺事件 前半戦」713行が入ったことを確認済み）
 - `.github/workflows/daily-update.yml`: 1日3回起動し、その日（日本時間）の更新が済んでいなければ取得する `check` ジョブ。
   コミットのメッセージの日付を日本時間に
 - `scripts/scrape_x.py`: 二巡目でも取れない選手を、5分空けて最後にもう一度試す
 - `daily-update.yml`: 利用者が main に push したときも取得する（`push` トリガー）。データのコミットの push が拒否されたときだけ、取り込んでから push し直す
 - `site/team-card.js`: まとめ版の画像の大きさを、人数によらず 1200×1600 で一定に。使用クラスをアイコンの右下に回数を添える形にし、7クラス全部が必ず入るように（まとめ版・詳細版とも）
+- `daily-update.yml`・`deploy-pages.yml`: concurrency を、取得は "daily-update"、公開（deploy ジョブ）だけ "pages" に分けた。
+  12-22 に、取得中の push で起動した取得が deploy-pages.yml の待ちに押し出されて取り消された（待ちは1グループに1つまで）
+- `data/contribution_manual.json`: `expansion_labels` に「ニーゲルヘリア神殺事件」=第10弾。無いと貢献度のランクマッチの欄が期間名のまま出る
 - README・CLAUDE.md
 
 ### push した後に確かめること
 
-- 「Fetch svlabo.jp CR rankings」が成功し、`svlabo_leaderboards.csv` に「ニーゲルヘリア神殺事件 前半戦」が入るか
 - 1日3回の起動のうち、2回目以降が `check` ジョブで止まり、取得が1日1回になっているか（Actions の一覧で scrape-and-update が skipped）
 - Annotations の「Process completed with exit code 1」が1件（Bilibili）に減るか
 - push したときに Daily stats update が動き（event が push）、データのコミットが入るか
@@ -59,7 +62,9 @@
 
 ### 次の予定
 
-- 第12節は 2026-12-27。アワードは第10弾の分が出たら `contribution_manual.json` の `awards` に足す
+- 第12節は 2026-12-27。アワードは第10弾の分が出たら `contribution_manual.json` の `awards` に足す（12-22 時点で未発表）
+- 新しい弾が出たら `expansion_labels` に足す（第11弾の名前と開始日を確かめる）
+- 12-01・12-09 の日次の記録（Xフォロワー数・YouTube登録者数）は抜けたまま。取得元が今の値しか返さないので後から埋められない
 
 ## 1. 絶対に守るルール
 

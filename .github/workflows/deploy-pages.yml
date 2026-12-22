@@ -42,9 +42,7 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
+# 公開（deploy ジョブ）だけを daily-update.yml と同じ "pages" グループで順番にする（2026-12-22〜。理由は daily-update.yml の concurrency の説明）
 
 jobs:
   build:
@@ -86,6 +84,9 @@ jobs:
     # 失敗したときは deploy ジョブだけ「Re-run」すればよい（同じジョブのままだと再実行で成果物が2つになり必ず失敗していた）。
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
     steps:
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
