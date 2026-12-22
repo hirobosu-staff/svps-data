@@ -354,5 +354,110 @@ Y.house = function (subs, opts) {
     bustProb: bust.reduce((a, x) => a + x.prob, 0), designed, liab, winProb: p };
 };
 
+// ---- 残り試合のシミュレーション ----
+// 終わっていない試合（schedule.csv で点数が空）を、fixed で決めたもの以外は乱数で決めて最終順位を出し、それを n 回くり返す。
+// 1試合は BATTLE1〜4 を行い、2-2 なら BATTLE5（スコアは 4-0／3-1／3-2 のどれか。実際の試合と同じ）。
+// バトル1つの勝ち負けは、ここまでの各チームのバトル勝率 r から log5 の式 p = rA(1-rB) / (rA(1-rB) + rB(1-rA)) で決める。
+// 並びは公式と同じ ROUND の勝ち数 → W/L DIFF → BATTLE POINT。それでも同じなら乱数で決める。
+// fixed: { 試合のキー: "3-1" }（team1 から見たスコア）
+Y.matchKey = r => `${r.section}|${r.half}|${r.round_no}|${r.team1}|${r.team2}`;
+Y.remaining = schedule => schedule.filter(r => r.score1 === "" || r.score2 === "");
+Y.simulate = function (schedule, subs, opts, fixed, n = 4000) {
+  const tags = Y.TEAMS.map(t => t.tag);
+  const base = Object.fromEntries(tags.map(t => [t, { w: 0, l: 0, diff: 0, bp: 0, lost: 0 }]));
+  schedule.forEach(r => {
+    if (r.score1 === "" || r.score2 === "") return;
+    const a = base[r.team1], b = base[r.team2], s1 = +r.score1, s2 = +r.score2;
+    if (!a || !b) return;
+    a.bp += s1; b.bp += s2; a.lost += s2; b.lost += s1; a.diff += s1 - s2; b.diff += s2 - s1;
+    if (s1 > s2) { a.w++; b.l++; } else { b.w++; a.l++; }
+  });
+  const rate = Object.fromEntries(tags.map(t => [t, (base[t].bp + 1) / (base[t].bp + base[t].lost + 2)]));
+  const rem = Y.remaining(schedule);
+  const memo = {};
+  const settleFor = order => {
+    const k = order.slice(0, 3).join("-");
+    if (!memo[k]) {
+      const res = Y.settle(subs, { ...opts, order });
+      memo[k] = { res: Object.fromEntries(res.map(r => [r.sub.xKey, r])), top: res.filter(r => r.rank === 1).map(r => r.sub.xKey) };
+    }
+    return memo[k];
+  };
+  const people = Object.fromEntries(subs.map(s => [s.xKey, { win: 0, top3: 0, sum: 0, max: 0 }]));
+  const teamPos = Object.fromEntries(tags.map(t => [t, Array(8).fill(0)]));
+  const orders = {};
+  const runs = rem.every(r => fixed[Y.matchKey(r)]) ? 1 : n;
+  let lastStand = null;
+  for (let it = 0; it < runs; it++) {
+    const t = Object.fromEntries(tags.map(x => [x, { ...base[x] }]));
+    rem.forEach(r => {
+      let s1, s2;
+      const f = fixed[Y.matchKey(r)];
+      if (f) [s1, s2] = f.split("-").map(Number);
+      else {
+        const ra = rate[r.team1], rb = rate[r.team2], p = ra * (1 - rb) / (ra * (1 - rb) + rb * (1 - ra));
+        let a = 0;
+        for (let i = 0; i < 4; i++) if (Math.random() < p) a++;
+        if (a === 2) { if (Math.random() < p) { s1 = 3; s2 = 2; } else { s1 = 2; s2 = 3; } }
+        else { s1 = a; s2 = 4 - a; }
+      }
+      const A = t[r.team1], B = t[r.team2];
+      if (!A || !B) return;
+      A.bp += s1; B.bp += s2; A.diff += s1 - s2; B.diff += s2 - s1;
+      if (s1 > s2) { A.w++; B.l++; } else { B.w++; A.l++; }
+    });
+    const list = tags.map(x => ({ tag: x, ...t[x], rnd: Math.random() }))
+      .sort((a, b) => b.w - a.w || b.diff - a.diff || b.bp - a.bp || a.rnd - b.rnd);
+    list.forEach((x, i) => teamPos[x.tag][i]++);
+    const order = list.map(x => Y.byTag[x.tag].no);
+    const k = order.slice(0, 3).join("-");
+    orders[k] = (orders[k] || 0) + 1;
+    const st = settleFor(order);
+    subs.forEach(s => {
+      const r = st.res[s.xKey], p = people[s.xKey];
+      p.sum += r.score; if (r.score > p.max) p.max = r.score;
+      if (r.rank <= 3) p.top3++;
+    });
+    if (st.top.length) st.top.forEach(x => { people[x].win += 1 / st.top.length; });
+    if (runs === 1) lastStand = list;
+  }
+  const out = subs.map(s => ({ sub: s, win: people[s.xKey].win / runs, top3: people[s.xKey].top3 / runs, avg: people[s.xKey].sum / runs, max: people[s.xKey].max }))
+    .sort((a, b) => b.win - a.win || b.top3 - a.top3 || b.avg - a.avg);
+  const teams = tags.map(x => ({ team: Y.byTag[x], pos: teamPos[x].map(c => c / runs) }))
+    .sort((a, b) => b.pos[0] - a.pos[0] || (b.pos[0] + b.pos[1] + b.pos[2]) - (a.pos[0] + a.pos[1] + a.pos[2]));
+  const topOrders = Object.entries(orders).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, c]) => ({ key: k, p: c / runs }));
+  return { runs, people: out, teams, topOrders, remaining: rem.length, fixedAll: runs === 1, lastStand, rate };
+};
+
+// ---- 予想の傾向 ----
+Y.trends = function (subs) {
+  const teams = Y.TEAMS.map(t => ({ team: t, honmei: 0, marked: 0, winPt: 0, inBets: 0, firstPt: 0 }));
+  const by = Object.fromEntries(teams.map(x => [x.team.no, x]));
+  subs.forEach(s => {
+    const ms = Y.parseMarks(s.marks);
+    ms.forEach((m, i) => { by[m.no].marked++; if (m.mark === "◎") by[m.no].honmei++; });
+    const inSet = new Set();
+    s.bets.forEach(b => b.kind && b.combos.forEach(k => {
+      const nos = k.split("-").map(Number);
+      nos.forEach(no => inSet.add(no));
+      if (b.kind === "win") by[nos[0]].winPt += b.stake;
+      if (b.kind === "win" || b.kind === "exacta" || b.kind === "trifecta") by[nos[0]].firstPt += b.stake;
+    }));
+    inSet.forEach(no => by[no].inBets++);
+  });
+  const kinds = Y.KINDS.map(k => {
+    const ppl = new Set(); let pt = 0, n = 0; const combos = {};
+    subs.forEach(s => s.bets.filter(b => b.kind === k.key).forEach(b => {
+      ppl.add(s.xKey); pt += b.stake * b.combos.length; n += b.combos.length;
+      b.combos.forEach(c => { combos[c] = (combos[c] || 0) + b.stake; });
+    }));
+    return { kind: k, people: ppl.size, pt, n, top: Object.entries(combos).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key, pt]) => ({ key, pt })) };
+  });
+  const marked = subs.filter(s => Y.parseMarks(s.marks).length).length;
+  const full = subs.filter(s => s.spent >= Y.BUDGET).length;
+  const avgPoints = subs.reduce((a, s) => a + s.bets.reduce((c, b) => c + b.combos.length, 0), 0) / Math.max(1, subs.length);
+  return { teams, kinds, marked, full, avgPoints, n: subs.length };
+};
+
 Y.comboLabel = key => key.split("-").join(" - ");
 Y.fmt = n => Number(n).toLocaleString("ja-JP");

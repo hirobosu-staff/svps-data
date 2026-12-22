@@ -411,6 +411,127 @@ YD.article = function (S, r, opt = {}) {
   });
 };
 
+// ---- 優勝の可能性（残り試合のシミュレーション） ----
+YD.sim = function (S, R, n = 12) {
+  const H = 1600, pct = v => `${(v * 100).toFixed(1)}%`;
+  return ydCanvas(H, g => {
+    ydHeader(g, `PS予想企画　${S.label}`, "優勝の可能性", R.fixedAll ? "残り試合の結果を決めた場合" : `残り${R.remaining}試合を${Y.fmt(R.runs)}回シミュレーションした結果`);
+    // チームの着順の確率
+    ydSection(g, "チームの最終順位の確率", 236);
+    const cw = (YD.BW - 200) / 4;
+    ["1着", "2着", "3着", "3着以内"].forEach((t, j) => ydText(g, t, YD.M + 200 + j * cw + cw - 10, 282, ydF(700, 13), YD.sub, "right"));
+    R.teams.slice(0, 6).forEach((t, i) => {
+      const y = 292 + i * 46;
+      ydFrame(g, t.team.no, YD.M, y + 8, 28);
+      ydLogo(g, t.team.no, YD.M + 38, y + 6, 32);
+      ydText(g, t.team.tag, YD.M + 80, y + 30, ydF(700, 17), YD.ink);
+      const vals = [t.pos[0], t.pos[1], t.pos[2], t.pos[0] + t.pos[1] + t.pos[2]];
+      vals.forEach((v, j) => {
+        const x = YD.M + 200 + j * cw;
+        g.fillStyle = YD.soft; g.fillRect(x + 6, y + 12, cw - 90, 18);
+        g.fillStyle = YD.acc; g.globalAlpha = j === 3 ? 0.45 : 0.8; g.fillRect(x + 6, y + 12, (cw - 90) * v, 18); g.globalAlpha = 1;
+        ydText(g, pct(v), x + cw - 10, y + 30, ydN(17), YD.ink, "right");
+      });
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + 45, YD.BW, 1);
+    });
+    // 参加者
+    const y0 = 292 + 6 * 46 + 70;
+    ydSection(g, `参加者の優勝の可能性（上位${Math.min(n, R.people.length)}人）`, y0);
+    const c = { name: YD.M + 60, win: YD.M + 620, top3: YD.M + 780, avg: YD.M + 960, max: YD.W - YD.M };
+    [["名前", c.name], ["優勝", c.win, "right"], ["3位以内", c.top3, "right"], ["払い戻しの見込み", c.avg, "right"], ["最大", c.max, "right"]]
+      .forEach(([t, x, al]) => ydText(g, t, x, y0 + 46, ydF(700, 13), YD.sub, al));
+    R.people.slice(0, n).forEach((p, i) => {
+      const y = y0 + 56 + i * 50;
+      if (i < 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, 48); }
+      ydText(g, i + 1, YD.M + 10, y + 33, ydN(20), i < 3 ? YD.acc : YD.ink);
+      ydText(g, ydFit(S.name({ sub: p.sub }, true), ydF(700, 18), 460), c.name, y + 32, ydF(700, 18), YD.ink);
+      ydText(g, pct(p.win), c.win, y + 33, ydN(20), YD.acc, "right");
+      ydText(g, pct(p.top3), c.top3, y + 33, ydN(18), YD.ink, "right");
+      ydText(g, `${Y.fmt(Math.round(p.avg))}pt`, c.avg, y + 33, ydF(500, 15), YD.ink, "right");
+      ydText(g, `${Y.fmt(p.max)}pt`, c.max, y + 33, ydF(500, 15), YD.sub, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + 48, YD.BW, 1);
+    });
+    ydFooter(g, H, "1試合はBATTLE4つ（2-2ならBATTLE5）。バトルの勝ち負けは各チームのここまでのバトル勝率から決めた。");
+  });
+};
+
+// ---- 予想の傾向 ----
+YD.trends = function (S, T) {
+  const H = 1600;
+  return ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", "予想の傾向", `参加 ${T.n}人の買い目から`);
+    ydSection(g, "チームごとの支持", 236);
+    const cols = [["本命◎", "honmei", "人"], ["買い目に入れた人", "inBets", "人"], ["1着に置いたpt", "firstPt", "pt"]];
+    const cw = (YD.BW - 170) / cols.length;
+    cols.forEach(([t], j) => ydText(g, t, YD.M + 170 + j * cw + cw - 10, 282, ydF(700, 13), YD.sub, "right"));
+    const maxOf = Object.fromEntries(cols.map(([, k]) => [k, Math.max(1, ...T.teams.map(x => x[k]))]));
+    [...T.teams].sort((a, b) => b.firstPt - a.firstPt).forEach((x, i) => {
+      const y = 292 + i * 48;
+      ydFrame(g, x.team.no, YD.M, y + 9, 28);
+      ydLogo(g, x.team.no, YD.M + 38, y + 7, 32);
+      ydText(g, x.team.tag, YD.M + 80, y + 31, ydF(700, 17), YD.ink);
+      cols.forEach(([, k, u], j) => {
+        const xx = YD.M + 170 + j * cw;
+        g.fillStyle = YD.soft; g.fillRect(xx + 6, y + 13, cw - 120, 18);
+        g.fillStyle = YD.acc; g.globalAlpha = 0.8; g.fillRect(xx + 6, y + 13, (cw - 120) * x[k] / maxOf[k], 18); g.globalAlpha = 1;
+        ydText(g, `${Y.fmt(x[k])}${u}`, xx + cw - 10, y + 31, ydF(700, 16), YD.ink, "right");
+      });
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + 47, YD.BW, 1);
+    });
+    const y1 = 292 + 8 * 48 + 64;
+    ydSection(g, "券種ごと", y1);
+    const kw = YD.BW / 7;
+    T.kinds.forEach((k, j) => {
+      const x = YD.M + j * kw;
+      ydText(g, k.kind.label, x + kw / 2, y1 + 54, ydF(700, 16), YD.ink, "center");
+      ydText(g, `${k.people}人`, x + kw / 2, y1 + 92, ydN(26), YD.acc, "center");
+      ydText(g, `${Y.fmt(k.pt)}pt`, x + kw / 2, y1 + 120, ydF(500, 14), YD.sub, "center");
+    });
+    const y2 = y1 + 180;
+    ydSection(g, "ptが多く集まった組番", y2);
+    ["trifecta", "trio", "quinella"].forEach((key, j) => {
+      const k = T.kinds.find(x => x.kind.key === key), x = YD.M + j * (YD.BW / 3 + 4), w = YD.BW / 3 - 12;
+      ydText(g, k.kind.label, x, y2 + 50, ydF(700, 16), YD.ink);
+      k.top.forEach((c, i) => {
+        const y = y2 + 66 + i * 42;
+        ydCombo(g, c.key, x, y + 6, 26, k.kind.ordered);
+        ydText(g, `${Y.fmt(c.pt)}pt`, x + w, y + 26, ydF(500, 15), YD.ink, "right");
+        g.fillStyle = YD.line; g.fillRect(x, y + 40, w, 1);
+      });
+    });
+    ydFooter(g, H, `印を付けた人 ${T.marked}人、20,000ptを使い切った人 ${T.full}人、1人あたりの買い目 平均${T.avgPoints.toFixed(1)}点。`);
+  });
+};
+
+// ---- コメント集（公開OKの人。1枚に入るだけ入れ、入らなければ次の枚へ） ----
+YD.commentPages = function (S, list) {
+  const H = 1600, TF = ydF(400, 17), top = 220, bottom = H - 90, cards = [];
+  list.forEach(r => {
+    const lines = ydWrap(r.sub.comment, TF, YD.BW - 60);
+    cards.push({ r, lines, h: 52 + lines.length * 29 + 14 });
+  });
+  const pages = [[]]; let y = top;
+  cards.forEach(c => {
+    if (y + c.h > bottom && pages[pages.length - 1].length) { pages.push([]); y = top; }
+    pages[pages.length - 1].push(c); y += c.h + 14;
+  });
+  return pages.map((pg, pi) => ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", "参加者のコメント", pages.length > 1 ? `${pi + 1} / ${pages.length}` : "");
+    let yy = top;
+    pg.forEach(c => {
+      g.fillStyle = YD.soft; g.fillRect(YD.M, yy, YD.BW, c.h);
+      g.fillStyle = YD.acc; g.fillRect(YD.M, yy, 6, c.h);
+      ydText(g, ydFit(c.r.sub.name, ydF(700, 18), 600), YD.M + 28, yy + 36, ydF(700, 18), YD.ink);
+      const ms = Y.parseMarks(c.r.sub.marks);
+      let mx = YD.W - YD.M - 24;
+      [...ms].reverse().forEach(m => { mx -= 26; ydFrame(g, m.no, mx, yy + 16, 24); mx -= ydW(m.mark, ydF(900, 18)) + 4; ydText(g, m.mark, mx, yy + 35, ydF(900, 18), YD.ink); mx -= 10; });
+      c.lines.forEach((l, i) => ydText(g, l, YD.M + 28, yy + 66 + i * 29, TF, YD.ink));
+      yy += c.h + 14;
+    });
+    ydFooter(g, H, "掲載を許可した人のコメントです。");
+  }));
+};
+
 // ---- ZIP（無圧縮。PNG はもともと圧縮済み） ----
 const YD_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function ydCrc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = YD_CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
