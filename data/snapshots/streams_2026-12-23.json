@@ -4,7 +4,7 @@
     "channels": {
       "Atom": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ふえた": {
         "listed": 30,
@@ -36,7 +36,7 @@
       },
       "ねぎま": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ミル": {
         "listed": 30,
@@ -44,7 +44,7 @@
       },
       "ユーリ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "かなで": {
         "listed": 29,
@@ -68,11 +68,11 @@
       },
       "まっつ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "マイト": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "glory": {
         "listed": 30,
@@ -84,7 +84,7 @@
       },
       "Spicies": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "もっちゃま": {
         "listed": 29,
@@ -96,7 +96,7 @@
       },
       "たばた": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ぱらちゃん": {
         "listed": 27,
@@ -108,11 +108,11 @@
       },
       "つきあかめん": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "折り紙": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "山田レクイエム": {
         "listed": 4,
@@ -120,7 +120,7 @@
       },
       "ぱんさく": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "Stylish_deko": {
         "listed": 30,
@@ -128,7 +128,7 @@
       },
       "Era53": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "rikka": {
         "listed": 30,
@@ -147,7 +147,7 @@
         "new": 0
       }
     },
-    "watch_fetched": 199,
+    "watch_fetched": 5,
     "watch_failed": {
       "status_ERROR": 1
     },
