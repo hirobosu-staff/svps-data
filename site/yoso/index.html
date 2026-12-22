@@ -136,13 +136,13 @@ function build() {
 }
 
 // ---- 画面 ----
-const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["person", "個人ページ"], ["awards", "表彰"]];
+const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["person", "個人ページ"], ["awards", "表彰"], ["house", "運営の破産率"]];
 let S = null;
 function render() {
   S = build();
   const app = document.getElementById("app");
   const tabs = `<div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${ST.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, person: viewPerson, awards: viewAwards }[ST.tab])();
+  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, person: viewPerson, awards: viewAwards, house: viewHouse }[ST.tab])();
   app.innerHTML = tabs + body;
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.tab; save(); if (ST.tab !== "person") history.replaceState(null, "", location.pathname); render(); });
   bind(app);
@@ -320,6 +320,55 @@ function viewPerson() {
   <h2>買い目と払い戻しの一覧の画像</h2>
   <div class="row"><button class="btn" id="zipAll">全員分の画像をZIPで保存</button></div>
   ${imageBlock("sheet", "この人の画像", `yoso_person_${r.rank}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user"}.png`)}`;
+}
+// 運営の収支。反省用（オッズの付け方が甘かった・厳しかったを見る）
+function viewHouse() {
+  const h = Y.house(S.valid, S.opts), T = h.total;
+  const pct = v => `${(v * 100).toFixed(1)}%`;
+  const cur = h.current.pay, curR = T ? cur / T : 0;
+  const bins = [[0, 0.5], [0.5, 0.75], [0.75, 1], [1, 1.5], [1.5, 3], [3, 10], [10, Infinity]].map(([lo, hi]) => {
+    const xs = h.all.filter(x => x.ratio >= lo && x.ratio < hi);
+    return { label: hi === Infinity ? `${lo * 100}%以上` : `${lo * 100}〜${hi * 100}%`, n: xs.length, p: xs.reduce((a, x) => a + x.prob, 0), bust: lo >= 1 };
+  });
+  const maxP = Math.max(...bins.map(b => b.p));
+  const ord = o => o.map((no, i) => fhtml(no)).join('<span class="dash"></span>');
+  return `${settingBar()}
+  <p class="note">還元率＝払い戻しの合計÷賭けられたptの合計。100%を超えると運営の持ち出し（破産）です。競馬（JRA）の還元率は券種によって70〜80%です。</p>
+  <h2>${esc(S.label)}の順位で終わった場合</h2>
+  <div class="tiles">
+    <div class="tile"><b>${Y.fmt(T)}</b><span>賭けられたpt（${S.valid.length}人）</span></div>
+    <div class="tile"><b>${Y.fmt(cur)}</b><span>払い戻しの合計${h.bonus ? `（ほかにボーナス ${Y.fmt(h.bonus)}）` : ""}</span></div>
+    <div class="tile"><b class="${curR + h.bonus / T > 1 ? "warn" : ""}">${pct(curR + (T ? h.bonus / T : 0))}</b><span>実質還元率${h.bonus ? "（ボーナス込み）" : ""}</span></div>
+    <div class="tile"><b class="${T - cur - h.bonus < 0 ? "warn" : ""}">${Y.fmt(T - cur - h.bonus)}</b><span>運営の収支（pt）</span></div>
+  </div>
+  <h2>券種ごと</h2>
+  <div class="scroll"><table><thead><tr><th>券種</th><th class="n">賭けられたpt</th><th class="n">払い戻し</th><th class="n">実質還元率</th><th class="n">オッズの設定上の還元率</th></tr></thead><tbody>
+  ${Y.KINDS.map(k => { const b = h.kindBet[k.key], pay = h.current.byKind[k.key], r = b ? pay / b : 0;
+    return `<tr><td>${k.label}</td><td class="n">${Y.fmt(b)}</td><td class="n">${Y.fmt(pay)}</td><td class="n ${r > 1 ? "warn" : ""}">${b ? pct(r) : "-"}</td><td class="n">${pct(h.designed[k.key])}</td></tr>`; }).join("")}
+  <tr><td><b>合計</b></td><td class="n"><b>${Y.fmt(T)}</b></td><td class="n"><b>${Y.fmt(cur)}</b></td><td class="n"><b>${pct(curR)}</b></td><td></td></tr>
+  </tbody></table></div>
+  <p class="note">オッズの設定上の還元率は、全部の組番に「1/オッズ」の割合で賭けたときに戻る割合です（複勝・ワイドは当たりが3つあるので3倍し、幅はまん中で計算）。賭け方が偏らなければ、実質還元率はこの値に近づきます。</p>
+  <h2>全336通りの着順で見た破産率</h2>
+  <div class="tiles">
+    <div class="tile"><b>${pct(T ? h.expPay / T : 0)}</b><span>還元率の見込み（着順の確率で平均）</span></div>
+    <div class="tile"><b class="${h.bustProb > 0.1 ? "warn" : ""}">${pct(h.bustProb)}</b><span>破産率（100%を超える確率）</span></div>
+    <div class="tile"><b>${h.bust.length} / 336</b><span>100%を超える着順の数</span></div>
+    <div class="tile"><b>${pct(h.all[0].ratio)}</b><span>一番損する着順の還元率</span></div>
+    <div class="tile"><b>${pct(h.all[h.all.length - 1].ratio)}</b><span>一番得する着順の還元率</span></div>
+  </div>
+  <p class="note">着順の確率は、単勝オッズから出した各チームの勝つ確率（1/オッズの割合。${Y.TEAMS.map(t => `${t.tag} ${pct(h.winProb[t.no])}`).join("、")}）を、2着・3着は残りのチームの中で同じ比率で決まるとして掛け合わせたもの（Harville の式）。${h.bonus ? "破産率はボーナスを含めて判定しています。" : ""}</p>
+  <div class="scroll"><table><thead><tr><th>還元率</th><th class="n">着順の数</th><th class="n">確率</th><th style="width:45%"></th></tr></thead><tbody>
+  ${bins.map(b => `<tr><td class="${b.bust ? "warn" : ""}">${b.label}</td><td class="n">${b.n}</td><td class="n">${pct(b.p)}</td><td><div style="height:14px;width:${maxP ? b.p / maxP * 100 : 0}%;background:${b.bust ? "var(--warn)" : "var(--acc)"};opacity:.75"></div></td></tr>`).join("")}
+  </tbody></table></div>
+  <h2>運営が一番損する着順（上位15）</h2>
+  <div class="scroll"><table><thead><tr><th>1〜3着</th><th class="n">払い戻し</th><th class="n">還元率</th><th class="n">起きる確率</th></tr></thead><tbody>
+  ${h.all.slice(0, 15).map(x => `<tr><td>${ord(x.order)}</td><td class="n">${Y.fmt(x.pay)}</td><td class="n warn">${pct(x.ratio)}</td><td class="n">${(x.prob * 100).toFixed(2)}%</td></tr>`).join("")}
+  </tbody></table></div>
+  <h2>当たると払い戻しが大きい買い目（上位20）</h2>
+  <p class="note">同じ組番に賭けられたptの合計×オッズ（複勝・ワイドは幅の上限）。オッズが高いのに多く賭けられた組番が、破産の原因になります。</p>
+  <div class="scroll"><table><thead><tr><th>券種</th><th>組番</th><th class="n">賭けられたpt</th><th class="n">人数</th><th class="n">オッズ</th><th class="n">当たった場合の払い戻し</th><th class="n">賭けられたptの合計に対して</th></tr></thead><tbody>
+  ${h.liab.slice(0, 20).map(x => `<tr><td>${Y.kindByKey[x.kind].label}</td><td>${combo(x.key, Y.kindByKey[x.kind].ordered)}</td><td class="n">${Y.fmt(x.stake)}</td><td class="n">${x.people}</td><td class="n">${x.odds.toFixed(1)}</td><td class="n">${Y.fmt(x.pay)}</td><td class="n ${x.pay > T ? "warn" : ""}">${pct(x.pay / T)}</td></tr>`).join("")}
+  </tbody></table></div>`;
 }
 function viewAwards() {
   return `${settingBar()}

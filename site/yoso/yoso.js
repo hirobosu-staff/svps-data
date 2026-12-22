@@ -128,7 +128,9 @@ const yNormX = s => String(s || "").trim().replace(/^[@＠]+/, "").toLowerCase()
 // CSV の行 → 応募。同じXアカウントは最後の送信だけ有効（企画のQ&A）。
 Y.loadSubmissions = function (rows) {
   const subs = rows.map((r, i) => {
-    const time = new Date(String(r["提出日時"] || "").replace(/\//g, "-").replace(" ", "T") + "+09:00");
+    // 「2026/7/10 23:59:50」（日本時間、月日がゼロ埋めでない）。ISO 形式に直さずに Date に渡すと読めないことがあるので、数字を取り出して組み立てる
+    const tm = String(r["提出日時"] || "").match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    const time = tm ? new Date(Date.UTC(+tm[1], +tm[2] - 1, +tm[3], +tm[4] - 9, +tm[5], +(tm[6] || 0))) : new Date(NaN);
     const bets = String(r["買い目明細"] || "").split(/\s*;\s*/).filter(Boolean).map(Y.parseBet);
     const spent = bets.reduce((a, b) => a + b.stake * b.combos.length, 0);
     const warns = bets.filter(b => b.warn).map(b => `${b.raw}: ${b.warn}`);
@@ -294,6 +296,63 @@ Y.sheet = function (sub, opts) {
 // 印（"◎LVH ○CR ▲ZETA" など）を [{ mark: "◎", no: 8 }, ...] に
 Y.parseMarks = s => [...String(s || "").matchAll(/([◎○〇▲△⟁☆✕×注穴])\s*([A-Za-z]+)/g)]
   .map(m => ({ mark: m[1], no: (Y.byTag[m[2].toUpperCase()] || {}).no })).filter(x => x.no);
+
+// ---- 運営の収支（実質還元率・破産率） ----
+// 還元率＝払い戻しの合計÷賭けられたptの合計。100%を超えると運営の持ち出し（破産）。
+// 全336通りの1〜3着で計算し、単勝オッズから出した各チームの勝つ確率（1/オッズを合計1にそろえる）を
+// Harville の式（2着は残りのチームの中で、3着はさらに残りの中で同じ比率）でつないで、着順ごとの確率とする。
+Y.house = function (subs, opts) {
+  const stakes = Object.fromEntries(Y.KINDS.map(k => [k.key, {}]));
+  const people = Object.fromEntries(Y.KINDS.map(k => [k.key, {}]));
+  let total = 0;
+  subs.forEach(s => s.bets.forEach(b => {
+    if (!b.kind) return;
+    b.combos.forEach(k => {
+      stakes[b.kind][k] = (stakes[b.kind][k] || 0) + b.stake;
+      (people[b.kind][k] = people[b.kind][k] || new Set()).add(s.xKey);
+      total += b.stake;
+    });
+  }));
+  const bonus = subs.reduce((a, s) => a + (opts.bonus && opts.bonusBefore && s.time < opts.bonusBefore ? opts.bonus : 0), 0);
+  const kindBet = Object.fromEntries(Y.KINDS.map(k => [k.key, Object.values(stakes[k.key]).reduce((a, b) => a + b, 0)]));
+  const payFor = order => {
+    const win = Y.winningKeys(order), top3 = order.slice(0, 3), byKind = {};
+    let pay = 0;
+    Y.KINDS.forEach(k => {
+      byKind[k.key] = win[k.key].reduce((a, key) => a + Math.round((stakes[k.key][key] || 0) * Y.finalOdds(opts.odds, k.key, key, top3, opts.method, opts.overrides)), 0);
+      pay += byKind[k.key];
+    });
+    return { pay, byKind };
+  };
+  // 確率
+  const inv = Y.TEAMS.map(t => 1 / Number(opts.odds.win[t.no]));
+  const sumInv = inv.reduce((a, b) => a + b, 0);
+  const p = Object.fromEntries(Y.TEAMS.map((t, i) => [t.no, inv[i] / sumInv]));
+  const nos = Y.TEAMS.map(t => t.no), all = [];
+  nos.forEach(a => nos.forEach(b => nos.forEach(c => {
+    if (a === b || b === c || a === c) return;
+    const prob = p[a] * (p[b] / (1 - p[a])) * (p[c] / (1 - p[a] - p[b]));
+    const rest = nos.filter(x => x !== a && x !== b && x !== c);
+    const r = payFor([a, b, c, ...rest]);
+    all.push({ order: [a, b, c], prob, pay: r.pay, ratio: total ? r.pay / total : 0 });
+  })));
+  const expPay = all.reduce((a, x) => a + x.prob * x.pay, 0);
+  const bust = all.filter(x => x.pay + bonus > total);
+  // オッズの設定上の還元率（全組番の 1/オッズ の合計の逆数。複勝・ワイドは当たりが3つなので3倍。幅はまん中で）
+  const designed = Object.fromEntries(Y.KINDS.map(k => {
+    const s = Object.values(opts.odds[k.key]).reduce((a, v) => { const [lo, hi] = Y.range(v); return a + 1 / ((lo + hi) / 2); }, 0);
+    return [k.key, (k.key === "place" || k.key === "wide" ? 3 : 1) / s];
+  }));
+  // 当たったら大きく払う買い目（賭けpt×オッズ。幅は上限で）
+  const liab = [];
+  Y.KINDS.forEach(k => Object.entries(stakes[k.key]).forEach(([key, st]) => {
+    const odds = Y.range(opts.odds[k.key][key])[1];
+    liab.push({ kind: k.key, key, stake: st, odds, pay: Math.round(st * odds), people: people[k.key][key].size });
+  }));
+  liab.sort((a, b) => b.pay - a.pay);
+  return { total, bonus, kindBet, current: payFor(opts.order), all: all.sort((a, b) => b.pay - a.pay), expPay, bust,
+    bustProb: bust.reduce((a, x) => a + x.prob, 0), designed, liab, winProb: p };
+};
 
 Y.comboLabel = key => key.split("-").join(" - ");
 Y.fmt = n => Number(n).toLocaleString("ja-JP");
