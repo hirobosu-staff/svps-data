@@ -53,6 +53,10 @@ pre.raw { white-space: pre-wrap; font-size: 12px; background: var(--soft); paddi
 .pill { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--soft); color: var(--sub); }
 .pill.ok { background: var(--accSoft); color: var(--acc); }
 .hidden { display: none; }
+.sep { display: inline-block; width: 2px; height: 20px; background: #9aa0a6; margin: 0 7px; vertical-align: middle; }
+.dash { display: inline-block; width: 7px; height: 2px; background: #5b6168; margin: 0 3px; vertical-align: middle; }
+.lab { font-size: 12px; color: var(--sub); font-weight: 700; margin: 0 4px 0 0; }
+.f { vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -73,13 +77,22 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fhtml = no => `<span class="f ${no === 1 ? "f1" : ""}" style="background:${Y.byNo[no].bg};color:${Y.byNo[no].fg}">${no}</span>`;
 // 個人ページへのリンク（#person=Xアカウント。ページ内で開く）
 const plink = (sub, text) => `<a href="#person=${encodeURIComponent(sub.xKey)}" data-goto="${esc(sub.xKey)}">${text}</a>`;
-const combo = key => key.split("-").map(n => fhtml(Number(n))).join("");
+const combo = (key, ordered) => key.split("-").map(n => fhtml(Number(n))).join(ordered ? '<span class="dash"></span>' : "");
+// 買い目の形を枠の色の番号で（組番1つ／ボックス／軸マルチ／フォーメーション。フォーメーションの列は縦線で区切る）
+function shapeHTML(b) {
+  const sh = b.shape, ord = b.kind && Y.kindByKey[b.kind].ordered;
+  if (!sh) return esc(b.raw);
+  if (sh.type === "single") return combo(sh.key, ord);
+  if (sh.type === "box") return `<span class="lab">ボックス</span>${sh.teams.map(fhtml).join("")}`;
+  if (sh.type === "axis") return `<span class="lab">軸</span>${fhtml(sh.axis)}<span class="lab" style="margin-left:10px">相手</span>${sh.teams.map(fhtml).join("")}`;
+  return sh.cols.map(c => c.map(fhtml).join("")).join('<span class="sep"></span>');
+}
 let D = { odds: null, schedule: [], done: 0 };
 let ST = {
   csv: "", csvName: "", loadedAt: "", tab: "data",
   section: null, manual: false, manualOrder: [8, 1, 3, 2, 5, 6, 7, 4], final: false,
   method: "partner", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
-  showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "", sheetName: false,
+  showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "", sheetName: false, artFeedback: false,
 };
 try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
 function save() { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) { /* 容量超過など */ } }
@@ -189,8 +202,8 @@ function viewData() {
       ${x.comment ? `<div><b>コメント</b>: ${esc(x.comment).replace(/\n/g, "<br>")}</div>` : ""}
       ${x.feedback ? `<div><b>感想</b>: ${esc(x.feedback).replace(/\n/g, "<br>")}</div>` : ""}
       <div><b>購入チーム割合</b>: ${esc(x.share)}</div>
-      <table><thead><tr><th>券種</th><th>買い方</th><th>記載</th><th class="n">点数</th><th class="n">1点のpt</th><th>注意</th></tr></thead><tbody>
-      ${x.bets.map(b => `<tr><td>${esc(b.kind ? Y.kindByKey[b.kind].label : "?")}</td><td>${esc(b.method)}</td><td>${esc(b.body ?? b.raw)}</td><td class="n">${b.combos.length}</td><td class="n">${Y.fmt(b.stake)}</td><td class="warn">${esc(b.warn)}</td></tr>`).join("")}
+      <table><thead><tr><th>券種</th><th>買い方</th><th>買い目</th><th class="n">点数</th><th class="n">1点のpt</th><th>注意</th></tr></thead><tbody>
+      ${x.bets.map(b => `<tr><td>${esc(b.kind ? Y.kindByKey[b.kind].label : "?")}</td><td>${esc(b.method)}</td><td>${shapeHTML(b)}</td><td class="n">${b.combos.length}</td><td class="n">${Y.fmt(b.stake)}</td><td class="warn">${esc(b.warn)}</td></tr>`).join("")}
       </tbody></table></td></tr>`).join("")}
   </tbody></table></div>` : ""}`;
 }
@@ -219,7 +232,7 @@ function viewOdds() {
   <p class="note">「一緒に…」は、人気のチームと一緒に入ったら下限寄り、人気の無いチームと一緒なら上限寄りにする決め方です（競馬の複勝・ワイドの配当が、一緒に来た馬の人気で上下するのに合わせた）。下の表で直接書き換えると、その値が優先されます。ボーナスは企画の記事の「開幕前日までに送信した人にボーナス点」の分で、点数が決まっていれば入れてください（初期値は0）。</p>
   <h2>払戻金（${esc(s.label)}）</h2>
   <div class="scroll"><table><thead><tr><th>券種</th><th>組番</th><th>オッズの幅</th><th class="n">確定オッズ</th><th class="n">100ptあたり</th><th class="n">人気</th><th class="n">的中した人</th><th class="n">的中したpt</th></tr></thead><tbody>
-  ${s.table.flatMap(t => t.rows.map((r, j) => `<tr><td>${j === 0 ? t.kind.label : ""}</td><td>${combo(r.key)}</td><td>${esc(D.odds[t.kind.key][r.key])}</td>
+  ${s.table.flatMap(t => t.rows.map((r, j) => `<tr><td>${j === 0 ? t.kind.label : ""}</td><td>${combo(r.key, t.kind.ordered)}</td><td>${esc(D.odds[t.kind.key][r.key])}</td>
     <td class="n">${t.kind.key === "place" || t.kind.key === "wide" ? `<input type="number" class="small" step="0.1" data-ov="${t.kind.key}:${r.key}" value="${esc(ST.overrides[t.kind.key + ":" + r.key] ?? "")}" placeholder="${r.odds.toFixed(1)}">` : r.odds.toFixed(1)}</td>
     <td class="n">${Y.fmt(r.per100)}</td><td class="n">${r.pop}</td><td class="n">${r.people}</td><td class="n">${Y.fmt(r.pts)}</td></tr>`)).join("")}
   </tbody></table></div>`;
@@ -228,7 +241,7 @@ function viewOdds() {
 function rankTable(list, cols) {
   return `<div class="scroll"><table><thead><tr><th class="n">順位</th><th>名前</th><th class="n">払い戻し</th><th class="n">ボーナス</th><th class="n">合計</th><th class="n">使用pt</th><th class="n">回収率</th><th>的中</th></tr></thead><tbody>
   ${list.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="n">${r.rank}</td><td>${plink(r.sub, esc(S.name(r)))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
-    <td>${r.hits.map(h => `${Y.kindByKey[h.kind].label} ${combo(h.key)} ${Y.fmt(h.pay)}`).join("　")}</td></tr>`).join("")}
+    <td>${r.hits.map(h => `${Y.kindByKey[h.kind].label} ${combo(h.key, Y.kindByKey[h.kind].ordered)} ${Y.fmt(h.pay)}`).join("　")}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function viewProgress() {
@@ -291,14 +304,21 @@ function viewPerson() {
   <h2>買い目（${lines.length}件）</h2>
   <p class="note">行をクリックすると、その買い目に含まれる組番を全部出します（的中した組番は緑）。オッズは、的中した組番は確定オッズ、それ以外は企画のサイトのオッズです。</p>
   <div class="scroll"><table><thead><tr><th>券種</th><th>買い方</th><th>買い目</th><th class="n">点数</th><th class="n">1点のpt</th><th class="n">合計pt</th><th>的中</th><th class="n">払い戻し</th></tr></thead><tbody>
-  ${lines.map((l, j) => `<tr class="click ${l.pay ? "top" : ""}" data-line="${j}"><td>${l.bet.kind ? Y.kindByKey[l.bet.kind].label : "?"}</td><td>${esc(l.bet.method)}</td><td>${esc(l.bet.body ?? l.bet.raw)}</td>
+  ${lines.map((l, j) => `<tr class="click ${l.pay ? "top" : ""}" data-line="${j}"><td>${l.bet.kind ? Y.kindByKey[l.bet.kind].label : "?"}</td><td>${esc(l.bet.method)}</td><td>${shapeHTML(l.bet)}</td>
     <td class="n">${l.combos.length}</td><td class="n">${Y.fmt(l.bet.stake)}</td><td class="n">${Y.fmt(l.spent)}</td>
-    <td>${l.hits.map(h => `${combo(h.key)} ${h.odds.toFixed(1)}倍`).join("　")}</td><td class="n">${l.pay ? `<b>${Y.fmt(l.pay)}</b>` : "-"}</td></tr>
-    <tr class="detail hidden" id="l-${j}"><td colspan="8">${l.combos.map(c => `<span style="display:inline-block;margin:2px 10px 2px 0;${c.hit ? "background:var(--accSoft);font-weight:700;" : ""}">${combo(c.key)} ${esc(c.odds)}</span>`).join("")}</td></tr>`).join("")}
+    <td>${l.hits.map(h => `${combo(h.key, Y.kindByKey[l.bet.kind].ordered)} ${h.odds.toFixed(1)}倍`).join("　")}</td><td class="n">${l.pay ? `<b>${Y.fmt(l.pay)}</b>` : "-"}</td></tr>
+    <tr class="detail hidden" id="l-${j}"><td colspan="8">${l.combos.map(c => `<span style="display:inline-block;margin:2px 10px 2px 0;${c.hit ? "background:var(--accSoft);font-weight:700;" : ""}">${combo(c.key, Y.kindByKey[l.bet.kind].ordered)} ${esc(c.odds)}</span>`).join("")}</td></tr>`).join("")}
   </tbody><tfoot><tr><td colspan="5">合計</td><td class="n">${Y.fmt(r.sub.spent)}</td><td></td><td class="n"><b>${Y.fmt(r.payout)}</b></td></tr></tfoot></table></div>
-  <h2>画像</h2>
-  <div class="row">${r.sub.publish ? "" : `<label><input type="checkbox" id="sheetName" ${ST.sheetName ? "checked" : ""}> 非公開の人の画像にも名前を入れる（本人に送るときなど）</label>`}
-    <button class="btn" id="zipAll">全員分の画像をZIPで保存</button></div>
+  <h2>記事に貼る画像（予想・的中額・コメント）</h2>
+  <div class="row">
+    <label><input type="checkbox" id="artFb" ${ST.artFeedback ? "checked" : ""}> 企画への感想も入れる</label>
+    ${r.sub.publish ? "" : `<label><input type="checkbox" id="sheetName" ${ST.sheetName ? "checked" : ""}> 非公開の人の画像にも名前とコメントを入れる（本人の了解がある場合など）</label>`}
+    <button class="btn" id="zipArt">記事用の画像を全員分ZIPで保存（${ST.sheetName ? "全員" : "公開OKの人だけ"}）</button>
+  </div>
+  ${r.sub.publish || ST.sheetName ? "" : `<p class="note">この人は「非公開」を選んでいるので、名前とコメントを出していません。</p>`}
+  ${imageBlock("article", "記事用の画像", `yoso_article_${r.rank}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user"}.png`)}
+  <h2>買い目と払い戻しの一覧の画像</h2>
+  <div class="row"><button class="btn" id="zipAll">全員分の画像をZIPで保存</button></div>
   ${imageBlock("sheet", "この人の画像", `yoso_person_${r.rank}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user"}.png`)}`;
 }
 function viewAwards() {
@@ -311,6 +331,7 @@ function viewAwards() {
 
 const CANVAS = {
   progress: () => YD.progress(S), trend: () => YD.trend(S), board: () => YD.board(S), awards: () => YD.awards(S),
+  article: () => YD.article(S, S.results.find(r => r.sub.xKey === ST.person) || S.results[0], { showName: !!ST.sheetName, feedback: !!ST.artFeedback }),
   sheet: () => YD.sheet(S, S.results.find(r => r.sub.xKey === ST.person) || S.results[0], !!ST.sheetName),
 };
 function canvasFor(id) {
@@ -361,6 +382,21 @@ function bind(app) {
   app.querySelectorAll("[data-goto]").forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); goPerson(a.dataset.goto); });
   app.querySelectorAll("tr[data-line]").forEach(tr => tr.onclick = () => $("l-" + tr.dataset.line).classList.toggle("hidden"));
   if ($("sheetName")) $("sheetName").onchange = e => { ST.sheetName = e.target.checked; save(); render(); };
+  if ($("artFb")) $("artFb").onchange = e => { ST.artFeedback = e.target.checked; save(); render(); };
+  if ($("zipArt")) $("zipArt").onclick = async e => {
+    const btn = e.currentTarget, label = btn.textContent;
+    btn.disabled = true;
+    try {
+      const list = S.results.filter(r => r.sub.publish || ST.sheetName), files = [];
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        btn.textContent = `作成中 ${i + 1}/${list.length}`;
+        const c = YD.article(S, r, { showName: !!ST.sheetName, feedback: !!ST.artFeedback });
+        files.push({ name: `${String(r.rank).padStart(2, "0")}_${r.sub.xKey.replace(/[^a-z0-9_]/g, "_") || "user" + i}.png`, data: await YD.bytes(c) });
+      }
+      YD.downloadBlob(YD.zip(files), `yoso_article_${ST.manual ? "final" : "s" + S.sec}.zip`);
+    } finally { btn.disabled = false; btn.textContent = label; }
+  };
   if ($("zipAll")) $("zipAll").onclick = async e => {
     const btn = e.currentTarget, label = btn.textContent;
     btn.disabled = true;

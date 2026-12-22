@@ -87,6 +87,39 @@ function ydPodium(g, st, y) {
 }
 const ydKindShort = k => Y.kindByKey[k].label;
 
+// 買い目の形（組番1つ／ボックス／軸マルチ／フォーメーション）を枠の色の番号で描く。戻り値は描いた幅。
+// draw が false なら幅だけ測る
+function ydShape(g, bet, x, y, s, draw = true) {
+  const sh = bet.shape, ordered = bet.kind && Y.kindByKey[bet.kind].ordered, gap = 3;
+  const lab = (t, xx) => { const f = ydF(700, Math.round(s * 0.55)); if (draw) ydText(g, t, xx, y + s * 0.72, f, YD.sub); return ydW(t, f) + 6; };
+  const frames = (arr, xx) => { arr.forEach((no, i) => draw && ydFrame(g, no, xx + i * (s + gap), y, s)); return arr.length * (s + gap) - gap; };
+  if (!sh) { const f = ydF(500, 15); if (draw) ydText(g, bet.raw, x, y + s * 0.75, f, YD.ink); return ydW(bet.raw, f); }
+  if (sh.type === "single") {
+    const k = sh.key.split("-").map(Number);
+    if (draw) ydCombo(g, sh.key, x, y, s, ordered);
+    return k.length * s + (k.length - 1) * (ordered ? 14 : 6);
+  }
+  let w = 0;
+  if (sh.type === "box") { w += lab("ボックス", x); w += frames(sh.teams, x + w); return w; }
+  if (sh.type === "axis") { w += lab("軸", x); w += frames([sh.axis], x + w) + 12; w += lab("相手", x + w); w += frames(sh.teams, x + w); return w; }
+  sh.cols.forEach((col, i) => {
+    if (i) { if (draw) { g.fillStyle = "#9aa0a6"; g.fillRect(x + w + 6, y - 2, 2, s + 4); } w += 14; }
+    w += frames(col, x + w);
+  });
+  return w;
+}
+// 文章を幅で折り返す（改行はそのまま）
+function ydWrap(t, font, max) {
+  const out = [];
+  String(t || "").split(/\r?\n/).forEach(p => {
+    let line = "";
+    for (const ch of p) { if (ydW(line + ch, font) > max && line) { out.push(line); line = ch; } else line += ch; }
+    out.push(line);
+  });
+  return out;
+}
+
+
 // ---- 途中経過（参加者の順位、上位 n 人） ----
 YD.progress = function (S, n = 20) {
   const H = 1600, list = S.results.slice(0, n), RH = 52, y0 = 420;
@@ -284,9 +317,8 @@ YD.sheet = function (S, r, showName) {
       const y = y0 + i * RH, b = l.bet;
       if (l.pay) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, RH - 2); }
       ydText(g, b.kind ? Y.kindByKey[b.kind].label : "?", YD.M + 4, y + 30, ydF(700, 16), YD.ink);
-      const body = (b.method ? `${b.method}　` : "") + (b.body ?? b.raw);
-      if (l.combos.length === 1) ydCombo(g, l.combos[0].key, YD.M + 110, y + 10, 26, Y.kindByKey[b.kind].ordered);
-      else ydText(g, ydFit(body, ydF(500, 15), 440), YD.M + 110, y + 29, ydF(500, 15), YD.ink);
+      const s0 = Math.min(26, 26 * 450 / Math.max(450, ydShape(g, b, 0, 0, 26, false)));
+      ydShape(g, b, YD.M + 110, y + 23 - s0 / 2, s0);
       ydText(g, l.combos.length, YD.M + 590, y + 30, ydN(17), YD.ink, "right");
       ydText(g, Y.fmt(l.spent), YD.M + 700, y + 30, ydN(17), YD.ink, "right");
       let hx = YD.M + 740;
@@ -300,6 +332,82 @@ YD.sheet = function (S, r, showName) {
       g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
     });
     ydFooter(g, H, "払い戻し＝賭けたpt×オッズ（1点のpt×的中した組番のオッズ）。");
+  });
+};
+
+// ---- 記事に貼る用（予想・的中額・コメント） ----
+// opt.showName: 非公開の人でも名前とコメントを出す（本人の了解がある場合など） / opt.feedback: 企画への感想も入れる
+YD.article = function (S, r, opt = {}) {
+  const sub = r.sub, open = sub.publish || opt.showName;
+  const lines = Y.sheet(sub, S.opts);
+  const marks = Y.parseMarks(sub.marks);
+  const TF = ydF(400, 18), TW = YD.BW - 56;
+  const cm = open && sub.comment ? ydWrap(sub.comment, TF, TW) : [];
+  const fb = open && opt.feedback && sub.feedback ? ydWrap(sub.feedback, TF, TW) : [];
+  const S0 = 24;
+  const widths = lines.map(l => ydShape(null, l.bet, 0, 0, S0, false));
+  const two = lines.length > 12 && Math.max(...widths) <= 250;
+  const RH = 44, rows = two ? Math.ceil(lines.length / 2) : lines.length;
+  let y = 236;
+  const yMarks = y; if (marks.length) y += 66;
+  const yCm = y; if (cm.length) y += 64 + cm.length * 32 + 56;
+  const yFb = y; if (fb.length) y += 64 + fb.length * 32 + 56;
+  const yBets = y; y += 70 + rows * RH;
+  const yRes = y + 10; y += 70;
+  const H = y + 90;
+  return ydCanvas(H, g => {
+    g.fillStyle = YD.acc; g.fillRect(0, 0, YD.W, 10);
+    ydText(g, "PS予想企画　参加者の予想", YD.M, 62, ydF(700, 18), YD.sub);
+    ydText(g, ydFit(open ? sub.name : "非公開の参加者", ydF(900, 50), YD.BW - 360), YD.M, 128, ydF(900, 50), YD.ink);
+    if (open && sub.x) ydText(g, sub.x.startsWith("@") || sub.x.startsWith("＠") ? sub.x : "@" + sub.x, YD.M, 170, ydF(500, 18), YD.sub);
+    // 的中額
+    const bx = YD.W - YD.M - 330;
+    g.fillStyle = r.payout ? YD.accSoft : YD.soft; g.fillRect(bx, 36, 330, 170);
+    g.fillStyle = YD.acc; g.fillRect(bx, 36, 8, 170);
+    ydText(g, "的中額", bx + 30, 74, ydF(700, 16), YD.sub);
+    const w = ydText(g, Y.fmt(r.payout), bx + 30, 144, ydN(58), r.payout ? YD.acc : YD.sub);
+    ydText(g, "pt", bx + 38 + w, 144, ydF(700, 20), r.payout ? YD.acc : YD.sub);
+    ydText(g, `${r.rank}位 / ${S.results.length}人　回収率 ${Math.round(r.roi * 100)}%`, bx + 30, 180, ydF(500, 14), YD.sub);
+    // 印
+    if (marks.length) {
+      let x = YD.M;
+      ydText(g, "印", x, yMarks + 34, ydF(700, 16), YD.sub); x += 40;
+      marks.forEach(m => {
+        x += ydText(g, m.mark, x, yMarks + 36, ydF(900, 26), YD.ink) + 6;
+        ydFrame(g, m.no, x, yMarks + 10, 32); x += 40;
+        x += ydText(g, Y.byNo[m.no].tag, x, yMarks + 35, ydF(700, 18), YD.ink) + 28;
+      });
+    }
+    const block = (title, ls, yy) => {
+      ydSection(g, title, yy + 24);
+      g.fillStyle = YD.soft; g.fillRect(YD.M, yy + 52, YD.BW, ls.length * 32 + 28);
+      ls.forEach((l, i) => ydText(g, l, YD.M + 28, yy + 52 + 36 + i * 32, TF, YD.ink));
+    };
+    if (cm.length) block("コメント", cm, yCm);
+    if (fb.length) block("企画への感想", fb, yFb);
+    // 予想
+    ydSection(g, `予想（買い目 ${lines.length}件・${Y.fmt(sub.spent)}pt）`, yBets + 24);
+    const colW = two ? (YD.BW - 24) / 2 : YD.BW;
+    lines.forEach((l, i) => {
+      const col = two ? Math.floor(i / rows) : 0, row = two ? i % rows : i;
+      const x = YD.M + col * (colW + 24), yy = yBets + 50 + row * RH;
+      if (l.pay) { g.fillStyle = YD.accSoft; g.fillRect(x, yy, colW, RH - 2); }
+      ydText(g, ydKindShort(l.bet.kind), x + 6, yy + 29, ydF(700, 15), YD.ink);
+      const sw = widths[i], maxS = two ? 250 : colW - 330, s0 = sw > maxS ? S0 * maxS / sw : S0;
+      ydShape(g, l.bet, x + 70, yy + 21 - s0 / 2, s0);
+      ydText(g, `${Y.fmt(l.spent)}pt`, x + colW - (two ? 118 : 170), yy + 29, ydF(500, 15), YD.sub, "right");
+      ydText(g, l.pay ? `${Y.fmt(l.pay)}pt` : "", x + colW - 8, yy + 29, ydN(18), YD.acc, "right");
+      g.fillStyle = YD.line; g.fillRect(x, yy + RH - 1, colW, 1);
+    });
+    // 計算に使った着順
+    let x = YD.M;
+    x += ydText(g, `${S.label}の着順`, x, yRes + 30, ydF(700, 15), YD.sub) + 18;
+    S.standings.slice(0, 3).forEach((st, i) => {
+      x += ydText(g, `${i + 1}着`, x, yRes + 30, ydF(700, 15), YD.ink) + 8;
+      ydFrame(g, st.team.no, x, yRes + 10, 26); x += 34;
+      x += ydText(g, st.team.tag, x, yRes + 30, ydF(700, 15), YD.ink) + 24;
+    });
+    ydFooter(g, H, "的中額＝的中した買い目の 1点のpt×オッズ の合計。緑の行が的中。");
   });
 };
 

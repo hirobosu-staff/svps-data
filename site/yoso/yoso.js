@@ -86,19 +86,22 @@ Y.parseBet = function (raw) {
   const [method, body] = [m[2] || "", m[3].trim()];
   const points = Number(m[4]), unit = Number(m[5]), mult = Number(m[6] || 1), total = Number(m[7]);
   const n = kind.n;
-  let list = [];
+  let list = [], shape;
   const box = body.match(/^BOX\[([^\]]+)\]$/);
   const axis = body.match(/^軸\s*(\d)\s*-\s*相手\[([^\]]+)\]$/);
   if (box) {
     const t = yUniq(yNums(box[1]));
+    shape = { type: "box", teams: t };
     list = kind.ordered ? yPerms(t, n) : yCombs(t.sort((a, b) => a - b), n);
   } else if (axis) {
     const a = Number(axis[1]), opp = yUniq(yNums(axis[2])).filter(x => x !== a);
+    shape = { type: "axis", axis: a, teams: opp };
     yPerms(opp, n - 1).forEach(p => {
       for (let pos = 0; pos < n; pos++) { const c = [...p]; c.splice(pos, 0, a); list.push(c); }
     });
   } else {
     const cols = body.split(/\s*[-\/－]\s*/).map(yNums).filter(c => c.length);
+    shape = cols.length === 1 && n > 1 ? { type: "box", teams: yUniq(cols[0]) } : { type: "formation", cols: cols.slice(0, Math.max(n, 1)) };
     if (cols.length === 1 && n === 1) list = cols[0].map(x => [x]);
     else if (cols.length === 1) list = kind.ordered ? yPerms(yUniq(cols[0]), n) : yCombs(yUniq(cols[0]).sort((a, b) => a - b), n);
     else {
@@ -115,7 +118,9 @@ Y.parseBet = function (raw) {
   const warn = [];
   if (keys.length !== points) warn.push(`点数が合わない（記載${points}点、読み取り${keys.length}点）`);
   if (stake * keys.length !== total) warn.push(`金額が合わない（記載${total}pt、計算${stake * keys.length}pt）`);
-  return { raw, kind: kind.key, method, body, combos: keys, points, unit, mult, stake, total, warn: warn.join("、") };
+  // 1点だけの買い目は、買い方によらず組番そのものとして見せる
+  if (keys.length === 1) shape = { type: "single", key: keys[0] };
+  return { raw, kind: kind.key, method, body, shape, combos: keys, points, unit, mult, stake, total, warn: warn.join("、") };
 };
 
 const yNormX = s => String(s || "").trim().replace(/^[@＠]+/, "").toLowerCase();
@@ -285,6 +290,10 @@ Y.sheet = function (sub, opts) {
     return { bet: b, combos, hits: combos.filter(c => c.hit), pay: combos.reduce((a, c) => a + c.pay, 0), spent: b.stake * combos.length };
   });
 };
+
+// 印（"◎LVH ○CR ▲ZETA" など）を [{ mark: "◎", no: 8 }, ...] に
+Y.parseMarks = s => [...String(s || "").matchAll(/([◎○〇▲△⟁☆✕×注穴])\s*([A-Za-z]+)/g)]
+  .map(m => ({ mark: m[1], no: (Y.byTag[m[2].toUpperCase()] || {}).no })).filter(x => x.no);
 
 Y.comboLabel = key => key.split("-").join(" - ");
 Y.fmt = n => Number(n).toLocaleString("ja-JP");
