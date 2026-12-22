@@ -2,94 +2,6 @@
   {
     "date": "2026-12-23",
     "team_tag": "CR",
-    "player_name": "Winter",
-    "x_handle": "msfsv",
-    "value": 3393,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "CR",
-    "player_name": "空白",
-    "x_handle": "Kuhaku_sv",
-    "value": 4604,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "ZETA",
-    "player_name": "CQCQ",
-    "x_handle": "cqcq_sv",
-    "value": 13662,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "ZETA",
-    "player_name": "ねぎま",
-    "x_handle": "leek2060",
-    "value": 3789,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "DFM",
-    "player_name": "かなで",
-    "x_handle": "komeizi_sv",
-    "value": 2450,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "MRG",
-    "player_name": "マイト",
-    "x_handle": "maito_2626",
-    "value": 12242,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "MRG",
-    "player_name": "glory",
-    "x_handle": "glory__2020",
-    "value": 15967,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "MRG",
-    "player_name": "もっちゃま",
-    "x_handle": "mocha__mochama",
-    "value": 12356,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "RDL",
-    "player_name": "Chappy",
-    "x_handle": "chappy_106",
-    "value": 4077,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "CR",
-    "player_name": "Atom",
-    "x_handle": "Atomu_sv",
-    "value": 13430,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "CR",
-    "player_name": "ふえた",
-    "x_handle": "saboten_sv",
-    "value": 4087,
-    "via": "fxtwitter"
-  },
-  {
-    "date": "2026-12-23",
-    "team_tag": "CR",
     "player_name": "ふぇぐ",
     "x_handle": "feeeeeeeeeg",
     "value": 34130,
@@ -113,6 +25,14 @@
   },
   {
     "date": "2026-12-23",
+    "team_tag": "ZETA",
+    "player_name": "ねぎま",
+    "x_handle": "leek2060",
+    "value": 3789,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
     "team_tag": "DFM",
     "player_name": "ミル",
     "x_handle": "bbq_mill",
@@ -124,7 +44,15 @@
     "team_tag": "DFM",
     "player_name": "ユーリ",
     "x_handle": "yuuri8540",
-    "value": 14379,
+    "value": 14380,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "DFM",
+    "player_name": "かなで",
+    "x_handle": "komeizi_sv",
+    "value": 2450,
     "via": "fxtwitter"
   },
   {
@@ -170,6 +98,22 @@
   {
     "date": "2026-12-23",
     "team_tag": "MRG",
+    "player_name": "マイト",
+    "x_handle": "maito_2626",
+    "value": 12242,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "MRG",
+    "player_name": "glory",
+    "x_handle": "glory__2020",
+    "value": 15968,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "MRG",
     "player_name": "Toby",
     "x_handle": "toby_24ss",
     "value": 20285,
@@ -180,7 +124,15 @@
     "team_tag": "MRG",
     "player_name": "Spicies",
     "x_handle": "Spicies_",
-    "value": 33006,
+    "value": 33005,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "MRG",
+    "player_name": "もっちゃま",
+    "x_handle": "mocha__mochama",
+    "value": 12356,
     "via": "fxtwitter"
   },
   {
@@ -188,7 +140,7 @@
     "team_tag": "RC",
     "player_name": "あぐのむ",
     "x_handle": "agunomomoclo",
-    "value": 27761,
+    "value": 27760,
     "via": "fxtwitter"
   },
   {
@@ -242,6 +194,14 @@
   {
     "date": "2026-12-23",
     "team_tag": "RDL",
+    "player_name": "Chappy",
+    "x_handle": "chappy_106",
+    "value": 4078,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "RDL",
     "player_name": "ぱんさく",
     "x_handle": "sakura_hf_",
     "value": 1485,
@@ -260,7 +220,7 @@
     "team_tag": "LVH",
     "player_name": "Era53",
     "x_handle": "garbage_er",
-    "value": 13356,
+    "value": 13357,
     "via": "fxtwitter"
   },
   {
@@ -293,6 +253,46 @@
     "player_name": "智念せいら",
     "x_handle": "seira_chinen",
     "value": 16835,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "CR",
+    "player_name": "Atom",
+    "x_handle": "Atomu_sv",
+    "value": 13429,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "CR",
+    "player_name": "ふえた",
+    "x_handle": "saboten_sv",
+    "value": 4087,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "CR",
+    "player_name": "Winter",
+    "x_handle": "msfsv",
+    "value": 3393,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "CR",
+    "player_name": "空白",
+    "x_handle": "Kuhaku_sv",
+    "value": 4605,
+    "via": "fxtwitter"
+  },
+  {
+    "date": "2026-12-23",
+    "team_tag": "ZETA",
+    "player_name": "CQCQ",
+    "x_handle": "cqcq_sv",
+    "value": 13662,
     "via": "fxtwitter"
   }
 ]
