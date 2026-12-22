@@ -1,0 +1,277 @@
+// PS予想企画（https://uthomeless-public-tool.github.io/2026ps/）の結果発表の準備（2026-12-22〜）。
+// 計算だけを持つ（画面は index.html、画像は yoso-draw.js）。
+//
+// 応募のデータ（予想企画のサイトから書き出した CSV）はリポジトリに入れない。ページで読み込み、このブラウザ（localStorage）にだけ置く。
+// 「公開可否」が「非公開」の人は、企画のQ&Aで「チェックを外した場合は掲載しません」と約束しているので、
+// 画像では名前を出さない（「非公開の参加者」と表示する）。
+//
+// オッズは企画のサイトの data/odds.json を写したもの（odds.json）。複勝・ワイドは幅があり、
+// 企画のQ&Aでは「主催者が実際の結果をもとに確定オッズを計算します」としている。計算の仕方は画面で選べる（Y.finalOdds）。
+
+const Y = {
+  BUDGET: 20000,
+  // 枠番＝企画のサイトのチーム番号。色は企画のサイトの枠の色（JRA と同じ並び）
+  TEAMS: [
+    { no: 1, tag: "CR", name: "Crazy Raccoon", logo: "cr.png", bg: "#f0f0f0", fg: "#111" },
+    { no: 2, tag: "ZETA", name: "ZETA DIVISION", logo: "zeta.png", bg: "#111", fg: "#fff" },
+    { no: 3, tag: "DFM", name: "DetonatioN FocusMe", logo: "dfm.png", bg: "#cc2200", fg: "#fff" },
+    { no: 4, tag: "VRL", name: "VARREL", logo: "vrl.png", bg: "#1a4fd6", fg: "#fff" },
+    { no: 5, tag: "MRG", name: "MURASH GAMING", logo: "mrg.png", bg: "#d4a000", fg: "#111" },
+    { no: 6, tag: "RC", name: "REJECT", logo: "rc.png", bg: "#1a7a3a", fg: "#fff" },
+    { no: 7, tag: "RDL", name: "RIDDLE ORDER", logo: "rdl.png", bg: "#d06000", fg: "#fff" },
+    { no: 8, tag: "LVH", name: "レバンガ北海道", logo: "lvh.png", bg: "#c0357a", fg: "#fff" },
+  ],
+  KINDS: [
+    { key: "win", label: "単勝", n: 1, ordered: true },
+    { key: "place", label: "複勝", n: 1, ordered: true },
+    { key: "wide", label: "ワイド", n: 2, ordered: false },
+    { key: "quinella", label: "2連複", n: 2, ordered: false },
+    { key: "exacta", label: "2連単", n: 2, ordered: true },
+    { key: "trio", label: "3連複", n: 3, ordered: false },
+    { key: "trifecta", label: "3連単", n: 3, ordered: true },
+  ],
+};
+Y.byNo = Object.fromEntries(Y.TEAMS.map(t => [t.no, t]));
+Y.byTag = Object.fromEntries(Y.TEAMS.map(t => [t.tag, t]));
+Y.kindByLabel = Object.fromEntries(Y.KINDS.map(k => [k.label, k]));
+Y.kindByKey = Object.fromEntries(Y.KINDS.map(k => [k.key, k]));
+
+// ---- CSV ----
+Y.parseCSV = function (text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; } else q = false;
+      } else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  const head = rows.shift() || [];
+  return rows.filter(r => r.some(x => x !== "")).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+};
+
+// ---- 組み合わせ ----
+function yPerms(arr, n) {
+  if (n === 0) return [[]];
+  const out = [];
+  arr.forEach((x, i) => yPerms(arr.filter((_, j) => j !== i), n - 1).forEach(p => out.push([x, ...p])));
+  return out;
+}
+function yCombs(arr, n) {
+  if (n === 0) return [[]];
+  const out = [];
+  arr.forEach((x, i) => yCombs(arr.slice(i + 1), n - 1).forEach(c => out.push([x, ...c])));
+  return out;
+}
+const yNums = s => s.split(/[,、]/).map(x => Number(x.trim())).filter(x => x >= 1 && x <= 8);
+const yUniq = a => [...new Set(a)];
+
+// 買い目1つ（"[3連単(フォーメーション)]3 - 2,8 - 2,8,1,4/6点/300pt=1800pt" など）を読む。
+// 戻り値: { kind, method, body, combos: ["3-2-8", ...], points, unit, mult, stake, total, raw, warn }
+// stake は1点あたりの pt（unit × 件数）。combos の並びは、順番のある券種は着順どおり、無い券種は小さい順。
+Y.parseBet = function (raw) {
+  const m = raw.trim().match(/^\[([^\]（(]+)(?:[（(]([^)）]+)[)）])?\](.*)\/(\d+)点\/(\d+)pt(?:×(\d+)件)?=(\d+)pt$/);
+  if (!m) return { raw, warn: "読めない形式", combos: [], stake: 0, total: 0 };
+  const kind = Y.kindByLabel[m[1].trim()];
+  if (!kind) return { raw, warn: `知らない券種「${m[1]}」`, combos: [], stake: 0, total: 0 };
+  const [method, body] = [m[2] || "", m[3].trim()];
+  const points = Number(m[4]), unit = Number(m[5]), mult = Number(m[6] || 1), total = Number(m[7]);
+  const n = kind.n;
+  let list = [];
+  const box = body.match(/^BOX\[([^\]]+)\]$/);
+  const axis = body.match(/^軸\s*(\d)\s*-\s*相手\[([^\]]+)\]$/);
+  if (box) {
+    const t = yUniq(yNums(box[1]));
+    list = kind.ordered ? yPerms(t, n) : yCombs(t.sort((a, b) => a - b), n);
+  } else if (axis) {
+    const a = Number(axis[1]), opp = yUniq(yNums(axis[2])).filter(x => x !== a);
+    yPerms(opp, n - 1).forEach(p => {
+      for (let pos = 0; pos < n; pos++) { const c = [...p]; c.splice(pos, 0, a); list.push(c); }
+    });
+  } else {
+    const cols = body.split(/\s*[-\/－]\s*/).map(yNums).filter(c => c.length);
+    if (cols.length === 1 && n === 1) list = cols[0].map(x => [x]);
+    else if (cols.length === 1) list = kind.ordered ? yPerms(yUniq(cols[0]), n) : yCombs(yUniq(cols[0]).sort((a, b) => a - b), n);
+    else {
+      const use = cols.slice(0, n);
+      // 列が券種の頭数より少ない（2列で3連系など）ことは無い想定。あれば読めないとする
+      if (use.length < n) return { raw, kind: kind.key, warn: "列が足りない", combos: [], stake: 0, total };
+      const prod = use.reduce((acc, col) => acc.flatMap(p => col.map(x => [...p, x])), [[]]);
+      list = prod.filter(c => new Set(c).size === c.length);
+    }
+  }
+  let keys = list.map(c => (kind.ordered ? c : [...c].sort((a, b) => a - b)).join("-"));
+  keys = yUniq(keys);
+  const stake = unit * mult;
+  const warn = [];
+  if (keys.length !== points) warn.push(`点数が合わない（記載${points}点、読み取り${keys.length}点）`);
+  if (stake * keys.length !== total) warn.push(`金額が合わない（記載${total}pt、計算${stake * keys.length}pt）`);
+  return { raw, kind: kind.key, method, body, combos: keys, points, unit, mult, stake, total, warn: warn.join("、") };
+};
+
+const yNormX = s => String(s || "").trim().replace(/^[@＠]+/, "").toLowerCase();
+
+// CSV の行 → 応募。同じXアカウントは最後の送信だけ有効（企画のQ&A）。
+Y.loadSubmissions = function (rows) {
+  const subs = rows.map((r, i) => {
+    const time = new Date(String(r["提出日時"] || "").replace(/\//g, "-").replace(" ", "T") + "+09:00");
+    const bets = String(r["買い目明細"] || "").split(/\s*;\s*/).filter(Boolean).map(Y.parseBet);
+    const spent = bets.reduce((a, b) => a + b.stake * b.combos.length, 0);
+    const warns = bets.filter(b => b.warn).map(b => `${b.raw}: ${b.warn}`);
+    const declared = Number(r["申告pt合計"] || 0);
+    if (declared !== spent) warns.push(`申告の合計（${declared}pt）と買い目の合計（${spent}pt）が違う`);
+    if (spent > Y.BUDGET) warns.push(`上限（${Y.BUDGET}pt）を超えている`);
+    return {
+      idx: i, time, timeStr: r["提出日時"], name: r["表示名"] || "(名前なし)", x: r["Xアカウント"], xKey: yNormX(r["Xアカウント"]),
+      xUrl: r["Xリンク"], marks: r["印"], share: r["購入チーム割合"], comment: r["コメント"], feedback: r["フィードバック"],
+      publish: String(r["公開可否"]).trim() === "公開OK", bets, spent, declared, warns, dupOf: null,
+    };
+  });
+  // 重複: 新しい方を残す
+  const latest = {};
+  subs.forEach(s => { if (!latest[s.xKey] || latest[s.xKey].time < s.time) latest[s.xKey] = s; });
+  subs.forEach(s => { if (latest[s.xKey] !== s) s.dupOf = latest[s.xKey].idx; });
+  return subs;
+};
+Y.valid = subs => subs.filter(s => s.dupOf === null);
+
+// ---- オッズ ----
+Y.range = v => { const p = String(v).split(/\s*-\s*/).map(Number); return p.length === 2 ? p : [p[0], p[0]]; };
+
+// 複勝・ワイドの確定オッズ。method:
+//   "partner" … 幅の中で、一緒に3着以内に入ったチームの人気で決める（人気のチームと一緒なら下限寄り、不人気なら上限寄り）。
+//               本物の競馬で、一緒に来た馬の人気によって複勝・ワイドの配当が上下するのに近づけた（既定）。
+//   "low" / "mid" / "high" … 幅の下限・まん中・上限
+// overrides: { "place:3": 1.8, "wide:3-8": 2.5 } のように主催者が手で決めた値があればそれを使う。
+Y.finalOdds = function (odds, kind, key, top3, method, overrides) {
+  const ov = overrides && overrides[`${kind}:${key}`];
+  if (ov !== undefined && ov !== "" && !isNaN(Number(ov))) return Number(ov);
+  const v = odds[kind] && odds[kind][key];
+  if (v === undefined) return 0;
+  if (kind !== "place" && kind !== "wide") return Number(v);
+  const [lo, hi] = Y.range(v);
+  let f = 0.5;
+  if (method === "low") f = 0;
+  else if (method === "high") f = 1;
+  else if (method === "partner") {
+    const mine = key.split("-").map(Number);
+    const others = top3.filter(t => !mine.includes(t));
+    // 自分以外の7チーム（ワイドは6チーム）を単勝の人気順に並べ、一番人気を0、一番不人気を1とする
+    const pool = Y.TEAMS.map(t => t.no).filter(t => !mine.includes(t))
+      .sort((a, b) => Number(odds.win[a]) - Number(odds.win[b]));
+    const pos = others.map(t => pool.indexOf(t) / (pool.length - 1));
+    f = pos.length ? pos.reduce((a, b) => a + b, 0) / pos.length : 0.5;
+  }
+  return Math.round((lo + (hi - lo) * f) * 10) / 10;
+};
+
+// 人気順（オッズの低い順。幅のある券種は下限で比べる）
+Y.popularity = function (odds, kind) {
+  const ks = Object.keys(odds[kind]).sort((a, b) => Y.range(odds[kind][a])[0] - Y.range(odds[kind][b])[0]);
+  return Object.fromEntries(ks.map((k, i) => [k, i + 1]));
+};
+
+// ---- 的中 ----
+// 着順 order は [1着, 2着, 3着, ...] のチーム番号
+Y.winningKeys = function (order) {
+  const [a, b, c] = order;
+  const s = (...x) => [...x].sort((p, q) => p - q).join("-");
+  return {
+    win: [String(a)], place: [a, b, c].map(String),
+    wide: [s(a, b), s(a, c), s(b, c)], quinella: [s(a, b)], exacta: [`${a}-${b}`],
+    trio: [s(a, b, c)], trifecta: [`${a}-${b}-${c}`],
+  };
+};
+
+// 応募ごとの払い戻し。opts: { odds, order, method, overrides, bonus, bonusBefore(Date) }
+Y.settle = function (subs, opts) {
+  const win = Y.winningKeys(opts.order);
+  const top3 = opts.order.slice(0, 3);
+  const res = subs.map(s => {
+    const hits = [];
+    s.bets.forEach(b => {
+      if (!b.kind) return;
+      b.combos.forEach(k => {
+        if (win[b.kind].includes(k)) {
+          const o = Y.finalOdds(opts.odds, b.kind, k, top3, opts.method, opts.overrides);
+          hits.push({ kind: b.kind, key: k, stake: b.stake, odds: o, pay: Math.round(b.stake * o) });
+        }
+      });
+    });
+    const payout = hits.reduce((a, h) => a + h.pay, 0);
+    const bonus = opts.bonus && opts.bonusBefore && s.time < opts.bonusBefore ? opts.bonus : 0;
+    return { sub: s, hits, payout, bonus, score: payout + bonus, roi: s.spent ? payout / s.spent : 0,
+      best: hits.reduce((m, h) => (!m || h.pay > m.pay ? h : m), null) };
+  });
+  res.sort((a, b) => b.score - a.score || b.roi - a.roi || a.sub.time - b.sub.time);
+  // 同点は同じ順位
+  let rank = 0, prev = null;
+  res.forEach((r, i) => { if (prev === null || r.score !== prev) { rank = i + 1; prev = r.score; } r.rank = rank; });
+  return res;
+};
+
+// 券種ごとの払戻金の表（JRA の払戻金のように 100pt あたり）と、的中した人数・pt
+Y.payoutTable = function (subs, opts) {
+  const win = Y.winningKeys(opts.order);
+  const top3 = opts.order.slice(0, 3);
+  return Y.KINDS.map(k => {
+    const pop = Y.popularity(opts.odds, k.key);
+    return {
+      kind: k, rows: win[k.key].map(key => {
+        const o = Y.finalOdds(opts.odds, k.key, key, top3, opts.method, opts.overrides);
+        let people = 0, pts = 0;
+        subs.forEach(s => {
+          let hit = false;
+          s.bets.forEach(b => { if (b.kind === k.key && b.combos.includes(key)) { hit = true; pts += b.stake; } });
+          if (hit) people++;
+        });
+        return { key, odds: o, per100: Math.round(o * 100), pop: pop[key], people, pts };
+      }),
+    };
+  });
+};
+
+// ---- 順位（schedule.csv から、ある節までの成績で並べる） ----
+// 並びは公式と同じ ROUND の勝ち数 → W/L DIFF → BATTLE POINT。3つとも同じなら同じ順位（tie: true）
+Y.standings = function (schedule, uptoSection) {
+  const t = Object.fromEntries(Y.TEAMS.map(x => [x.tag, { team: x, w: 0, l: 0, diff: 0, bp: 0, played: 0 }]));
+  schedule.forEach(r => {
+    if (Number(r.section) > uptoSection || r.score1 === "" || r.score2 === "") return;
+    const a = t[r.team1], b = t[r.team2], s1 = Number(r.score1), s2 = Number(r.score2);
+    if (!a || !b) return;
+    a.played++; b.played++;
+    a.bp += s1; b.bp += s2; a.diff += s1 - s2; b.diff += s2 - s1;
+    if (s1 > s2) { a.w++; b.l++; } else { b.w++; a.l++; }
+  });
+  const list = Object.values(t).sort((a, b) => b.w - a.w || b.diff - a.diff || b.bp - a.bp);
+  let rank = 0, prevKey = null;
+  list.forEach((x, i) => {
+    const key = `${x.w}|${x.diff}|${x.bp}`;
+    if (key !== prevKey) { rank = i + 1; prevKey = key; }
+    x.rank = rank;
+  });
+  list.forEach(x => { x.tie = list.filter(y => y.rank === x.rank).length > 1; });
+  return list;
+};
+// 試合が全部終わっている節の一番大きい番号
+Y.doneSection = function (schedule) {
+  const secs = [...new Set(schedule.map(r => Number(r.section)))].sort((a, b) => a - b);
+  let done = 0;
+  for (const s of secs) {
+    if (schedule.filter(r => Number(r.section) === s).every(r => r.score1 !== "" && r.score2 !== "")) done = s;
+    else break;
+  }
+  return done;
+};
+
+Y.comboLabel = key => key.split("-").join(" - ");
+Y.fmt = n => Number(n).toLocaleString("ja-JP");

@@ -1,0 +1,301 @@
+// PS予想企画の結果発表用の画像（canvas → PNG）。色は白地に深緑（チーム成績の画像と同じ）、チーム番号は企画のサイトの枠の色。
+const YD = {
+  W: 1200, M: 60, K: 2,
+  acc: "#00463c", accSoft: "#e6f0ec", ink: "#121212", sub: "#5b6168", line: "#e2e4e7", soft: "#f4f6f5", gold: "#b8860b", loss: "#c8371e",
+};
+YD.BW = YD.W - YD.M * 2;
+const ydF = (w, px) => `${w} ${px}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif`;
+const ydN = px => `700 ${px}px "Inter Tight", "Noto Sans JP", sans-serif`;
+const ydMeasure = document.createElement("canvas").getContext("2d");
+function ydW(t, font) { ydMeasure.font = font; return ydMeasure.measureText(String(t)).width; }
+function ydFit(t, font, max) {
+  t = String(t);
+  if (ydW(t, font) <= max) return t;
+  while (t.length > 1 && ydW(t + "…", font) > max) t = t.slice(0, -1);
+  return t + "…";
+}
+function ydText(g, t, x, y, font, color, align) {
+  g.font = font; g.fillStyle = color;
+  const w = g.measureText(String(t)).width;
+  g.fillText(String(t), align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
+  return w;
+}
+function ydCanvas(H, paint) {
+  const c = document.createElement("canvas");
+  c.width = YD.W * YD.K; c.height = H * YD.K;
+  const g = c.getContext("2d");
+  g.scale(YD.K, YD.K);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, YD.W, H);
+  paint(g);
+  return c;
+}
+const ydLogos = {};
+YD.loadLogos = async function (base) {
+  await Promise.all(Y.TEAMS.map(t => new Promise(res => {
+    const i = new Image();
+    i.onload = () => { ydLogos[t.no] = i; res(); };
+    i.onerror = () => res();
+    i.src = base + t.logo;
+  })));
+};
+// 枠番の四角
+function ydFrame(g, no, x, y, s) {
+  const t = Y.byNo[no];
+  g.fillStyle = t.bg; g.fillRect(x, y, s, s);
+  if (no === 1) { g.strokeStyle = "#9aa0a6"; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1); }
+  ydText(g, no, x + s / 2, y + s * 0.74, ydN(Math.round(s * 0.62)), t.fg, "center");
+}
+// 組番（枠の四角を並べる。順番のある券種は「→」の代わりに細い横線でつなぐ）
+function ydCombo(g, key, x, y, s, ordered) {
+  key.split("-").map(Number).forEach((no, i) => {
+    const xx = x + i * (s + (ordered ? 14 : 6));
+    if (i && ordered) { g.fillStyle = YD.sub; g.fillRect(xx - 11, y + s / 2 - 1, 8, 2); }
+    ydFrame(g, no, xx, y, s);
+  });
+}
+function ydLogo(g, no, x, y, s) {
+  if (ydLogos[no]) g.drawImage(ydLogos[no], x, y, s, s);
+}
+function ydHeader(g, kicker, title, sub) {
+  g.fillStyle = YD.acc; g.fillRect(0, 0, YD.W, 10);
+  ydText(g, kicker, YD.M, 62, ydF(700, 18), YD.sub);
+  ydText(g, title, YD.M, 128, ydF(900, 52), YD.ink);
+  if (sub) ydText(g, sub, YD.M, 170, ydF(500, 17), YD.sub);
+}
+function ydSection(g, title, y, x, w) {
+  x = x ?? YD.M; w = w ?? YD.BW;
+  ydText(g, title, x, y, ydF(700, 21), YD.ink);
+  g.fillStyle = YD.ink; g.fillRect(x, y + 14, w, 2);
+}
+function ydFooter(g, H, note) {
+  g.fillStyle = YD.line; g.fillRect(YD.M, H - 60, YD.BW, 1);
+  ydText(g, note, YD.M, H - 30, ydF(400, 13), YD.sub);
+  ydText(g, "PS予想企画　PREMIER SERIES 26-27", YD.W - YD.M, H - 30, ydF(400, 13), YD.sub, "right");
+}
+// 上位3チームの帯
+function ydPodium(g, st, y) {
+  const w = (YD.BW - 24) / 3;
+  st.slice(0, 3).forEach((s, i) => {
+    const x = YD.M + i * (w + 12);
+    g.fillStyle = i === 0 ? YD.accSoft : YD.soft; g.fillRect(x, y, w, 96);
+    ydText(g, `${i + 1}着`, x + 18, y + 38, ydF(900, 26), i === 0 ? YD.acc : YD.ink);
+    ydFrame(g, s.team.no, x + 82, y + 16, 30);
+    ydLogo(g, s.team.no, x + 122, y + 14, 34);
+    ydText(g, ydFit(s.team.name, ydF(700, 17), w - 180), x + 164, y + 38, ydF(700, 17), YD.ink);
+    if (s.w !== undefined) ydText(g, `${s.w}勝${s.l}敗　DIFF ${s.diff > 0 ? "+" : ""}${s.diff}　BP ${s.bp}${s.tie ? "　同順位あり" : ""}`, x + 18, y + 74, ydF(500, 14), YD.sub);
+  });
+}
+const ydKindShort = k => Y.kindByKey[k].label;
+
+// ---- 途中経過（参加者の順位、上位 n 人） ----
+YD.progress = function (S, n = 20) {
+  const H = 1600, list = S.results.slice(0, n), RH = 52, y0 = 420;
+  return ydCanvas(H, g => {
+    ydHeader(g, `PS予想企画　${S.label}`, "途中経過", `この順位で終わった場合の払い戻しで並べています（参加 ${S.results.length}人）`);
+    ydPodium(g, S.standings, 206);
+    ydSection(g, `参加者の順位（上位${list.length}人）`, 360);
+    const c = { rank: YD.M, name: YD.M + 70, pay: YD.M + 640, hit: YD.M + 700, best: YD.M + 800 };
+    [["順位", c.rank], ["名前", c.name], ["払い戻し", c.pay, "right"], ["的中", c.hit], ["一番大きい的中", c.best]]
+      .forEach(([t, x, al]) => ydText(g, t, x, y0 - 8, ydF(700, 13), YD.sub, al));
+    list.forEach((r, i) => {
+      const y = y0 + i * RH;
+      if (r.rank <= 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, RH - 2); }
+      ydText(g, r.rank, c.rank + 10, y + 35, ydN(24), r.rank <= 3 ? YD.acc : YD.ink);
+      ydText(g, ydFit(S.name(r, true), ydF(700, 19), 380), c.name, y + 34, ydF(700, 19), YD.ink);
+      ydText(g, `${Y.fmt(r.score)}pt`, c.pay, y + 35, ydN(22), YD.ink, "right");
+      ydText(g, r.hits.length ? `${r.hits.length}点` : "-", c.hit, y + 34, ydF(500, 16), YD.ink);
+      if (r.best) {
+        ydText(g, ydKindShort(r.best.kind), c.best, y + 34, ydF(700, 15), YD.ink);
+        ydCombo(g, r.best.key, c.best + 64, y + 13, 24, Y.kindByKey[r.best.kind].ordered);
+        ydText(g, `${Y.fmt(r.best.pay)}pt`, YD.W - YD.M - 8, y + 34, ydF(500, 15), YD.sub, "right");
+      }
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ。複勝・ワイドのオッズは幅の中から主催者が決めた値。非公開を選んだ人は名前を出していません。");
+  });
+};
+
+// ---- 順位の推移 ----
+YD.trend = function (S, n = 20) {
+  const cps = S.trend.checkpoints, rows = S.trend.rows.slice(0, n), RH = 52, y0 = 300, H = Math.max(1600, y0 + rows.length * RH + 140);
+  return ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画", "順位の推移", `各節の終了時点で、その順位で終わった場合の払い戻しによる順位（上位${rows.length}人）`);
+    const nameW = 360, cw = (YD.BW - nameW - 160) / cps.length;
+    ydText(g, "名前", YD.M, y0 - 14, ydF(700, 13), YD.sub);
+    cps.forEach((c, j) => ydText(g, `第${c}節`, YD.M + nameW + j * cw + cw / 2, y0 - 14, ydF(700, 14), YD.sub, "center"));
+    ydText(g, "最新の払い戻し", YD.W - YD.M, y0 - 14, ydF(700, 13), YD.sub, "right");
+    rows.forEach((r, i) => {
+      const y = y0 + i * RH;
+      ydText(g, ydFit(r.name, ydF(700, 18), nameW - 20), YD.M, y + 34, ydF(700, 18), YD.ink);
+      r.ranks.forEach((rk, j) => {
+        const cx = YD.M + nameW + j * cw + cw / 2;
+        if (rk && rk <= 3) { g.fillStyle = YD.accSoft; g.fillRect(cx - 30, y + 8, 60, 36); }
+        ydText(g, rk ? `${rk}位` : "-", cx, y + 34, ydN(20), rk && rk <= 3 ? YD.acc : YD.ink, "center");
+      });
+      ydText(g, `${Y.fmt(r.last)}pt`, YD.W - YD.M, y + 34, ydN(20), YD.ink, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, "非公開を選んだ人は名前を出していません。");
+  });
+};
+
+// ---- 結果発表（競馬の払戻金の掲示のような形） ----
+YD.board = function (S) {
+  const H = 1600;
+  return ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", S.final ? "結果発表" : `結果発表（${S.label}）`, S.final ? "最終順位と払い戻し" : "この時点の順位で終わった場合の払い戻し");
+    if (S.final) {
+      g.strokeStyle = YD.loss; g.lineWidth = 4;
+      g.strokeRect(YD.W - YD.M - 150, 64, 150, 70);
+      ydText(g, "確定", YD.W - YD.M - 75, 115, ydF(900, 40), YD.loss, "center");
+    }
+    // 着順
+    ydSection(g, "着順", 236);
+    const RH = 50, y0 = 266;
+    S.standings.forEach((s, i) => {
+      const y = y0 + i * RH;
+      if (i < 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW * 0.5 - 12, RH - 3); }
+      ydText(g, `${i + 1}着`, YD.M + 12, y + 33, ydF(900, 20), i < 3 ? YD.acc : YD.ink);
+      ydFrame(g, s.team.no, YD.M + 76, y + 10, 28);
+      ydLogo(g, s.team.no, YD.M + 114, y + 8, 32);
+      ydText(g, ydFit(s.team.name, ydF(700, 17), 220), YD.M + 156, y + 32, ydF(700, 17), YD.ink);
+      if (s.w !== undefined) ydText(g, `${s.w}勝${s.l}敗 ${s.diff > 0 ? "+" : ""}${s.diff}`, YD.M + YD.BW * 0.5 - 24, y + 32, ydF(500, 14), YD.sub, "right");
+    });
+    // 払戻金
+    const px = YD.M + YD.BW * 0.5 + 12, pw = YD.BW * 0.5 - 12;
+    ydSection(g, "払戻金（100ptあたり）", 236, px, pw);
+    let y = 276;
+    S.table.forEach(t => {
+      t.rows.forEach((r, j) => {
+        const rh = 46;
+        if (j === 0) { g.fillStyle = YD.line; g.fillRect(px, y - 4, pw, 1); ydText(g, t.kind.label, px + 4, y + 28, ydF(700, 17), YD.ink); }
+        ydCombo(g, r.key, px + 86, y + 6, 26, t.kind.ordered);
+        ydText(g, `${Y.fmt(r.per100)}pt`, px + pw - 150, y + 29, ydN(21), YD.ink, "right");
+        ydText(g, `${r.pop}人気`, px + pw - 74, y + 28, ydF(500, 13), YD.sub, "right");
+        ydText(g, `${r.people}人`, px + pw - 4, y + 28, ydF(700, 14), r.people ? YD.acc : YD.sub, "right");
+        y += rh;
+      });
+    });
+    g.fillStyle = YD.line; g.fillRect(px, y - 4, pw, 1);
+    ydText(g, "右端は的中した人数", px + pw, y + 20, ydF(400, 12), YD.sub, "right");
+    // 上位
+    const yt = Math.max(y0 + 8 * RH, y) + 50;
+    ydSection(g, "払い戻しの上位", yt);
+    S.results.slice(0, 10).forEach((r, i) => {
+      const yy = yt + 34 + i * 48;
+      ydText(g, `${r.rank}位`, YD.M + 4, yy + 32, ydN(22), r.rank <= 3 ? YD.acc : YD.ink);
+      ydText(g, ydFit(S.name(r, true), ydF(700, 19), 520), YD.M + 90, yy + 31, ydF(700, 19), YD.ink);
+      ydText(g, `${Y.fmt(r.score)}pt`, YD.W - YD.M, yy + 32, ydN(22), YD.ink, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, yy + 46, YD.BW, 1);
+    });
+    ydFooter(g, H, `参加 ${S.results.length}人。複勝・ワイドのオッズは幅の中から主催者が決めた値。非公開を選んだ人は名前を出していません。`);
+  });
+};
+
+// ---- 払い戻しの一覧（的中した人。page は 0 から） ----
+YD.payoutList = function (S, page, per = 22) {
+  const hitters = S.results.filter(r => r.payout > 0);
+  const list = hitters.slice(page * per, (page + 1) * per), pages = Math.max(1, Math.ceil(hitters.length / per));
+  const H = 1600, RH = 58, y0 = 250;
+  return ydCanvas(H, g => {
+    ydHeader(g, `PS予想企画　${S.label}`, "払い戻し", `的中した ${hitters.length}人${pages > 1 ? `（${page + 1}/${pages}）` : ""}`);
+    ydText(g, "順位", YD.M, y0 - 12, ydF(700, 13), YD.sub);
+    ydText(g, "名前", YD.M + 70, y0 - 12, ydF(700, 13), YD.sub);
+    ydText(g, "的中した買い目", YD.M + 420, y0 - 12, ydF(700, 13), YD.sub);
+    ydText(g, "払い戻し", YD.W - YD.M, y0 - 12, ydF(700, 13), YD.sub, "right");
+    list.forEach((r, i) => {
+      const y = y0 + i * RH;
+      ydText(g, r.rank, YD.M + 10, y + 36, ydN(22), r.rank <= 3 ? YD.acc : YD.ink);
+      ydText(g, ydFit(S.name(r, true), ydF(700, 18), 330), YD.M + 70, y + 35, ydF(700, 18), YD.ink);
+      let x = YD.M + 420;
+      const groups = {};
+      r.hits.forEach(h => { const k = h.kind + ":" + h.key; groups[k] = groups[k] || { ...h, pay: 0, stake: 0 }; groups[k].pay += h.pay; groups[k].stake += h.stake; });
+      Object.values(groups).sort((a, b) => b.pay - a.pay).forEach(h => {
+        const need = 52 + h.key.split("-").length * 28 + 8;
+        if (x + need > YD.W - YD.M - 150) return;
+        ydText(g, ydKindShort(h.kind), x, y + 35, ydF(700, 14), YD.ink);
+        x += ydW(ydKindShort(h.kind), ydF(700, 14)) + 6;
+        h.key.split("-").forEach((no, k) => ydFrame(g, Number(no), x + k * 24, y + 17, 22));
+        x += h.key.split("-").length * 24 + 16;
+      });
+      ydText(g, `${Y.fmt(r.payout)}pt`, YD.W - YD.M, y + 36, ydN(22), YD.ink, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, "非公開を選んだ人は名前を出していません。ボーナス点は含めていません。");
+  });
+};
+
+// ---- 一人分の払い戻し ----
+YD.personal = function (S, r) {
+  const groups = {};
+  r.hits.forEach(h => { const k = h.kind + ":" + h.key; groups[k] = groups[k] || { ...h, pay: 0, stake: 0 }; groups[k].pay += h.pay; groups[k].stake += h.stake; });
+  const rows = Object.values(groups).sort((a, b) => Y.KINDS.indexOf(Y.kindByKey[a.kind]) - Y.KINDS.indexOf(Y.kindByKey[b.kind]));
+  const RH = 60, y0 = 400, H = Math.max(1000, y0 + rows.length * RH + 200);
+  return ydCanvas(H, g => {
+    ydHeader(g, `PS予想企画　${S.label}`, ydFit(S.name(r, true), ydF(900, 52), YD.BW - 320), "払い戻しの明細");
+    g.fillStyle = YD.soft; g.fillRect(YD.W - YD.M - 300, 40, 300, 150);
+    g.fillStyle = YD.acc; g.fillRect(YD.W - YD.M - 300, 40, 8, 150);
+    ydText(g, `${r.rank}位　払い戻し`, YD.W - YD.M - 270, 78, ydF(700, 15), YD.sub);
+    ydText(g, Y.fmt(r.score), YD.W - YD.M - 270, 146, ydN(56), YD.acc);
+    ydText(g, "pt", YD.W - YD.M - 30, 146, ydF(700, 20), YD.acc, "right");
+    ydText(g, `使ったpt ${Y.fmt(r.sub.spent)}　回収率 ${Math.round(r.roi * 100)}%${r.bonus ? `　ボーナス ${Y.fmt(r.bonus)}pt` : ""}`, YD.W - YD.M - 270, 178, ydF(500, 13), YD.sub);
+    ydSection(g, "的中した買い目", y0 - 60);
+    [["券種", YD.M], ["組番", YD.M + 120], ["賭けたpt", YD.M + 560, "right"], ["オッズ", YD.M + 720, "right"], ["払い戻し", YD.W - YD.M, "right"]]
+      .forEach(([t, x, al]) => ydText(g, t, x, y0 - 12, ydF(700, 13), YD.sub, al));
+    if (!rows.length) ydText(g, "的中はありません", YD.M, y0 + 40, ydF(500, 18), YD.sub);
+    rows.forEach((h, i) => {
+      const y = y0 + i * RH;
+      ydText(g, ydKindShort(h.kind), YD.M, y + 38, ydF(700, 18), YD.ink);
+      ydCombo(g, h.key, YD.M + 120, y + 12, 32, Y.kindByKey[h.kind].ordered);
+      ydText(g, Y.fmt(h.stake), YD.M + 560, y + 38, ydN(20), YD.ink, "right");
+      ydText(g, h.odds.toFixed(1), YD.M + 720, y + 38, ydN(20), YD.ink, "right");
+      ydText(g, `${Y.fmt(h.pay)}pt`, YD.W - YD.M, y + 38, ydN(24), YD.acc, "right");
+      g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ。");
+  });
+};
+
+// ---- 表彰 ----
+YD.awards = function (S) {
+  const H = 1600;
+  return ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", "表彰", S.final ? "最終順位による払い戻しで決定" : `${S.label}の順位で終わった場合`);
+    // 総合 TOP3
+    ydSection(g, "総合（払い戻しの合計）", 236);
+    const w = (YD.BW - 24) / 3;
+    S.awards.top.forEach((r, i) => {
+      const x = YD.M + i * (w + 12), y = 268;
+      g.fillStyle = i === 0 ? YD.accSoft : YD.soft; g.fillRect(x, y, w, 210);
+      ydText(g, ["優勝", "準優勝", "3位"][i] ?? `${r.rank}位`, x + 24, y + 48, ydF(900, 30), i === 0 ? YD.acc : YD.ink);
+      ydText(g, ydFit(S.name(r, true), ydF(700, 22), w - 48), x + 24, y + 104, ydF(700, 22), YD.ink);
+      ydText(g, `${Y.fmt(r.score)}pt`, x + 24, y + 160, ydN(36), YD.acc);
+      if (r.best) ydText(g, `${ydKindShort(r.best.kind)} ${Y.comboLabel(r.best.key)} を的中`, x + 24, y + 192, ydF(500, 14), YD.sub);
+    });
+    // 部門賞
+    ydSection(g, "部門賞", 530);
+    const cards = S.awards.special;
+    cards.forEach((c, i) => {
+      const x = YD.M + (i % 2) * (YD.BW / 2 + 6), y = 562 + Math.floor(i / 2) * 230, cw = YD.BW / 2 - 6;
+      g.fillStyle = YD.soft; g.fillRect(x, y, cw, 214);
+      g.fillStyle = YD.acc; g.fillRect(x, y, 6, 214);
+      ydText(g, c.title, x + 26, y + 42, ydF(900, 24), YD.acc);
+      ydText(g, c.desc, x + 26, y + 72, ydF(500, 14), YD.sub);
+      c.lines.slice(0, 3).forEach((l, j) => {
+        ydText(g, ydFit(l.name, ydF(700, 19), cw - 220), x + 26, y + 116 + j * 34, ydF(700, 19), YD.ink);
+        ydText(g, l.value, x + cw - 24, y + 116 + j * 34, ydF(700, 17), YD.ink, "right");
+      });
+      if (!c.lines.length) ydText(g, "該当なし", x + 26, y + 116, ydF(500, 18), YD.sub);
+      if (c.lines.length > 3) ydText(g, `ほか${c.lines.length - 3}人`, x + 26, y + 200, ydF(500, 13), YD.sub);
+    });
+    ydFooter(g, H, "非公開を選んだ人は名前を出していません。");
+  });
+};
+
+YD.download = function (canvas, name) {
+  canvas.toBlob(b => {
+    const url = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, "image/png");
+};

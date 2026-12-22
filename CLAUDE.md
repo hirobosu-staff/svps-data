@@ -46,6 +46,7 @@
   12-22 に、取得中の push で起動した取得が deploy-pages.yml の待ちに押し出されて取り消された（待ちは1グループに1つまで）
 - `data/contribution_manual.json`: `expansion_labels` に「ニーゲルヘリア神殺事件」=第10弾。無いと貢献度のランクマッチの欄が期間名のまま出る
 - README・CLAUDE.md
+- PS予想企画の結果発表の準備のページ（`site/yoso/` 新規4ファイル、`beyond.html` の入口のリンク）
 
 ### push した後に確かめること
 
@@ -204,6 +205,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `contribution.html` | **貢献度**（ナビは順位表の右）。ランキングとチーム別平均の SVG グラフ。描画は `contribution.js`、値は公開時に `scripts/build_contribution.py` が作る `data/contribution.json`（毎日自動）。手入力分（表彰・大会・note・WGP予選・配点）は `data/contribution_manual.json`。ユーザーから受賞や大会結果の追加を頼まれたら、Claude が調べてこのファイルに書く |
 | `team.html` | **チーム戦績**。チームごとに14節を1行ずつ並べ、行を開くとバトル内訳（アコーディオン）。下に選手別・使用クラス別・先攻/後攻・チームバトルの担当別と担当デッキ。`?team=`。集計は `team-stats.js` |
 | `team-summary.html` | **チーム成績のまとめ画像**（ナビには無く、チーム戦績の「成績を画像で見る」から入る）。順位表と各チームの成績を canvas で PNG にし、1枚ずつ、または全9枚を ZIP で保存。チームバトルは選手別の一番下に1行。描画は `team-card.js` の `drawTeamSummary()`、集計は `team-stats.js`。`?team=CR` / `?team=standings` |
+| `yoso/index.html` | **PS予想企画の結果発表の準備**（2026-12-22〜）。ナビにもCHANGELOGにも出さない隠しページで、入口は BEYOND の「未来を担う自覚のない者」の名前のリンクだけ（`beyond.html` の `YOSO_ENTRY_NAME`）。企画（https://uthomeless-public-tool.github.io/2026ps/ ）の応募CSVを読み込み、途中経過・結果発表（払戻金の掲示風）・払い戻し・表彰の画像を作る。**応募CSVはリポジトリに入れない**（ページで読み込み localStorage にだけ置く。「非公開」を選んだ人は画像で名前を出さない約束がある）。計算は `yoso/yoso.js`、画像は `yoso/yoso-draw.js`、オッズは企画のサイトの写し `yoso/odds.json` |
 | `team-card.html` | 上の**詳細版**（チームバトルの担当デッキの一覧と担当の列あり。`drawTeamCard()`）。まとめ版と互いにリンク |
 | `players.html` | **選手一覧**。チームチップで絞り込み + 検索。`?team=` `?q=` 対応 |
 | `player.html` | 選手個別（折れ線グラフ + 貢献度 + 配信分析）。貢献度欄は `contribution.js` の `renderPlayer()`。`?name=`。グラフの初期表示は X フォロワー数。配信分析は `stream-analysis.js`（期間の初期表示は「2026年6月〜」）。グラフの指標に Twitch・Bilibili のフォロワー数（2026-12-17〜、`vision_channels.json`）。再生数と平均同接のグラフは横軸が日付で、2つの横軸の位置をそろえている（2026-12-12〜） |

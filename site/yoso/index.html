@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>PS予想企画 結果発表の準備</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+:root { --ink:#121212; --sub:#5b6168; --line:#e2e4e7; --soft:#f4f6f5; --acc:#00463c; --accSoft:#e6f0ec; --warn:#c8371e; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.6 "Noto Sans JP", system-ui, sans-serif; }
+header { border-bottom: 3px solid var(--acc); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
+header h1 { margin: 0; font-size: 20px; }
+header a { color: var(--sub); font-size: 13px; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 60px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 18px; }
+.tabs button { font: inherit; font-weight: 700; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.tabs button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+h2 { font-size: 18px; margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+h2:first-child { margin-top: 0; }
+.note { color: var(--sub); font-size: 13px; margin: 6px 0 12px; }
+.warn { color: var(--warn); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--soft); padding: 12px 16px; }
+.tile b { display: block; font: 700 26px "Inter Tight", sans-serif; }
+.tile span { font-size: 13px; color: var(--sub); }
+.drop { border: 2px dashed #b9bec4; padding: 22px; text-align: center; background: #fafbfa; }
+.drop.over { border-color: var(--acc); background: var(--accSoft); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { font-size: 12px; color: var(--sub); white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.top td { background: var(--accSoft); }
+tr.dup td { color: #9aa0a6; }
+tr.click { cursor: pointer; }
+tr.detail td { background: #fafbfa; font-size: 13px; }
+.f { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; text-align: center; font: 700 13px "Inter Tight", sans-serif; margin-right: 2px; }
+.f1 { border: 1px solid #9aa0a6; line-height: 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0; }
+label { font-size: 14px; }
+input, select, textarea, button { font: inherit; }
+input[type=number], input[type=text], input[type=datetime-local], select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input.small { width: 80px; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.btn.primary { background: var(--acc); color: #fff; border-color: var(--acc); }
+.preview { border: 1px solid var(--line); margin-top: 10px; }
+.preview canvas { display: block; width: 100%; height: auto; }
+pre.raw { white-space: pre-wrap; font-size: 12px; background: var(--soft); padding: 12px; max-height: 420px; overflow: auto; }
+.pill { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--soft); color: var(--sub); }
+.pill.ok { background: var(--accSoft); color: var(--acc); }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PS予想企画　結果発表の準備</h1>
+  <a href="https://uthomeless-public-tool.github.io/2026ps/index.html" target="_blank" rel="noopener">企画のサイト</a>
+  <a href="../index.html">選手データのトップ</a>
+</header>
+<main id="app">読み込み中</main>
+
+<script src="yoso.js"></script>
+<script src="yoso-draw.js"></script>
+<script>
+// このページは選手データのサイトのナビからはたどれない（BEYOND の「未来を担う自覚のない者」から入る）。
+// 応募の CSV はこのブラウザの localStorage にだけ置く。リポジトリやサイトには上げない。
+const LS = "ps-yoso-v1";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fhtml = no => `<span class="f ${no === 1 ? "f1" : ""}" style="background:${Y.byNo[no].bg};color:${Y.byNo[no].fg}">${no}</span>`;
+const combo = key => key.split("-").map(n => fhtml(Number(n))).join("");
+let D = { odds: null, schedule: [], done: 0 };
+let ST = {
+  csv: "", csvName: "", loadedAt: "", tab: "data",
+  section: null, manual: false, manualOrder: [8, 1, 3, 2, 5, 6, 7, 4], final: false,
+  method: "partner", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
+  showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "",
+};
+try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
+function save() { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) { /* 容量超過など */ } }
+
+// ---- 計算をまとめる ----
+function build() {
+  const all = ST.csv ? Y.loadSubmissions(Y.parseCSV(ST.csv)) : [];
+  const valid = Y.valid(all);
+  const sec = Math.min(ST.section ?? D.done, D.done) || D.done;
+  let standings = Y.standings(D.schedule, sec);
+  if (ST.manual) {
+    const by = Object.fromEntries(standings.map(s => [s.team.no, s]));
+    standings = ST.manualOrder.map((no, i) => ({ ...by[no], rank: i + 1, tie: false }));
+  }
+  const order = standings.map(s => s.team.no);
+  const opts = { odds: D.odds, order, method: ST.method, overrides: ST.overrides,
+    bonus: Number(ST.bonus) || 0, bonusBefore: ST.bonusBefore ? new Date(ST.bonusBefore + ":00+09:00") : null };
+  const results = Y.settle(valid, opts);
+  const table = Y.payoutTable(valid, opts);
+  const label = ST.manual ? (ST.final ? "最終結果" : "手入力の順位") : `第${sec}節終了時点`;
+  const name = (r, forImage) => r.sub.publish ? r.sub.name : (forImage || !ST.showPrivate ? "非公開の参加者" : `${r.sub.name}（非公開）`);
+  // 推移
+  const cps = ST.checkpoints.split(/[,、\s]+/).map(Number).filter(n => n >= 1 && n <= D.done);
+  const per = cps.map(c => {
+    const o = { ...opts, order: Y.standings(D.schedule, c).map(s => s.team.no) };
+    return Object.fromEntries(Y.settle(valid, o).map(r => [r.sub.xKey, r]));
+  });
+  const trendRows = results.map(r => ({ name: name(r, true), nameScreen: name(r), ranks: per.map(p => p[r.sub.xKey]?.rank), scores: per.map(p => p[r.sub.xKey]?.score), last: per.length ? per[per.length - 1][r.sub.xKey]?.score ?? 0 : r.score }))
+    .sort((a, b) => b.last - a.last);
+  // 表彰
+  const hitters = results.filter(r => r.hits.length);
+  const uniqBy = (arr, f) => arr.filter((x, i) => arr.findIndex(y => f(y) === f(x)) === i);
+  const special = [
+    { title: "最高配当賞", desc: "1つの買い目で一番大きい払い戻し", lines: [...hitters].sort((a, b) => b.best.pay - a.best.pay).map(r => ({ name: name(r, true), value: `${Y.kindByKey[r.best.kind].label} ${Y.comboLabel(r.best.key)}　${Y.fmt(r.best.pay)}pt` })) },
+    { title: "大穴賞", desc: "的中した買い目のオッズが一番高い", lines: uniqBy(hitters.flatMap(r => r.hits.map(h => ({ r, h }))).sort((a, b) => b.h.odds - a.h.odds), x => x.r.sub.xKey).map(({ r, h }) => ({ name: name(r, true), value: `${Y.kindByKey[h.kind].label} ${Y.comboLabel(h.key)}　${h.odds.toFixed(1)}倍` })) },
+    { title: "3連単的中賞", desc: "1着から3着までを順番どおりに当てた", lines: hitters.filter(r => r.hits.some(h => h.kind === "trifecta")).map(r => ({ name: name(r, true), value: `${Y.fmt(r.hits.filter(h => h.kind === "trifecta").reduce((a, h) => a + h.pay, 0))}pt` })) },
+    { title: "回収率賞", desc: "使ったptに対する払い戻しの割合", lines: [...hitters].sort((a, b) => b.roi - a.roi).map(r => ({ name: name(r, true), value: `${Math.round(r.roi * 100)}%（${Y.fmt(r.sub.spent)}pt使用）` })) },
+  ];
+  return { all, valid, sec, standings, order, opts, results, table, label, final: ST.manual && ST.final, name,
+    trend: { checkpoints: cps, rows: trendRows }, awards: { top: results.slice(0, 3), special } };
+}
+
+// ---- 画面 ----
+const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["awards", "表彰"]];
+let S = null;
+function render() {
+  S = build();
+  const app = document.getElementById("app");
+  const tabs = `<div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${ST.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, awards: viewAwards }[ST.tab])();
+  app.innerHTML = tabs + body;
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.tab; save(); render(); });
+  bind(app);
+  drawPreviews(app);
+}
+function settingBar() {
+  const secs = Array.from({ length: D.done }, (_, i) => i + 1);
+  return `<div class="row">
+    <label>順位の時点 <select id="secSel">${secs.map(s => `<option value="${s}" ${!ST.manual && S.sec === s ? "selected" : ""}>第${s}節終了時点</option>`).join("")}<option value="manual" ${ST.manual ? "selected" : ""}>手入力（最終順位・プレーオフ後など）</option></select></label>
+    ${ST.manual ? `<label><input type="checkbox" id="finalChk" ${ST.final ? "checked" : ""}> 最終結果として出す（画像に「確定」と出る）</label>` : ""}
+    <label><input type="checkbox" id="privChk" ${ST.showPrivate ? "checked" : ""}> 画面では非公開の人の名前も出す（確認用。画像には出ない）</label>
+  </div>`;
+}
+function imageBlock(id, label, file) {
+  return `<div class="row"><button class="btn primary" data-save="${id}" data-file="${file}">${label}を保存</button></div><div class="preview" id="pv-${id}"></div>`;
+}
+
+function viewData() {
+  const s = S;
+  const dup = s.all.length - s.valid.length;
+  const warns = s.valid.filter(x => x.warns.length);
+  const early = s.valid.filter(x => S.opts.bonusBefore && x.time < S.opts.bonusBefore).length;
+  const q = ST.query.trim().toLowerCase();
+  const rows = s.all.filter(x => !q || (x.name + x.x + x.comment + x.marks).toLowerCase().includes(q)).sort((a, b) => b.time - a.time);
+  // 券種ごと、チームごと
+  const kindSum = Y.KINDS.map(k => { let n = 0, pt = 0; s.valid.forEach(x => x.bets.filter(b => b.kind === k.key).forEach(b => { n += b.combos.length; pt += b.stake * b.combos.length; })); return { k, n, pt }; });
+  const winPt = Y.TEAMS.map(t => ({ t, pt: s.valid.reduce((a, x) => a + x.bets.filter(b => b.kind === "win" && b.combos.includes(String(t.no))).reduce((c, b) => c + b.stake, 0), 0) }));
+  return `
+  <h2>応募の CSV</h2>
+  <div class="drop" id="drop">企画のサイトから書き出した CSV をここに落とすか、<label class="btn"><input type="file" id="file" accept=".csv,text/csv" class="hidden">ファイルを選ぶ</label></div>
+  <p class="note">CSV はこのブラウザにだけ保存されます（サイトやリポジトリには上がりません）。${ST.csvName ? `読み込み中のファイル: ${esc(ST.csvName)}（${esc(ST.loadedAt)}）` : ""}</p>
+  ${ST.csv ? `
+  <div class="tiles">
+    <div class="tile"><b>${s.valid.length}</b><span>応募（同じXアカウントの重複${dup}件を除く）</span></div>
+    <div class="tile"><b>${s.valid.filter(x => x.publish).length} / ${s.valid.filter(x => !x.publish).length}</b><span>公開OK / 非公開</span></div>
+    <div class="tile"><b>${Y.fmt(s.valid.reduce((a, x) => a + x.spent, 0))}</b><span>使われたpt</span></div>
+    <div class="tile"><b>${early}</b><span>ボーナスの対象（${esc(ST.bonusBefore.replace("T", " "))}より前）</span></div>
+    <div class="tile"><b class="${warns.length ? "warn" : ""}">${warns.length}</b><span>注意のある応募</span></div>
+  </div>
+  ${warns.length ? `<h2>注意</h2><ul>${warns.map(x => `<li><b>${esc(x.name)}</b>: ${x.warns.map(esc).join(" / ")}</li>`).join("")}</ul>` : `<p class="note">買い目は全部読めました（点数と金額がCSVの記載と一致）。</p>`}
+  <h2>券種とチーム</h2>
+  <div class="scroll"><table><thead><tr><th>券種</th>${kindSum.map(x => `<th class="n">${x.k.label}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>買い目の点数</td>${kindSum.map(x => `<td class="n">${Y.fmt(x.n)}</td>`).join("")}</tr>
+    <tr><td>pt</td>${kindSum.map(x => `<td class="n">${Y.fmt(x.pt)}</td>`).join("")}</tr></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>単勝のpt</th>${winPt.map(x => `<th class="n">${fhtml(x.t.no)}${x.t.tag}</th>`).join("")}</tr></thead><tbody>
+    <tr><td></td>${winPt.map(x => `<td class="n">${Y.fmt(x.pt)}</td>`).join("")}</tr></tbody></table></div>
+  <h2>応募の一覧</h2>
+  <div class="row"><input type="text" id="q" placeholder="名前・X・コメントで探す" value="${esc(ST.query)}" style="width:280px"><button class="btn" id="rawBtn">CSV をそのまま見る</button></div>
+  <pre class="raw hidden" id="raw">${esc(ST.csv)}</pre>
+  <div class="scroll"><table><thead><tr><th>提出日時</th><th>表示名</th><th>X</th><th>公開</th><th>印</th><th class="n">使用pt</th><th class="n">点数</th><th>注意</th></tr></thead><tbody>
+  ${rows.map(x => `<tr class="click ${x.dupOf !== null ? "dup" : ""}" data-sub="${x.idx}">
+    <td>${esc(x.timeStr)}</td><td>${esc(x.name)}${x.dupOf !== null ? "（上書きされた送信）" : ""}</td><td>${esc(x.x)}</td>
+    <td><span class="pill ${x.publish ? "ok" : ""}">${x.publish ? "公開OK" : "非公開"}</span></td><td>${esc(x.marks)}</td>
+    <td class="n">${Y.fmt(x.spent)}</td><td class="n">${x.bets.reduce((a, b) => a + b.combos.length, 0)}</td><td class="warn">${x.warns.length ? "あり" : ""}</td></tr>
+    <tr class="detail hidden" id="d-${x.idx}"><td colspan="8">
+      ${x.comment ? `<div><b>コメント</b>: ${esc(x.comment).replace(/\n/g, "<br>")}</div>` : ""}
+      ${x.feedback ? `<div><b>感想</b>: ${esc(x.feedback).replace(/\n/g, "<br>")}</div>` : ""}
+      <div><b>購入チーム割合</b>: ${esc(x.share)}</div>
+      <table><thead><tr><th>券種</th><th>買い方</th><th>記載</th><th class="n">点数</th><th class="n">1点のpt</th><th>注意</th></tr></thead><tbody>
+      ${x.bets.map(b => `<tr><td>${esc(b.kind ? Y.kindByKey[b.kind].label : "?")}</td><td>${esc(b.method)}</td><td>${esc(b.body ?? b.raw)}</td><td class="n">${b.combos.length}</td><td class="n">${Y.fmt(b.stake)}</td><td class="warn">${esc(b.warn)}</td></tr>`).join("")}
+      </tbody></table></td></tr>`).join("")}
+  </tbody></table></div>` : ""}`;
+}
+
+function viewOdds() {
+  const s = S;
+  const st = s.standings;
+  return `${settingBar()}
+  <h2>着順</h2>
+  ${ST.manual ? `<div class="row">${ST.manualOrder.map((no, i) => `<label>${i + 1}着 <select data-mo="${i}">${Y.TEAMS.map(t => `<option value="${t.no}" ${t.no === no ? "selected" : ""}>${t.no} ${t.tag}</option>`).join("")}</select></label>`).join("")}</div>
+    ${new Set(ST.manualOrder).size !== 8 ? `<p class="warn">同じチームが2回入っています。</p>` : ""}` : ""}
+  <div class="scroll"><table><thead><tr><th>着</th><th>枠</th><th>チーム</th><th class="n">勝</th><th class="n">敗</th><th class="n">DIFF</th><th class="n">BP</th></tr></thead><tbody>
+  ${st.map((x, i) => `<tr class="${i < 3 ? "top" : ""}"><td>${i + 1}${x.tie ? ' <span class="warn">同順位</span>' : ""}</td><td>${fhtml(x.team.no)}</td><td>${esc(x.team.name)}</td><td class="n">${x.w ?? ""}</td><td class="n">${x.l ?? ""}</td><td class="n">${x.diff ?? ""}</td><td class="n">${x.bp ?? ""}</td></tr>`).join("")}
+  </tbody></table></div>
+  ${st.slice(0, 4).some(x => x.tie) ? `<p class="warn">3着以内に同じ成績のチームがあります。並びは公式の順位の決め方で決まらないので、確定するときは「手入力」で着順を決めてください。</p>` : ""}
+  <h2>複勝・ワイドのオッズの決め方とボーナス</h2>
+  <div class="row">
+    <label>決め方 <select id="method">
+      <option value="partner" ${ST.method === "partner" ? "selected" : ""}>一緒に3着以内に入ったチームの人気で、幅の中を決める</option>
+      <option value="low" ${ST.method === "low" ? "selected" : ""}>幅の下限</option>
+      <option value="mid" ${ST.method === "mid" ? "selected" : ""}>幅のまん中</option>
+      <option value="high" ${ST.method === "high" ? "selected" : ""}>幅の上限</option></select></label>
+    <label>ボーナス <input type="number" class="small" id="bonus" min="0" step="100" value="${esc(ST.bonus)}"> pt</label>
+    <label>対象: この日時より前の送信 <input type="datetime-local" id="bonusBefore" value="${esc(ST.bonusBefore)}"></label>
+  </div>
+  <p class="note">「一緒に…」は、人気のチームと一緒に入ったら下限寄り、人気の無いチームと一緒なら上限寄りにする決め方です（競馬の複勝・ワイドの配当が、一緒に来た馬の人気で上下するのに合わせた）。下の表で直接書き換えると、その値が優先されます。ボーナスは企画の記事の「開幕前日までに送信した人にボーナス点」の分で、点数が決まっていれば入れてください（初期値は0）。</p>
+  <h2>払戻金（${esc(s.label)}）</h2>
+  <div class="scroll"><table><thead><tr><th>券種</th><th>組番</th><th>オッズの幅</th><th class="n">確定オッズ</th><th class="n">100ptあたり</th><th class="n">人気</th><th class="n">的中した人</th><th class="n">的中したpt</th></tr></thead><tbody>
+  ${s.table.flatMap(t => t.rows.map((r, j) => `<tr><td>${j === 0 ? t.kind.label : ""}</td><td>${combo(r.key)}</td><td>${esc(D.odds[t.kind.key][r.key])}</td>
+    <td class="n">${t.kind.key === "place" || t.kind.key === "wide" ? `<input type="number" class="small" step="0.1" data-ov="${t.kind.key}:${r.key}" value="${esc(ST.overrides[t.kind.key + ":" + r.key] ?? "")}" placeholder="${r.odds.toFixed(1)}">` : r.odds.toFixed(1)}</td>
+    <td class="n">${Y.fmt(r.per100)}</td><td class="n">${r.pop}</td><td class="n">${r.people}</td><td class="n">${Y.fmt(r.pts)}</td></tr>`)).join("")}
+  </tbody></table></div>`;
+}
+
+function rankTable(list, cols) {
+  return `<div class="scroll"><table><thead><tr><th class="n">順位</th><th>名前</th><th class="n">払い戻し</th><th class="n">ボーナス</th><th class="n">合計</th><th class="n">使用pt</th><th class="n">回収率</th><th>的中</th></tr></thead><tbody>
+  ${list.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="n">${r.rank}</td><td>${esc(S.name(r))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
+    <td>${r.hits.map(h => `${Y.kindByKey[h.kind].label} ${combo(h.key)} ${Y.fmt(h.pay)}`).join("　")}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function viewProgress() {
+  const s = S;
+  return `${settingBar()}
+  <h2>参加者の順位（${esc(s.label)}）</h2>
+  <p class="note">この時点の順位でシーズンが終わった場合の払い戻しで並べています。</p>
+  ${imageBlock("progress", "途中経過の画像", `yoso_progress_${ST.manual ? "manual" : "s" + s.sec}.png`)}
+  ${rankTable(s.results)}
+  <h2>順位の推移</h2>
+  <div class="row"><label>載せる節 <input type="text" id="cps" value="${esc(ST.checkpoints)}" style="width:160px"></label><span class="note">カンマ区切り。終わっている節（第${D.done}節まで）だけが使われます。</span></div>
+  ${imageBlock("trend", "順位の推移の画像", "yoso_trend.png")}
+  <div class="scroll"><table><thead><tr><th>名前</th>${s.trend.checkpoints.map(c => `<th class="n">第${c}節</th>`).join("")}<th class="n">最新の払い戻し</th></tr></thead><tbody>
+  ${s.trend.rows.map(r => `<tr><td>${esc(r.nameScreen)}</td>${r.ranks.map(k => `<td class="n">${k ?? "-"}</td>`).join("")}<td class="n">${Y.fmt(r.last)}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function viewBoard() {
+  return `${settingBar()}
+  <p class="note">競馬の払戻金の掲示のような形です。最終結果は「手入力」で着順を決め、「最終結果として出す」にチェックしてください。</p>
+  ${imageBlock("board", "結果発表の画像", `yoso_result_${ST.manual ? "final" : "s" + S.sec}.png`)}`;
+}
+function viewPayout() {
+  const s = S, hitters = s.results.filter(r => r.payout > 0), pages = Math.max(1, Math.ceil(hitters.length / 22));
+  const person = s.results.find(r => r.sub.xKey === ST.person) || s.results[0];
+  return `${settingBar()}
+  <h2>払い戻しの一覧（${esc(s.label)}）</h2>
+  ${Array.from({ length: pages }, (_, i) => imageBlock("plist" + i, `一覧の画像（${i + 1}/${pages}）`, `yoso_payout_${i + 1}.png`)).join("")}
+  <h2>一人分の明細</h2>
+  <div class="row"><label>参加者 <select id="person">${s.results.map(r => `<option value="${esc(r.sub.xKey)}" ${person && r.sub.xKey === person.sub.xKey ? "selected" : ""}>${r.rank}位 ${esc(S.name(r))}（${Y.fmt(r.score)}pt）</option>`).join("")}</select></label></div>
+  ${person ? imageBlock("personal", "明細の画像", "yoso_personal.png") : ""}
+  <h2>全員の払い戻し</h2>
+  ${rankTable(s.results)}`;
+}
+function viewAwards() {
+  return `${settingBar()}
+  ${imageBlock("awards", "表彰の画像", `yoso_awards_${ST.manual ? "final" : "s" + S.sec}.png`)}
+  <h2>部門賞の候補</h2>
+  ${S.awards.special.map(c => `<h3>${esc(c.title)}</h3><p class="note">${esc(c.desc)}</p><ol>${c.lines.slice(0, 10).map(l => `<li>${esc(l.name)}　${esc(l.value)}</li>`).join("") || "<li>該当なし</li>"}</ol>`).join("")}
+  <p class="note">画像では、非公開を選んだ人は「非公開の参加者」と表示します。</p>`;
+}
+
+const CANVAS = {
+  progress: () => YD.progress(S), trend: () => YD.trend(S), board: () => YD.board(S), awards: () => YD.awards(S),
+  personal: () => YD.personal(S, S.results.find(r => r.sub.xKey === ST.person) || S.results[0]),
+};
+function canvasFor(id) {
+  if (id.startsWith("plist")) return YD.payoutList(S, Number(id.slice(5)));
+  return CANVAS[id]();
+}
+function drawPreviews(app) {
+  app.querySelectorAll(".preview").forEach(p => {
+    const id = p.id.slice(3);
+    try { p.appendChild(canvasFor(id)); } catch (e) { p.textContent = "画像を作れませんでした: " + e.message; }
+  });
+}
+
+function loadFile(f) {
+  const r = new FileReader();
+  r.onload = () => {
+    ST.csv = String(r.result); ST.csvName = f.name; ST.loadedAt = new Date().toLocaleString("ja-JP"); save(); render();
+  };
+  r.readAsText(f, "utf-8");
+}
+function bind(app) {
+  const $ = id => document.getElementById(id);
+  if ($("file")) $("file").onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+  const drop = $("drop");
+  if (drop) {
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); };
+  }
+  if ($("q")) $("q").oninput = e => { ST.query = e.target.value; save(); const pos = e.target.selectionStart; render(); const q = $("q"); q.focus(); q.setSelectionRange(pos, pos); };
+  if ($("rawBtn")) $("rawBtn").onclick = () => $("raw").classList.toggle("hidden");
+  app.querySelectorAll("tr[data-sub]").forEach(tr => tr.onclick = () => $("d-" + tr.dataset.sub).classList.toggle("hidden"));
+  if ($("secSel")) $("secSel").onchange = e => { if (e.target.value === "manual") ST.manual = true; else { ST.manual = false; ST.section = Number(e.target.value); } save(); render(); };
+  if ($("finalChk")) $("finalChk").onchange = e => { ST.final = e.target.checked; save(); render(); };
+  if ($("privChk")) $("privChk").onchange = e => { ST.showPrivate = e.target.checked; save(); render(); };
+  app.querySelectorAll("[data-mo]").forEach(s => s.onchange = () => { ST.manualOrder[Number(s.dataset.mo)] = Number(s.value); save(); render(); });
+  if ($("method")) $("method").onchange = e => { ST.method = e.target.value; save(); render(); };
+  if ($("bonus")) $("bonus").onchange = e => { ST.bonus = Number(e.target.value) || 0; save(); render(); };
+  if ($("bonusBefore")) $("bonusBefore").onchange = e => { ST.bonusBefore = e.target.value; save(); render(); };
+  app.querySelectorAll("[data-ov]").forEach(i => i.onchange = () => { if (i.value === "") delete ST.overrides[i.dataset.ov]; else ST.overrides[i.dataset.ov] = Number(i.value); save(); render(); });
+  if ($("cps")) $("cps").onchange = e => { ST.checkpoints = e.target.value; save(); render(); };
+  if ($("person")) $("person").onchange = e => { ST.person = e.target.value; save(); render(); };
+  app.querySelectorAll("[data-save]").forEach(b => b.onclick = () => YD.download(canvasFor(b.dataset.save), b.dataset.file));
+}
+
+async function boot() {
+  const [odds, sched] = await Promise.all([
+    fetch("odds.json").then(r => r.json()),
+    fetch("../data/schedule.csv").then(r => r.ok ? r.text() : ""),
+  ]);
+  D.odds = odds;
+  D.schedule = Y.parseCSV(sched || "");
+  D.done = Y.doneSection(D.schedule);
+  try { await Promise.all(["400 16px", "700 16px", "900 16px"].map(f => document.fonts.load(`${f} "Noto Sans JP"`, "あ")).concat(document.fonts.load('700 16px "Inter Tight"', "1"))); } catch (e) { /* 端末のフォントで描く */ }
+  await YD.loadLogos("../images/teams/");
+  render();
+}
+boot().catch(e => { document.getElementById("app").textContent = "読み込めませんでした: " + e.message; });
+</script>
+</body>
+</html>

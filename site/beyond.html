@@ -64,8 +64,11 @@ function displayPlayerName(rawTag, rawName) {
 // 検索リンクにしている（PS選手の選手詳細へは、検索結果の上に出るリンクから辿れる）。
 // 検索語には表示名（タグ持ちなら「あいむ｜UFV」の形）をそのまま使う。生のplayer_nameだけだと
 // タグ持ちの人は「UFV」で検索することになり、同じ名前の別人まで拾ってしまうため。
+// 「未来を担う自覚のない者」だけは、PS予想企画の結果発表の準備のページ（yoso/。ナビには出していない）への入口にする（2026-12-22〜、利用者の希望）。
+const YOSO_ENTRY_NAME = "未来を担う自覚のない者";
 function playerNameCellHTML(rawTag, rawName) {
   const display = displayPlayerName(rawTag, rawName);
+  if (display === YOSO_ENTRY_NAME) return `<a class="player-link" href="yoso/index.html">${display}</a>`;
   return `<a class="player-link" href="beyond.html?name=${encodeURIComponent(display)}">${display}</a>`;
 }
 
