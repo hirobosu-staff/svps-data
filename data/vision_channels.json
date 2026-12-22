@@ -1,0 +1,1813 @@
+{
+ "updated": "2026-12-22",
+ "channels": [
+  {
+   "player_id": "agunomu",
+   "player_name": "あぐのむ",
+   "team_id": "reject",
+   "platform": "youtube",
+   "channel_name": "あぐのむチャンネル",
+   "channel_url": "https://www.youtube.com/@%E3%81%82%E3%81%90%E3%81%AE%E3%82%80%E3%83%81%E3%83%A3%E3%83%B3%E3%83%8D%E3%83%AB",
+   "followers": 35700,
+   "stream_hours": {
+    "d7": 6.183888888888889,
+    "d30": 16.9225,
+    "all": 91.905
+   },
+   "stream_counts": {
+    "d7": 2,
+    "d30": 8,
+    "all": 35
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 8,
+    "all": 35
+   },
+   "stream_views": {
+    "d7": 12013,
+    "d30": 61435,
+    "all": 418067
+   },
+   "video_counts": {
+    "d7": 1,
+    "d30": 4,
+    "all": 15
+   },
+   "video_views": {
+    "d7": 4483,
+    "d30": 30862,
+    "all": 165764
+   }
+  },
+  {
+   "player_id": "atom",
+   "player_name": "Atom",
+   "team_id": "crazy-raccoon",
+   "platform": "youtube",
+   "channel_name": "Atom　",
+   "channel_url": "https://www.youtube.com/@atom_sv",
+   "followers": 8390,
+   "stream_hours": {
+    "d7": 4.250555555555556,
+    "d30": 39.29944444444445,
+    "all": 142.7875
+   },
+   "stream_counts": {
+    "d7": 2,
+    "d30": 7,
+    "all": 30
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 7,
+    "all": 29
+   },
+   "stream_views": {
+    "d7": 11820,
+    "d30": 87824,
+    "all": 386006
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 6,
+    "all": 8
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 18073,
+    "all": 53406
+   }
+  },
+  {
+   "player_id": "chappy",
+   "player_name": "Chappy",
+   "team_id": "riddle-order",
+   "platform": "twitch",
+   "channel_name": "chappy916",
+   "channel_url": "https://www.twitch.tv/chappy916",
+   "followers": 3064,
+   "stream_hours": {
+    "d7": 37.44833333333333,
+    "d30": 111.16805555555555,
+    "all": 663.7047222222222
+   },
+   "stream_counts": {
+    "d7": 7,
+    "d30": 19,
+    "all": 122
+   },
+   "stream_days": {
+    "d7": 7,
+    "d30": 18,
+    "all": 118
+   },
+   "stream_views": {
+    "d7": 18042,
+    "d30": 61540,
+    "all": 677450
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "cqcq",
+   "player_name": "CQCQ",
+   "team_id": "zeta-division",
+   "platform": "youtube",
+   "channel_name": "CQCQのシャドバチャンネル",
+   "channel_url": "https://www.youtube.com/@cqcqshadowverse",
+   "followers": 13800,
+   "stream_hours": {
+    "d7": 4.075277777777778,
+    "d30": 62.37861111111111,
+    "all": 237.18416666666667
+   },
+   "stream_counts": {
+    "d7": 2,
+    "d30": 15,
+    "all": 60
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 12,
+    "all": 54
+   },
+   "stream_views": {
+    "d7": 10606,
+    "d30": 139336,
+    "all": 891461
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "dayone",
+   "player_name": "だーよね",
+   "team_id": "levanga-hokkaido",
+   "platform": "youtube",
+   "channel_name": "だーよね",
+   "channel_url": "https://www.youtube.com/@daaayone_sv",
+   "followers": 1740,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 7.761388888888889,
+    "all": 76.42194444444445
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 18
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 2,
+    "all": 17
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 1789,
+    "all": 45575
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "era53",
+   "player_name": "Era53",
+   "team_id": "levanga-hokkaido",
+   "platform": "youtube",
+   "channel_name": "LVH / Era53",
+   "channel_url": "https://www.youtube.com/@era5380",
+   "followers": 17400,
+   "stream_hours": {
+    "d7": 41.83555555555556,
+    "d30": 97.6475,
+    "all": 407.5727777777778
+   },
+   "stream_counts": {
+    "d7": 10,
+    "d30": 20,
+    "all": 111
+   },
+   "stream_days": {
+    "d7": 6,
+    "d30": 16,
+    "all": 94
+   },
+   "stream_views": {
+    "d7": 130438,
+    "d30": 461639,
+    "all": 2498322
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 6
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 47142,
+    "all": 302655
+   }
+  },
+  {
+   "player_id": "feg",
+   "player_name": "ふぇぐ",
+   "team_id": "crazy-raccoon",
+   "platform": "youtube",
+   "channel_name": "ふぇぐチャンネル",
+   "channel_url": "https://www.youtube.com/@feeeeeeeeeg",
+   "followers": 6750,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 16.856666666666666,
+    "all": 78.13777777777777
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 6,
+    "all": 32
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 6,
+    "all": 32
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 18112,
+    "all": 89310
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 4,
+    "all": 14
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 25206,
+    "all": 128933
+   }
+  },
+  {
+   "player_id": "fueta",
+   "player_name": "ふえた",
+   "team_id": "crazy-raccoon",
+   "platform": "youtube",
+   "channel_name": "CR_ふえた",
+   "channel_url": "https://www.youtube.com/@%E3%81%B5%E3%81%88%E3%81%9F-v3v",
+   "followers": 1450,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 19.07888888888889,
+    "all": 79.54472222222222
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 5,
+    "all": 24
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 5,
+    "all": 24
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 12772,
+    "all": 59369
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 7
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 9853,
+    "all": 28976
+   }
+  },
+  {
+   "player_id": "glory",
+   "player_name": "glory",
+   "team_id": "murash-gaming",
+   "platform": "twitch",
+   "channel_name": "glory__2020",
+   "channel_url": "https://www.twitch.tv/glory__2020",
+   "followers": 15571,
+   "stream_hours": {
+    "d7": 11.511111111111111,
+    "d30": 57.783055555555556,
+    "all": 419.46972222222223
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 13,
+    "all": 79
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 13,
+    "all": 74
+   },
+   "stream_views": {
+    "d7": 11712,
+    "d30": 102103,
+    "all": 815366
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "glory",
+   "player_name": "glory",
+   "team_id": "murash-gaming",
+   "platform": "youtube",
+   "channel_name": "glory",
+   "channel_url": "https://www.youtube.com/@glory_2020",
+   "followers": 9400,
+   "stream_hours": {
+    "d7": 11.516666666666667,
+    "d30": 57.79944444444445,
+    "all": 423.31888888888886
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 13,
+    "all": 79
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 13,
+    "all": 74
+   },
+   "stream_views": {
+    "d7": 23292,
+    "d30": 202246,
+    "all": 1429519
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "heimu",
+   "player_name": "ヘイム",
+   "team_id": "zeta-division",
+   "platform": "youtube",
+   "channel_name": "ヘイム",
+   "channel_url": "https://www.youtube.com/@heim_sv",
+   "followers": 6560,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 76.03055555555555,
+    "all": 370.10277777777776
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 19,
+    "all": 91
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 15,
+    "all": 73
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 135135,
+    "all": 914692
+   },
+   "video_counts": {
+    "d7": 2,
+    "d30": 2,
+    "all": 2
+   },
+   "video_views": {
+    "d7": 23795,
+    "d30": 23795,
+    "all": 23795
+   }
+  },
+  {
+   "player_id": "hirobosu",
+   "player_name": "Hirobosu",
+   "team_id": "levanga-hokkaido",
+   "platform": "youtube",
+   "channel_name": "Hirobosu",
+   "channel_url": "https://www.youtube.com/@hirobosu_sv",
+   "followers": 2030,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 11.874166666666667,
+    "all": 118.26777777777778
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 3,
+    "all": 40
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 3,
+    "all": 36
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 7332,
+    "all": 296336
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "kanade",
+   "player_name": "かなで",
+   "team_id": "detonation-focusme",
+   "platform": "youtube",
+   "channel_name": "かなで",
+   "channel_url": "https://www.youtube.com/channel/UCIz9HwniE6VR7mn5fmoHAtA",
+   "followers": 816,
+   "stream_hours": {
+    "d7": 4.513055555555556,
+    "d30": 18.44,
+    "all": 92.27944444444445
+   },
+   "stream_counts": {
+    "d7": 2,
+    "d30": 7,
+    "all": 35
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 7,
+    "all": 35
+   },
+   "stream_views": {
+    "d7": 2666,
+    "d30": 12755,
+    "all": 67703
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "kuhaku",
+   "player_name": "空白",
+   "team_id": "crazy-raccoon",
+   "platform": "youtube",
+   "channel_name": "CR 空白",
+   "channel_url": "https://www.youtube.com/@Kuhaku-q7c",
+   "followers": 1830,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 21.691944444444445,
+    "all": 133.7075
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 7,
+    "all": 37
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 7,
+    "all": 33
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 4426,
+    "all": 33007
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 4
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 298,
+    "all": 7101
+   }
+  },
+  {
+   "player_id": "maito",
+   "player_name": "マイト",
+   "team_id": "murash-gaming",
+   "platform": "youtube",
+   "channel_name": "マイト",
+   "channel_url": "https://www.youtube.com/@%E3%83%9E%E3%82%A4%E3%83%88",
+   "followers": 36800,
+   "stream_hours": {
+    "d7": 21.38388888888889,
+    "d30": 161.7725,
+    "all": 417.53833333333336
+   },
+   "stream_counts": {
+    "d7": 5,
+    "d30": 25,
+    "all": 81
+   },
+   "stream_days": {
+    "d7": 5,
+    "d30": 21,
+    "all": 70
+   },
+   "stream_views": {
+    "d7": 91554,
+    "d30": 785968,
+    "all": 3023660
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 21
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 5854,
+    "all": 369538
+   }
+  },
+  {
+   "player_id": "mattsu",
+   "player_name": "まっつ",
+   "team_id": "varrel",
+   "platform": "youtube",
+   "channel_name": "まっつ",
+   "channel_url": "https://www.youtube.com/@mattsu__sv",
+   "followers": 2060,
+   "stream_hours": {
+    "d7": 4.1866666666666665,
+    "d30": 12.242222222222223,
+    "all": 100.41833333333334
+   },
+   "stream_counts": {
+    "d7": 1,
+    "d30": 4,
+    "all": 32
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 4,
+    "all": 32
+   },
+   "stream_views": {
+    "d7": 7580,
+    "d30": 29512,
+    "all": 144827
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 7
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 7094,
+    "all": 32771
+   }
+  },
+  {
+   "player_id": "mill",
+   "player_name": "ミル",
+   "team_id": "detonation-focusme",
+   "platform": "youtube",
+   "channel_name": "DFM　ミル",
+   "channel_url": "https://www.youtube.com/@bbq_mill39",
+   "followers": 4230,
+   "stream_hours": {
+    "d7": 7.443611111111111,
+    "d30": 19.710555555555555,
+    "all": 127.48555555555555
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 7,
+    "all": 52
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 6,
+    "all": 46
+   },
+   "stream_views": {
+    "d7": 8337,
+    "d30": 26736,
+    "all": 199873
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "mingigod",
+   "player_name": "MingiGod",
+   "team_id": "detonation-focusme",
+   "platform": "youtube",
+   "channel_name": "MingiGod",
+   "channel_url": "https://www.youtube.com/channel/UC6b5jWj0jfThr_1HqrdMuCg/featured",
+   "followers": 2530,
+   "stream_hours": {
+    "d7": 6.465,
+    "d30": 20.670833333333334,
+    "all": 156.93416666666667
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 9,
+    "all": 59
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 9,
+    "all": 57
+   },
+   "stream_views": {
+    "d7": 6827,
+    "d30": 42220,
+    "all": 210202
+   },
+   "video_counts": {
+    "d7": 5,
+    "d30": 22,
+    "all": 26
+   },
+   "video_views": {
+    "d7": 4489,
+    "d30": 33632,
+    "all": 57869
+   }
+  },
+  {
+   "player_id": "mishadow51",
+   "player_name": "Mishadow51",
+   "team_id": "varrel",
+   "platform": "bilibili",
+   "channel_name": "一只小吾影",
+   "channel_url": "https://space.bilibili.com/169172902",
+   "followers": 3801,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 22.8625,
+    "all": 50.19027777777778
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 6,
+    "all": 16
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 4,
+    "all": 12
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 1024,
+    "all": 3497
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 17
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 77279,
+    "all": 808978
+   }
+  },
+  {
+   "player_id": "mishadow51",
+   "player_name": "Mishadow51",
+   "team_id": "varrel",
+   "platform": "youtube",
+   "channel_name": "MishadowZ51",
+   "channel_url": "https://www.youtube.com/@MishadowZ51",
+   "followers": 43,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 4,
+    "all": 12
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "mochama",
+   "player_name": "もっちゃま",
+   "team_id": "murash-gaming",
+   "platform": "youtube",
+   "channel_name": "もっちゃま🎀Mochama ch.",
+   "channel_url": "https://www.youtube.com/channel/UCfhO-58gNi8knhWDDpiPExQ",
+   "followers": 22200,
+   "stream_hours": {
+    "d7": 7.916111111111111,
+    "d30": 72.64055555555555,
+    "all": 504.775
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 16,
+    "all": 113
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 15,
+    "all": 103
+   },
+   "stream_views": {
+    "d7": 53174,
+    "d30": 386340,
+    "all": 3839823
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 4,
+    "all": 13
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 113381,
+    "all": 640840
+   }
+  },
+  {
+   "player_id": "monakawan",
+   "player_name": "monakawan",
+   "team_id": "varrel",
+   "platform": "youtube",
+   "channel_name": "monakawan",
+   "channel_url": "https://www.youtube.com/@monakawan23",
+   "followers": 643,
+   "stream_hours": {
+    "d7": 3.0677777777777777,
+    "d30": 19.953611111111112,
+    "all": 186.5475
+   },
+   "stream_counts": {
+    "d7": 1,
+    "d30": 5,
+    "all": 63
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 5,
+    "all": 59
+   },
+   "stream_views": {
+    "d7": 944,
+    "d30": 12855,
+    "all": 122669
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "negima",
+   "player_name": "ねぎま",
+   "team_id": "zeta-division",
+   "platform": "twitch",
+   "channel_name": "negima_svwb",
+   "channel_url": "https://www.twitch.tv/negima_svwb",
+   "followers": 250,
+   "stream_hours": {
+    "d7": 17.23638888888889,
+    "d30": 98.05083333333333,
+    "all": 318.5375
+   },
+   "stream_counts": {
+    "d7": 6,
+    "d30": 29,
+    "all": 103
+   },
+   "stream_days": {
+    "d7": 5,
+    "d30": 22,
+    "all": 108
+   },
+   "stream_views": {
+    "d7": 4124,
+    "d30": 30214,
+    "all": 97585
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "negima",
+   "player_name": "ねぎま",
+   "team_id": "zeta-division",
+   "platform": "youtube",
+   "channel_name": "ねぎま",
+   "channel_url": "https://www.youtube.com/channel/UC73JyJohVu2zxW-9FNFrSYg",
+   "followers": 2450,
+   "stream_hours": {
+    "d7": 17.19333333333333,
+    "d30": 97.93666666666667,
+    "all": 393.0238888888889
+   },
+   "stream_counts": {
+    "d7": 5,
+    "d30": 27,
+    "all": 127
+   },
+   "stream_days": {
+    "d7": 5,
+    "d30": 22,
+    "all": 108
+   },
+   "stream_views": {
+    "d7": 22670,
+    "d30": 123155,
+    "all": 492989
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 3,
+    "all": 3
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 8775,
+    "all": 8775
+   }
+  },
+  {
+   "player_id": "origami",
+   "player_name": "折り紙",
+   "team_id": "riddle-order",
+   "platform": "twitch",
+   "channel_name": "折り紙です",
+   "channel_url": "https://www.twitch.tv/origamisv",
+   "followers": 2732,
+   "stream_hours": {
+    "d7": 11.784166666666666,
+    "d30": 66.73305555555555,
+    "all": 315.4869444444444
+   },
+   "stream_counts": {
+    "d7": 4,
+    "d30": 17,
+    "all": 94
+   },
+   "stream_days": {
+    "d7": 4,
+    "d30": 17,
+    "all": 85
+   },
+   "stream_views": {
+    "d7": 3813,
+    "d30": 27755,
+    "all": 174758
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "origami",
+   "player_name": "折り紙",
+   "team_id": "riddle-order",
+   "platform": "youtube",
+   "channel_name": "RIDDLE 折り紙【シャドバ解説】",
+   "channel_url": "https://www.youtube.com/@%E6%8A%98%E3%82%8A%E7%B4%99-c6m",
+   "followers": 14700,
+   "stream_hours": {
+    "d7": 11.78888888888889,
+    "d30": 66.7461111111111,
+    "all": 303.40194444444444
+   },
+   "stream_counts": {
+    "d7": 4,
+    "d30": 17,
+    "all": 90
+   },
+   "stream_days": {
+    "d7": 4,
+    "d30": 17,
+    "all": 85
+   },
+   "stream_views": {
+    "d7": 12412,
+    "d30": 62571,
+    "all": 361211
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 3,
+    "all": 21
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 58960,
+    "all": 519079
+   }
+  },
+  {
+   "player_id": "pansaku",
+   "player_name": "ぱんさく",
+   "team_id": "riddle-order",
+   "platform": "youtube",
+   "channel_name": "ぱんさく",
+   "channel_url": "https://www.youtube.com/channel/UCw6cXPqVtF5KVP4qEVFWNqw",
+   "followers": 372,
+   "stream_hours": {
+    "d7": 2.1105555555555555,
+    "d30": 24.4575,
+    "all": 76.83527777777778
+   },
+   "stream_counts": {
+    "d7": 1,
+    "d30": 10,
+    "all": 34
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 10,
+    "all": 32
+   },
+   "stream_views": {
+    "d7": 448,
+    "d30": 7160,
+    "all": 31661
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "parachan",
+   "player_name": "ぱらちゃん",
+   "team_id": "reject",
+   "platform": "twitch",
+   "channel_name": "para_chan",
+   "channel_url": "https://www.twitch.tv/para_chan",
+   "followers": 2737,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 10,
+    "all": 69
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "parachan",
+   "player_name": "ぱらちゃん",
+   "team_id": "reject",
+   "platform": "youtube",
+   "channel_name": "ぱらちゃんねる",
+   "channel_url": "https://www.youtube.com/channel/UCI1P_O6uwVm0kP-044ZChLg",
+   "followers": 45400,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 53.12222222222222,
+    "all": 274.8802777777778
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 12,
+    "all": 82
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 10,
+    "all": 69
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 336738,
+    "all": 1961706
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 14
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 52167,
+    "all": 520704
+   }
+  },
+  {
+   "player_id": "rikka",
+   "player_name": "rikka",
+   "team_id": "levanga-hokkaido",
+   "platform": "youtube",
+   "channel_name": "LVH / rikka",
+   "channel_url": "https://www.youtube.com/@rikka1646",
+   "followers": 13700,
+   "stream_hours": {
+    "d7": 5.216388888888889,
+    "d30": 57.04388888888889,
+    "all": 290.3638888888889
+   },
+   "stream_counts": {
+    "d7": 1,
+    "d30": 8,
+    "all": 46
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 8,
+    "all": 44
+   },
+   "stream_views": {
+    "d7": 17107,
+    "d30": 206158,
+    "all": 1099945
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "seirachinen",
+   "player_name": "智念せいら",
+   "team_id": "levanga-hokkaido",
+   "platform": "youtube",
+   "channel_name": "LVH / 智念せいら ",
+   "channel_url": "https://www.youtube.com/@seira_chinen",
+   "followers": 62500,
+   "stream_hours": {
+    "d7": 2.8555555555555556,
+    "d30": 17.728055555555557,
+    "all": 137.7125
+   },
+   "stream_counts": {
+    "d7": 2,
+    "d30": 7,
+    "all": 54
+   },
+   "stream_days": {
+    "d7": 2,
+    "d30": 7,
+    "all": 54
+   },
+   "stream_views": {
+    "d7": 22853,
+    "d30": 165360,
+    "all": 1099058
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 3,
+    "all": 28
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 201888,
+    "all": 2638944
+   }
+  },
+  {
+   "player_id": "spicies",
+   "player_name": "Spicies",
+   "team_id": "murash-gaming",
+   "platform": "youtube",
+   "channel_name": "Spicies Ch",
+   "channel_url": "https://www.youtube.com/@Spicies",
+   "followers": 42500,
+   "stream_hours": {
+    "d7": 22.102777777777778,
+    "d30": 98.31972222222223,
+    "all": 464.2677777777778
+   },
+   "stream_counts": {
+    "d7": 8,
+    "d30": 27,
+    "all": 154
+   },
+   "stream_days": {
+    "d7": 7,
+    "d30": 25,
+    "all": 142
+   },
+   "stream_views": {
+    "d7": 201141,
+    "d30": 883589,
+    "all": 4348735
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 5,
+    "all": 13
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 259370,
+    "all": 567069
+   }
+  },
+  {
+   "player_id": "stylishdeko",
+   "player_name": "Stylish_deko",
+   "team_id": "riddle-order",
+   "platform": "twitch",
+   "channel_name": "Stylish_deko",
+   "channel_url": "https://www.twitch.tv/stylish_deko",
+   "followers": 683,
+   "stream_hours": {
+    "d7": 15.752222222222223,
+    "d30": 41.905833333333334,
+    "all": 265.78277777777777
+   },
+   "stream_counts": {
+    "d7": 4,
+    "d30": 14,
+    "all": 106
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 12,
+    "all": 94
+   },
+   "stream_views": {
+    "d7": 2380,
+    "d30": 13477,
+    "all": 76468
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "stylishdeko",
+   "player_name": "Stylish_deko",
+   "team_id": "riddle-order",
+   "platform": "youtube",
+   "channel_name": "Stylish_deko",
+   "channel_url": "https://www.youtube.com/channel/UCFAzE7pPAI-XH_SAJaQRHXQ",
+   "followers": 1270,
+   "stream_hours": {
+    "d7": 15.748611111111112,
+    "d30": 41.93611111111111,
+    "all": 321.3486111111111
+   },
+   "stream_counts": {
+    "d7": 4,
+    "d30": 16,
+    "all": 121
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 12,
+    "all": 94
+   },
+   "stream_views": {
+    "d7": 4154,
+    "d30": 21850,
+    "all": 253487
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 8
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 17303
+   }
+  },
+  {
+   "player_id": "tabata",
+   "player_name": "たばた",
+   "team_id": "reject",
+   "platform": "youtube",
+   "channel_name": "たばた",
+   "channel_url": "https://www.youtube.com/@tbtsv12",
+   "followers": 5290,
+   "stream_hours": {
+    "d7": 9.4525,
+    "d30": 33.74888888888889,
+    "all": 138.54972222222221
+   },
+   "stream_counts": {
+    "d7": 4,
+    "d30": 10,
+    "all": 48
+   },
+   "stream_days": {
+    "d7": 4,
+    "d30": 10,
+    "all": 45
+   },
+   "stream_views": {
+    "d7": 19566,
+    "d30": 48984,
+    "all": 259488
+   },
+   "video_counts": {
+    "d7": 3,
+    "d30": 6,
+    "all": 18
+   },
+   "video_views": {
+    "d7": 35579,
+    "d30": 121418,
+    "all": 376378
+   }
+  },
+  {
+   "player_id": "takumi",
+   "player_name": "拓海",
+   "team_id": "reject",
+   "platform": "youtube",
+   "channel_name": "拓海",
+   "channel_url": "https://www.youtube.com/@takumi-x6s",
+   "followers": 6350,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 60.44861111111111,
+    "all": 386.6877777777778
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 12,
+    "all": 96
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 11,
+    "all": 91
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 95424,
+    "all": 610298
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 8
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 3951,
+    "all": 92110
+   }
+  },
+  {
+   "player_id": "tbt",
+   "player_name": "TBT",
+   "team_id": "zeta-division",
+   "platform": "youtube",
+   "channel_name": "ZETA TBT",
+   "channel_url": "https://www.youtube.com/@tabe_tter",
+   "followers": 2390,
+   "stream_hours": {
+    "d7": 8.449722222222222,
+    "d30": 29.900833333333335,
+    "all": 175.905
+   },
+   "stream_counts": {
+    "d7": 3,
+    "d30": 11,
+    "all": 83
+   },
+   "stream_days": {
+    "d7": 3,
+    "d30": 11,
+    "all": 74
+   },
+   "stream_views": {
+    "d7": 10113,
+    "d30": 44335,
+    "all": 318205
+   },
+   "video_counts": {
+    "d7": 1,
+    "d30": 3,
+    "all": 5
+   },
+   "video_views": {
+    "d7": 1311,
+    "d30": 4273,
+    "all": 56225
+   }
+  },
+  {
+   "player_id": "terarina",
+   "player_name": "Terarina",
+   "team_id": "varrel",
+   "platform": "youtube",
+   "channel_name": "Terarina",
+   "channel_url": "https://www.youtube.com/@terarina7187",
+   "followers": 2010,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 26.92111111111111,
+    "all": 77.2175
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 5,
+    "all": 19
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 5,
+    "all": 19
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 10684,
+    "all": 33746
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "toby",
+   "player_name": "Toby",
+   "team_id": "murash-gaming",
+   "platform": "twitch",
+   "channel_name": "toby4108",
+   "channel_url": "https://www.twitch.tv/toby4108",
+   "followers": 5571,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 4,
+    "all": 42
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 0
+   }
+  },
+  {
+   "player_id": "toby",
+   "player_name": "Toby",
+   "team_id": "murash-gaming",
+   "platform": "youtube",
+   "channel_name": "Tobyちゃんねる",
+   "channel_url": "https://www.youtube.com/@toby6968",
+   "followers": 18700,
+   "stream_hours": {
+    "d7": 1.5797222222222222,
+    "d30": 14.255,
+    "all": 151.8322222222222
+   },
+   "stream_counts": {
+    "d7": 1,
+    "d30": 5,
+    "all": 51
+   },
+   "stream_days": {
+    "d7": 1,
+    "d30": 4,
+    "all": 42
+   },
+   "stream_views": {
+    "d7": 18873,
+    "d30": 118023,
+    "all": 1670151
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 10
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 34972,
+    "all": 241947
+   }
+  },
+  {
+   "player_id": "tsukiakamen",
+   "player_name": "つきあかめん",
+   "team_id": "reject",
+   "platform": "youtube",
+   "channel_name": "つきあかめん",
+   "channel_url": "https://www.youtube.com/channel/UCNWYktYNcDfQMd9Q-HG6ZXA",
+   "followers": 9440,
+   "stream_hours": {
+    "d7": 38.774166666666666,
+    "d30": 137.2761111111111,
+    "all": 549.3425
+   },
+   "stream_counts": {
+    "d7": 10,
+    "d30": 31,
+    "all": 135
+   },
+   "stream_days": {
+    "d7": 7,
+    "d30": 24,
+    "all": 119
+   },
+   "stream_views": {
+    "d7": 71282,
+    "d30": 353065,
+    "all": 1629600
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 2,
+    "all": 15
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 8357,
+    "all": 257348
+   }
+  },
+  {
+   "player_id": "winter",
+   "player_name": "Winter",
+   "team_id": "crazy-raccoon",
+   "platform": "youtube",
+   "channel_name": "CR Winter シャドバ",
+   "channel_url": "https://www.youtube.com/@Winter-r5o",
+   "followers": 1240,
+   "stream_hours": {
+    "d7": 0,
+    "d30": 0,
+    "all": 43.23777777777778
+   },
+   "stream_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 16
+   },
+   "stream_days": {
+    "d7": 0,
+    "d30": 0,
+    "all": 16
+   },
+   "stream_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 37530
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 0,
+    "all": 2
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 0,
+    "all": 18031
+   }
+  },
+  {
+   "player_id": "yuuri",
+   "player_name": "ユーリ",
+   "team_id": "detonation-focusme",
+   "platform": "youtube",
+   "channel_name": "ユーリ",
+   "channel_url": "https://www.youtube.com/@yuuri8540",
+   "followers": 12900,
+   "stream_hours": {
+    "d7": 12.195,
+    "d30": 51.621944444444445,
+    "all": 245.95361111111112
+   },
+   "stream_counts": {
+    "d7": 5,
+    "d30": 15,
+    "all": 87
+   },
+   "stream_days": {
+    "d7": 5,
+    "d30": 15,
+    "all": 76
+   },
+   "stream_views": {
+    "d7": 59304,
+    "d30": 194970,
+    "all": 1052007
+   },
+   "video_counts": {
+    "d7": 0,
+    "d30": 1,
+    "all": 8
+   },
+   "video_views": {
+    "d7": 0,
+    "d30": 5157,
+    "all": 68775
+   }
+  }
+ ],
+ "followers": {
+  "https://www.youtube.com/@%E3%81%82%E3%81%90%E3%81%AE%E3%82%80%E3%83%81%E3%83%A3%E3%83%B3%E3%83%8D%E3%83%AB": {
+   "2026-12-22": 35700
+  },
+  "https://www.youtube.com/@atom_sv": {
+   "2026-12-22": 8390
+  },
+  "https://www.twitch.tv/chappy916": {
+   "2026-12-22": 3064
+  },
+  "https://www.youtube.com/@cqcqshadowverse": {
+   "2026-12-22": 13800
+  },
+  "https://www.youtube.com/@daaayone_sv": {
+   "2026-12-22": 1740
+  },
+  "https://www.youtube.com/@era5380": {
+   "2026-12-22": 17400
+  },
+  "https://www.youtube.com/@feeeeeeeeeg": {
+   "2026-12-22": 6750
+  },
+  "https://www.youtube.com/@%E3%81%B5%E3%81%88%E3%81%9F-v3v": {
+   "2026-12-22": 1450
+  },
+  "https://www.twitch.tv/glory__2020": {
+   "2026-12-22": 15571
+  },
+  "https://www.youtube.com/@glory_2020": {
+   "2026-12-22": 9400
+  },
+  "https://www.youtube.com/@heim_sv": {
+   "2026-12-22": 6560
+  },
+  "https://www.youtube.com/@hirobosu_sv": {
+   "2026-12-22": 2030
+  },
+  "https://www.youtube.com/channel/UCIz9HwniE6VR7mn5fmoHAtA": {
+   "2026-12-22": 816
+  },
+  "https://www.youtube.com/@Kuhaku-q7c": {
+   "2026-12-22": 1830
+  },
+  "https://www.youtube.com/@%E3%83%9E%E3%82%A4%E3%83%88": {
+   "2026-12-22": 36800
+  },
+  "https://www.youtube.com/@mattsu__sv": {
+   "2026-12-22": 2060
+  },
+  "https://www.youtube.com/@bbq_mill39": {
+   "2026-12-22": 4230
+  },
+  "https://www.youtube.com/channel/UC6b5jWj0jfThr_1HqrdMuCg/featured": {
+   "2026-12-22": 2530
+  },
+  "https://space.bilibili.com/169172902": {
+   "2026-12-22": 3801
+  },
+  "https://www.youtube.com/@MishadowZ51": {
+   "2026-12-22": 43
+  },
+  "https://www.youtube.com/channel/UCfhO-58gNi8knhWDDpiPExQ": {
+   "2026-12-22": 22200
+  },
+  "https://www.youtube.com/@monakawan23": {
+   "2026-12-22": 643
+  },
+  "https://www.twitch.tv/negima_svwb": {
+   "2026-12-22": 250
+  },
+  "https://www.youtube.com/channel/UC73JyJohVu2zxW-9FNFrSYg": {
+   "2026-12-22": 2450
+  },
+  "https://www.twitch.tv/origamisv": {
+   "2026-12-22": 2732
+  },
+  "https://www.youtube.com/@%E6%8A%98%E3%82%8A%E7%B4%99-c6m": {
+   "2026-12-22": 14700
+  },
+  "https://www.youtube.com/channel/UCw6cXPqVtF5KVP4qEVFWNqw": {
+   "2026-12-22": 372
+  },
+  "https://www.twitch.tv/para_chan": {
+   "2026-12-22": 2737
+  },
+  "https://www.youtube.com/channel/UCI1P_O6uwVm0kP-044ZChLg": {
+   "2026-12-22": 45400
+  },
+  "https://www.youtube.com/@rikka1646": {
+   "2026-12-22": 13700
+  },
+  "https://www.youtube.com/@seira_chinen": {
+   "2026-12-22": 62500
+  },
+  "https://www.youtube.com/@Spicies": {
+   "2026-12-22": 42500
+  },
+  "https://www.twitch.tv/stylish_deko": {
+   "2026-12-22": 683
+  },
+  "https://www.youtube.com/channel/UCFAzE7pPAI-XH_SAJaQRHXQ": {
+   "2026-12-22": 1270
+  },
+  "https://www.youtube.com/@tbtsv12": {
+   "2026-12-22": 5290
+  },
+  "https://www.youtube.com/@takumi-x6s": {
+   "2026-12-22": 6350
+  },
+  "https://www.youtube.com/@tabe_tter": {
+   "2026-12-22": 2390
+  },
+  "https://www.youtube.com/@terarina7187": {
+   "2026-12-22": 2010
+  },
+  "https://www.twitch.tv/toby4108": {
+   "2026-12-22": 5571
+  },
+  "https://www.youtube.com/@toby6968": {
+   "2026-12-22": 18700
+  },
+  "https://www.youtube.com/channel/UCNWYktYNcDfQMd9Q-HG6ZXA": {
+   "2026-12-22": 9440
+  },
+  "https://www.youtube.com/@Winter-r5o": {
+   "2026-12-22": 1240
+  },
+  "https://www.youtube.com/@yuuri8540": {
+   "2026-12-22": 12900
+  }
+ }
+}

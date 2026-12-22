@@ -1,0 +1,721 @@
+{
+ "updated": "2026-12-22",
+ "events": [
+  {
+   "key": "cr-streamer-league-shadowverse-2026-07-26",
+   "event_id": "cr-streamer-league-shadowverse",
+   "name": "CR Streamer League Shadowverse",
+   "kind": "大会",
+   "date": "2026-07-26",
+   "url": "",
+   "note": "",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "parachan",
+     "player_name": "ぱらちゃん",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "maito",
+     "player_name": "マイト",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "kuhaku",
+     "player_name": "空白",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "feg",
+     "player_name": "ふぇぐ",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "winter",
+     "player_name": "Winter",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "atom",
+     "player_name": "Atom",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "terarina",
+     "player_name": "Terarina",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "yuuri",
+     "player_name": "ユーリ",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "fueta",
+     "player_name": "ふえた",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "mill",
+     "player_name": "ミル",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "origami",
+     "player_name": "折り紙",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "tabata",
+     "player_name": "たばた",
+     "role": "解説"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "解説"
+    }
+   ]
+  },
+  {
+   "key": "lvh-vs-zeta-scrim-2026-08-09-2026-08-09T20:00:00+09:00",
+   "event_id": "lvh-vs-zeta-scrim-2026-08-09",
+   "name": "公開スクリム レバンガ北海道 vs ZETA DIVISION",
+   "kind": "公開スクリム",
+   "date": "2026-08-09",
+   "url": "",
+   "note": "",
+   "teams": [
+    "levanga-hokkaido",
+    "zeta-division"
+   ],
+   "participants": []
+  },
+  {
+   "key": "lvh-seirachinen-coaching-2026-08-11-2026-08-11T19:00:00+09:00",
+   "event_id": "lvh-seirachinen-coaching-2026-08-11",
+   "name": "智念せいら コーチング配信",
+   "kind": "配信",
+   "date": "2026-08-11",
+   "url": "",
+   "note": "",
+   "teams": [
+    "levanga-hokkaido"
+   ],
+   "participants": [
+    {
+     "player_id": "seirachinen",
+     "player_name": "智念せいら",
+     "role": "コーチング"
+    }
+   ]
+  },
+  {
+   "key": "murash-vs-reject-scrim-2026-08-11-2026-08-11T18:00:00+09:00",
+   "event_id": "murash-vs-reject-scrim-2026-08-11",
+   "name": "公開スクリム MURASH GAMING vs REJECT",
+   "kind": "公開スクリム",
+   "date": "2026-08-11",
+   "url": "",
+   "note": "出場メンバーは8/10(月)19時に公開予定。",
+   "teams": [
+    "murash-gaming",
+    "reject"
+   ],
+   "participants": []
+  },
+  {
+   "key": "lvh-svps-mirror-2026-08-12-2026-08-12T17:00:00+09:00",
+   "event_id": "lvh-svps-mirror-2026-08-12",
+   "name": "シャドバPS ミラー配信",
+   "kind": "ミラー配信",
+   "date": "2026-08-12",
+   "url": "",
+   "note": "開始は17時ごろの予定。",
+   "teams": [
+    "levanga-hokkaido"
+   ],
+   "participants": []
+  },
+  {
+   "key": "murash-glory-coaching-2026-08-12-2026-08-12T14:00:00+09:00",
+   "event_id": "murash-glory-coaching-2026-08-12",
+   "name": "glory コーチング配信",
+   "kind": "配信",
+   "date": "2026-08-12",
+   "url": "",
+   "note": "gloryがもっちゃまに連携ロイヤルを指導する配信。",
+   "teams": [
+    "murash-gaming"
+   ],
+   "participants": [
+    {
+     "player_id": "glory",
+     "player_name": "glory",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "mochama",
+     "player_name": "もっちゃま",
+     "role": "受講"
+    }
+   ]
+  },
+  {
+   "key": "lvh-ecs-practice-2026-08-13-2026-08-13T19:00:00+09:00",
+   "event_id": "lvh-ecs-practice-2026-08-13",
+   "name": "ECS練習 + 智念せいら コーチング配信",
+   "kind": "配信",
+   "date": "2026-08-13",
+   "url": "",
+   "note": "",
+   "teams": [
+    "levanga-hokkaido"
+   ],
+   "participants": [
+    {
+     "player_id": "seirachinen",
+     "player_name": "智念せいら",
+     "role": "コーチング"
+    }
+   ]
+  },
+  {
+   "key": "cr-streamer-league-shadowverse-2026-08-14",
+   "event_id": "cr-streamer-league-shadowverse",
+   "name": "CR Streamer League Shadowverse",
+   "kind": "大会",
+   "date": "2026-08-14",
+   "url": "",
+   "note": "",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "parachan",
+     "player_name": "ぱらちゃん",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "maito",
+     "player_name": "マイト",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "kuhaku",
+     "player_name": "空白",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "feg",
+     "player_name": "ふぇぐ",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "winter",
+     "player_name": "Winter",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "atom",
+     "player_name": "Atom",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "terarina",
+     "player_name": "Terarina",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "yuuri",
+     "player_name": "ユーリ",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "fueta",
+     "player_name": "ふえた",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "mill",
+     "player_name": "ミル",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "origami",
+     "player_name": "折り紙",
+     "role": "コーチ"
+    }
+   ]
+  },
+  {
+   "key": "grand-stage-guest-2026-08-22-2026-08-22",
+   "event_id": "grand-stage-guest-2026-08-22",
+   "name": "Shadowverse Grand Stage ゲスト出演",
+   "kind": "ゲスト出演",
+   "date": "2026-08-22",
+   "url": "https://youtube.com/live/mIZ8GqSqZZ4",
+   "note": "「U-22 Summerシーズン」Grand Finals と「Girls Battle Fes Season 2」決勝に、Premier Seriesから智念せいら・ぱんさくがスペシャルゲストとして出演。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "seirachinen",
+     "player_name": "智念せいら",
+     "role": "ゲスト"
+    },
+    {
+     "player_id": "pansaku",
+     "player_name": "ぱんさく",
+     "role": "ゲスト"
+    }
+   ]
+  },
+  {
+   "key": "cafebar-rage-st-pv-2026-08-26-2026-08-26T17:00:00+09:00",
+   "event_id": "cafebar-rage-st-pv-2026-08-26",
+   "name": "パブリックビューイング @Café&Bar RAGE ST",
+   "kind": "パブリックビューイング",
+   "date": "2026-08-26",
+   "url": "https://x.com/CafeBar_RAGE_ST/status/2089985977708359801",
+   "note": "Café&Bar RAGE ST(JR池袋駅東口直結)でのパブリックビューイング。入場無料・予約不要。17:00 OPEN。Premier Seriesの選手と一緒に現地で応援できる。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "feg",
+     "player_name": "ふぇぐ",
+     "role": "出演"
+    },
+    {
+     "player_id": "spicies",
+     "player_name": "Spicies",
+     "role": "出演"
+    },
+    {
+     "player_id": "parachan",
+     "player_name": "ぱらちゃん",
+     "role": "出演"
+    },
+    {
+     "player_id": "origami",
+     "player_name": "折り紙",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "nekketsu-svtv-2026-08-29-2026-08-29T19:30:00+09:00",
+   "event_id": "nekketsu-svtv-2026-08-29",
+   "name": "熱血シャドバTV",
+   "kind": "番組",
+   "date": "2026-08-29",
+   "url": "https://x.com/shadowverse_jp/status/2091136194528911388",
+   "note": "第6節で使用される全チームのデッキ情報を番組内で初公開。19:30〜22:00放送。番組内の『酔いどれプレミアトーク』にあぐのむ・ふぇぐが出演。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "agunomu",
+     "player_name": "あぐのむ",
+     "role": "出演"
+    },
+    {
+     "player_id": "feg",
+     "player_name": "ふぇぐ",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "gal-to-kiremono-to-shadowverse-2026-09-01T20:00:00+09:00",
+   "event_id": "gal-to-kiremono-to-shadowverse",
+   "name": "ギャルと切れ者とシャドバ",
+   "kind": "番組",
+   "date": "2026-09-01",
+   "url": "https://abema.tv/channels/abema-special/slots/F5T7UE84YkCDro",
+   "note": "ABEMAの新番組(実況: 平岩康佑)。初回放送2026/9/1(火)よる8時〜、初回から3週連続放送(9/1・9/8・9/15)。たばた・Era53・Spiciesが出演。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "tabata",
+     "player_name": "たばた",
+     "role": "出演"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "出演"
+    },
+    {
+     "player_id": "spicies",
+     "player_name": "Spicies",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "gal-to-kiremono-to-shadowverse-2026-09-08T20:00:00+09:00",
+   "event_id": "gal-to-kiremono-to-shadowverse",
+   "name": "ギャルと切れ者とシャドバ",
+   "kind": "番組",
+   "date": "2026-09-08",
+   "url": "https://abema.tv/channels/abema-special/slots/F5T7UE84YkCDro",
+   "note": "ABEMAの新番組(実況: 平岩康佑)。初回放送2026/9/1(火)よる8時〜、初回から3週連続放送(9/1・9/8・9/15)。たばた・Era53・Spiciesが出演。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "tabata",
+     "player_name": "たばた",
+     "role": "出演"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "出演"
+    },
+    {
+     "player_id": "spicies",
+     "player_name": "Spicies",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "svwb-offline-nagaoka-2026-09-13-2026-09-13",
+   "event_id": "svwb-offline-nagaoka-2026-09-13",
+   "name": "Shadowverse: Worlds Beyond オフラインイベント (長岡)",
+   "kind": "ゲスト出演",
+   "date": "2026-09-13",
+   "url": "https://x.com/kamo_esports/status/2092575912617492667",
+   "note": "トチオーレ(新潟県長岡市)1F大ホール。定員64名・参加費無料。REJECT所属のあぐのむが特別招待ゲストとして来場。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "agunomu",
+     "player_name": "あぐのむ",
+     "role": "ゲスト"
+    }
+   ]
+  },
+  {
+   "key": "gal-to-kiremono-to-shadowverse-2026-09-15T20:00:00+09:00",
+   "event_id": "gal-to-kiremono-to-shadowverse",
+   "name": "ギャルと切れ者とシャドバ",
+   "kind": "番組",
+   "date": "2026-09-15",
+   "url": "https://abema.tv/channels/abema-special/slots/F5T7UE84YkCDro",
+   "note": "ABEMAの新番組(実況: 平岩康佑)。初回放送2026/9/1(火)よる8時〜、初回から3週連続放送(9/1・9/8・9/15)。たばた・Era53・Spiciesが出演。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "tabata",
+     "player_name": "たばた",
+     "role": "出演"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "出演"
+    },
+    {
+     "player_id": "spicies",
+     "player_name": "Spicies",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "myako-ramu-nani-shite-asobu-2026-09-17-2026-09-17T19:00:00+09:00",
+   "event_id": "myako-ramu-nani-shite-asobu-2026-09-17",
+   "name": "みゃことRaMuの何して遊ぶ？",
+   "kind": "配信",
+   "date": "2026-09-17",
+   "url": "",
+   "note": "みゃこ・RaMuの配信「みゃことRaMuの何して遊ぶ？」のシャドバ特訓企画。Girls Battle Fes Season3出場に向けて、もっちゃま・智念せいらが ねぎとら子・琥珀ウサギ にレクチャー。19:00スタート。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "mochama",
+     "player_name": "もっちゃま",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "seirachinen",
+     "player_name": "智念せいら",
+     "role": "コーチ"
+    }
+   ]
+  },
+  {
+   "key": "tgs2026-zeta-saikyo-bumon-2026-09-20-2026-09-20T12:30:00+09:00",
+   "event_id": "tgs2026-zeta-saikyo-bumon-2026-09-20",
+   "name": "TGS2026『ZETA 最強部門決定戦』",
+   "kind": "ゲスト出演",
+   "date": "2026-09-20",
+   "url": "https://x.com/tabe_tter/status/2093298208139333890",
+   "note": "東京ゲームショウ2026 DAY4。ZETA DIVISIONの『ZETA 最強部門決定戦』にtbtが出演。12:30〜13:15。",
+   "teams": [
+    "zeta-division"
+   ],
+   "participants": [
+    {
+     "player_id": "tbt",
+     "player_name": "TBT",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "shadowverse-de-asobou-mleague-2026-09-21-2026-09-21T18:50:00+09:00",
+   "event_id": "shadowverse-de-asobou-mleague-2026-09-21",
+   "name": "シャドバで遊ぼう 〜Mリーグ編〜",
+   "kind": "番組",
+   "date": "2026-09-21",
+   "url": "https://abema.tv/channels/mahjong/slots/94jdMEQM2Q19i7",
+   "note": "Mリーグ×シャドバのコラボ番組。全4話の特別シリーズで、初回は2026/9/21(日)18:50〜ABEMAで無料放送。プレイヤーは岡田紗佳(KADOKAWAサクラナイツ)・内川幸太郎(EX風林火山)・日向藍子(渋谷ABEMAS)・園田賢(赤坂ドリブンズ)、ゲスト解説は白鳥翔(渋谷ABEMAS)。第2〜4話の放送日は未告知。",
+   "teams": [],
+   "participants": []
+  },
+  {
+   "key": "cafebar-rage-st-pv-2026-09-23-2026-09-23T17:00:00+09:00",
+   "event_id": "cafebar-rage-st-pv-2026-09-23",
+   "name": "パブリックビューイング @Café&Bar RAGE ST",
+   "kind": "パブリックビューイング",
+   "date": "2026-09-23",
+   "url": "",
+   "note": "Café&Bar RAGE ST(JR池袋駅東口直結)での第8節前半パブリックビューイング。17:00 OPEN / 17:30〜21:30頃。入場は先着順、16:30から整理券を配布予定。Atom・TBT・ユーリ・Terarinaが来場。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "atom",
+     "player_name": "Atom",
+     "role": "出演"
+    },
+    {
+     "player_id": "tbt",
+     "player_name": "TBT",
+     "role": "出演"
+    },
+    {
+     "player_id": "yuuri",
+     "player_name": "ユーリ",
+     "role": "出演"
+    },
+    {
+     "player_id": "terarina",
+     "player_name": "Terarina",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "nekketsu-svtv-extra-2026-09-27-2026-09-27T19:00:00+09:00",
+   "event_id": "nekketsu-svtv-extra-2026-09-27",
+   "name": "熱血シャドバTVエクストラ",
+   "kind": "番組",
+   "date": "2026-09-27",
+   "url": "https://ps.shadowverse-wb.com/26-27/news/343/",
+   "note": "「熱血シャドバTV」のエクストラ版(〜プレミアシリーズ全力応援！〜)。9月末に実施する能力変更の情報を番組内で公開。Premier Series 27-28 新規参戦チームの追加発表も。9/27(日)19:00〜配信。",
+   "teams": [],
+   "participants": []
+  },
+  {
+   "key": "girls-battle-fes-s3-qualifier-2026-10-04-2026-10-04",
+   "event_id": "girls-battle-fes-s3-qualifier-2026-10-04",
+   "name": "Girls Battle Fes Season 3 予選",
+   "kind": "大会",
+   "date": "2026-10-04",
+   "url": "",
+   "note": "Girls Battle Fes Season 3 予選。出場者は告知され次第ひも付ける。",
+   "teams": [],
+   "participants": []
+  },
+  {
+   "key": "kang-cup-special-fes-2026-10-10-2026-10-10",
+   "event_id": "kang-cup-special-fes-2026-10-10",
+   "name": "kanG杯 Special Fes. powered by Shadowverse Vision",
+   "kind": "大会",
+   "date": "2026-10-10",
+   "url": "https://x.com/kanG_Cup_sv/status/2091128248340021533",
+   "note": "コミュニティ大会「kanG杯 Special Fes.」(powered by Shadowverse Vision)。10月10日(土)開催。出場者は告知され次第ひも付ける。",
+   "teams": [],
+   "participants": []
+  },
+  {
+   "key": "lvh-gaming-academy-2-2026-10-10-2026-10-10",
+   "event_id": "lvh-gaming-academy-2-2026-10-10",
+   "name": "レバンガ北海道『Shadowverse: Worlds Beyond』第二回ゲーミングアカデミー",
+   "kind": "イベント",
+   "date": "2026-10-10",
+   "url": "https://x.com/SonyStore_Sap/status/2105880100176818421",
+   "note": "会場: ソニーストア札幌。レバンガ北海道のrikka・Hirobosuに直接コツを学べるイベント。見学も可だが申し込み必須。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "rikka",
+     "player_name": "rikka",
+     "role": "講師"
+    },
+    {
+     "player_id": "hirobosu",
+     "player_name": "Hirobosu",
+     "role": "講師"
+    }
+   ]
+  },
+  {
+   "key": "isyu-gamer-saikyo-moba-2026-10-12-2026-10-12T18:00:00+09:00",
+   "event_id": "isyu-gamer-saikyo-moba-2026-10-12",
+   "name": "異種ゲーマー最強決定戦 MOBAゲーマー編",
+   "kind": "番組",
+   "date": "2026-10-12",
+   "url": "https://x.com/shadowverse_jp/status/2107056005288993260",
+   "note": "MOBA界を代表する8名がシャドバWBで対決する企画。Premier Seriesの選手は各プレイヤーのコーチとして出演(解説: リグゼ、ゲスト: 神楽めあ、実況: 平岩康佑)。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "stylishdeko",
+     "player_name": "Stylish_deko",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "mingigod",
+     "player_name": "MingiGod",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "chappy",
+     "player_name": "Chappy",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "hirobosu",
+     "player_name": "Hirobosu",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "tsukiakamen",
+     "player_name": "つきあかめん",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "tbt",
+     "player_name": "TBT",
+     "role": "コーチ"
+    },
+    {
+     "player_id": "takumi",
+     "player_name": "拓海",
+     "role": "コーチ"
+    }
+   ]
+  },
+  {
+   "key": "edion-yokohama-dfm-2026-10-24-2026-10-24",
+   "event_id": "edion-yokohama-dfm-2026-10-24",
+   "name": "エディオン横浜西口本店 × DFM イベント",
+   "kind": "ゲスト出演",
+   "date": "2026-10-24",
+   "url": "https://x.com/edion_yoko_nisi/status/2105228803064963502",
+   "note": "エディオン横浜西口本店とDetonatioN FocusMeのコラボイベントに、ユーリ・ミル・かなでがゲスト出演。イベント詳細は後日発表。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "yuuri",
+     "player_name": "ユーリ",
+     "role": "ゲスト"
+    },
+    {
+     "player_id": "mill",
+     "player_name": "ミル",
+     "role": "ゲスト"
+    },
+    {
+     "player_id": "kanade",
+     "player_name": "かなで",
+     "role": "ゲスト"
+    }
+   ]
+  },
+  {
+   "key": "girls-battle-fes-s3-final-2026-10-24-2026-10-24",
+   "event_id": "girls-battle-fes-s3-final-2026-10-24",
+   "name": "Girls Battle Fes Season 3 決勝",
+   "kind": "大会",
+   "date": "2026-10-24",
+   "url": "",
+   "note": "Girls Battle Fes Season 3 決勝。出場者は告知され次第ひも付ける。",
+   "teams": [],
+   "participants": []
+  },
+  {
+   "key": "rage-2026-s3-finals-2026-10-25-2026-10-25",
+   "event_id": "rage-2026-s3-finals-2026-10-25",
+   "name": "RAGE Shadowverse Japan Championship 2026 Season 3 Grand Finals",
+   "kind": "大会",
+   "date": "2026-10-25",
+   "url": "",
+   "note": "RAGE Shadowverse Japan Championship 2026 Season 3 の Grand Finals(都内スタジオ)。Premier Seriesからまっつ・ぱらちゃんが出場。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "mattsu",
+     "player_name": "まっつ",
+     "role": ""
+    },
+    {
+     "player_id": "parachan",
+     "player_name": "ぱらちゃん",
+     "role": ""
+    }
+   ]
+  },
+  {
+   "key": "cafebar-rage-st-pv-2026-11-11-2026-11-11T17:00:00+09:00",
+   "event_id": "cafebar-rage-st-pv-2026-11-11",
+   "name": "パブリックビューイング @Café&Bar RAGE ST",
+   "kind": "パブリックビューイング",
+   "date": "2026-11-11",
+   "url": "",
+   "note": "Café&Bar RAGE STでの第11節前半パブリックビューイング。17:00 OPEN / 17:30〜21:30頃。入場は先着順、16:30から整理券を配布予定。1人1オーダー以上。マイト・Era53のほか、みゃこ・RaMuが来場し「みゃことRaMuの何して遊ぶ？」のLIVE配信も実施予定。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "maito",
+     "player_name": "マイト",
+     "role": "出演"
+    },
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "出演"
+    }
+   ]
+  },
+  {
+   "key": "lvh-gaming-academy-3-2026-12-13-2026-12-13T12:00:00+09:00",
+   "event_id": "lvh-gaming-academy-3-2026-12-13",
+   "name": "レバンガ北海道『Shadowverse: Worlds Beyond』第3回ゲーミングアカデミー",
+   "kind": "イベント",
+   "date": "2026-12-13",
+   "url": "",
+   "note": "レバンガ北海道のEra53・Hirobosuによる直接コーチング(各回4名・先着、90分)。12:00〜13:30 / 14:30〜16:00 GrandMasterクラス、17:00〜18:30 Masterクラス。11:00〜11:40はフリー対戦(コーチングなし)。見学(定員10名)も申し込み制。",
+   "teams": [],
+   "participants": [
+    {
+     "player_id": "era53",
+     "player_name": "Era53",
+     "role": "講師"
+    },
+    {
+     "player_id": "hirobosu",
+     "player_name": "Hirobosu",
+     "role": "講師"
+    }
+   ]
+  }
+ ]
+}
