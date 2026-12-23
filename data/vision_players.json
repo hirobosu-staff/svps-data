@@ -1,0 +1,113 @@
+{
+ "updated": "2026-12-23",
+ "players": {
+  "Atom": {
+   "player_id": "atom",
+   "achievements": [
+    "プロリーグ優勝2回"
+   ]
+  },
+  "CQCQ": {
+   "player_id": "cqcq",
+   "achievements": [
+    "CR最終1位×6"
+   ]
+  },
+  "Mishadow51": {
+   "player_id": "mishadow51",
+   "achievements": [
+    "SVWB WGP 2025 準優勝",
+    "SNC 2025 優勝"
+   ]
+  },
+  "TBT": {
+   "player_id": "tbt",
+   "achievements": [
+    "RAGE 2023 Summer 準優勝",
+    "Invitational 2024 3位タイ",
+    "LCQ 2025 3位タイ"
+   ]
+  },
+  "glory": {
+   "player_id": "glory",
+   "achievements": [
+    "Hearthstone 2020 World Champion"
+   ]
+  },
+  "あぐのむ": {
+   "player_id": "agunomu",
+   "achievements": [
+    "Shadowverse World Grand Prix 2025 3位",
+    "RSPL 2025 Season年間CHAMPION"
+   ]
+  },
+  "たばた": {
+   "player_id": "tabata",
+   "achievements": [
+    "RAGE 2019 Spring Champion",
+    "WGP2019 5位",
+    "プロリーグ20-21season優勝",
+    "プロツアー22-23 2位",
+    "プロリーグ2025優勝"
+   ]
+  },
+  "ねぎま": {
+   "player_id": "negima",
+   "achievements": [
+    "WorldGrandPrix 2021準優勝",
+    "RAGE 2020 spring 優勝",
+    "RAGE Shadowverse 2022 winter ファイナリスト"
+   ]
+  },
+  "ぱらちゃん": {
+   "player_id": "parachan",
+   "achievements": [
+    "RAGE2022Spring準優勝",
+    "Shadowverse Invitational 2023準優勝"
+   ]
+  },
+  "ふぇぐ": {
+   "player_id": "feg",
+   "achievements": [
+    "WorldGrandPrix2018優勝"
+   ]
+  },
+  "ふえた": {
+   "player_id": "fueta",
+   "achievements": [
+    "RAGE 3位×2",
+    "Extra Championship 2025大阪 優勝"
+   ]
+  },
+  "まっつ": {
+   "player_id": "mattsu",
+   "achievements": [
+    "RAGE Shadowverse Pro League 20-21 年間優勝",
+    "RAGE Shadowverse 2023 Winter ファイナリスト",
+    "Shadowverse ECS 2025 北海道 Top8"
+   ]
+  },
+  "ヘイム": {
+   "player_id": "heimu",
+   "achievements": [
+    "RAGE2020winterファイナリスト",
+    "RAGE2021Winter3位タイ",
+    "RSPT22-23 4th season 優勝",
+    "RSPT22-23 5th season 優勝",
+    "RSPT22-23MVP"
+   ]
+  },
+  "ユーリ": {
+   "player_id": "yuuri",
+   "achievements": [
+    "Shadowverse World Grand Prix 2025 優勝"
+   ]
+  },
+  "拓海": {
+   "player_id": "takumi",
+   "achievements": [
+    "RAGE Shadowverse BOS 優勝"
+   ]
+  }
+ }
+}

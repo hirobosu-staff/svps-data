@@ -20,6 +20,13 @@
          "events": [{"key", "event_id", "name", "kind", "date", "url", "note", "teams": [チームID],
                      "participants": [{"player_id", "player_name", "role"}]}]}
         一度取れた予定は、ページから消えても残す（key で上書きする）。
+        2026-12-23 から、選手ごとのページ（/players/{id}）の出演カレンダー（7月から翌月まで全部の月がページに入っている）も読み、
+        その選手のページに出ている予定には "listed_players": [選手名] を付ける。チーム単位の予定（公開スクリムなど、
+        participants が空でチームだけ入っているもの）は、そのチームの選手全員のページに出るので、選手ごとの出演として数えられる。
+        選手ページのカレンダーの tournaments（大会の開催日）は全選手で同じ一覧で、出場の記録ではないため使わない。
+    data/vision_players.json … 選手ページの「主な実績」（2026-12-23〜）
+        {"updated": "YYYY-MM-DD", "players": {選手名: {"player_id", "achievements": [文字列]}}}
+        「主な実績」の欄が無い選手は入れない。ページは表示用の部品の形なので、見出し「主な実績」の後ろの li の key を読む
 
 使うところ:
     build_contribution.py … 主な配信先が Bilibili の選手（Mishadow51）の投稿動画の再生数（scrape_bilibili.py が
@@ -34,6 +41,8 @@ import json
 import os
 import re
 import sys
+import time
+from collections import defaultdict
 
 import requests
 
@@ -43,6 +52,8 @@ BASE = "https://shadowverse-vision.com"
 UA = "svps-data (https://hirobosu-staff.github.io/svps-data/)"
 CHANNELS_OUT = os.path.join(DATA_DIR, "vision_channels.json")
 EVENTS_OUT = os.path.join(DATA_DIR, "vision_events.json")
+PLAYERS_OUT = os.path.join(DATA_DIR, "vision_players.json")
+ACHIEVE_LI_RE = re.compile(r'\["\$","li","((?:[^"\\]|\\.)*)"')
 PUSH_RE = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
 CHANNEL_RE = re.compile(r'\{"playerId":"')
 EVENT_RE = re.compile(r'\{"key":"[^"]+","eventId":"')
@@ -120,39 +131,108 @@ def scrape_channels(names, date):
           f"Bilibili {sum(c['platform'] == 'bilibili' for c in channels)}）")
 
 
+def event_row(o, names):
+    """出演カレンダーの予定1件（/schedule と選手ページで同じ形）を保存する形にする。"""
+    parts = []
+    for p in o.get("participants") or []:
+        pl = p.get("player") if isinstance(p, dict) else None
+        if not isinstance(pl, dict) or not pl.get("id"):
+            continue
+        parts.append({"player_id": pl["id"], "player_name": names.get(pl["id"], pl.get("name")),
+                      "role": undef(p.get("role")) or ""})
+    teams = undef(o.get("teams"))
+    return {
+        "key": o["key"], "event_id": undef(o.get("eventId")), "name": undef(o.get("eventName")) or "",
+        "kind": undef(o.get("kind")) or "", "date": undef(o.get("dateKey")) or (undef(o.get("date")) or "")[:10],
+        "url": undef(o.get("url")) or "", "note": undef(o.get("note")) or "",
+        "teams": [t["id"] for t in teams if isinstance(t, dict) and t.get("id")] if isinstance(teams, list) else [],
+        "participants": parts,
+    }
+
+
 def scrape_events(names, date):
     text = page_data("/schedule")
     found = {}
     for o in objects(text, EVENT_RE):
-        parts = []
-        for p in o.get("participants") or []:
-            pl = p.get("player") if isinstance(p, dict) else None
-            if not isinstance(pl, dict) or not pl.get("id"):
-                continue
-            parts.append({"player_id": pl["id"], "player_name": names.get(pl["id"], pl.get("name")),
-                          "role": undef(p.get("role")) or ""})
-        teams = undef(o.get("teams"))
-        found[o["key"]] = {
-            "key": o["key"], "event_id": undef(o.get("eventId")), "name": undef(o.get("eventName")) or "",
-            "kind": undef(o.get("kind")) or "", "date": undef(o.get("dateKey")) or (undef(o.get("date")) or "")[:10],
-            "url": undef(o.get("url")) or "", "note": undef(o.get("note")) or "",
-            "teams": [t["id"] for t in teams if isinstance(t, dict) and t.get("id")] if isinstance(teams, list) else [],
-            "participants": parts,
-        }
+        found[o["key"]] = event_row(o, names)
     if not found:
         raise RuntimeError("予定が1件も取れない（ページの作りが変わった可能性）")
     events = {e["key"]: e for e in load_json(EVENTS_OUT, {}).get("events", [])}
     added = sum(1 for k in found if k not in events)
+    for k, e in found.items():
+        if events.get(k, {}).get("listed_players"):
+            e["listed_players"] = events[k]["listed_players"]  # 選手ページから付けた分は残す
     events.update(found)
     save_json(EVENTS_OUT, {"updated": date, "events": sorted(events.values(), key=lambda e: (e["date"], e["key"]))})
     print(f"[vision] 予定 {len(found)}件（新しく{added}件、合計{len(events)}件）")
+
+
+MONTHS_RE = re.compile(r'\{"months":\[')
+
+
+def achievements(text):
+    """選手ページの「主な実績」の項目（見出しの後ろ、次の section までの li）を返す。"""
+    i = text.find('"children":"主な実績"')
+    if i < 0:
+        return []
+    end = text.find('["$","section"', i)
+    seg = text[i:end if end > 0 else i + 5000]
+    return [json.loads('"' + m + '"') for m in ACHIEVE_LI_RE.findall(seg)]
+
+
+def scrape_player_pages(names, date):
+    """選手ページの出演カレンダー（appearances）を読み、vision_events.json に listed_players を足す。"""
+    ids = set(names)
+    for c in load_json(CHANNELS_OUT, {}).get("channels", []):
+        if c.get("player_id"):
+            ids.add(c["player_id"])
+    events = {e["key"]: e for e in load_json(EVENTS_OUT, {}).get("events", [])}
+    listed = defaultdict(set)
+    achieve = {}
+    ok = 0
+    for pid in sorted(ids):
+        try:
+            text = page_data(f"/players/{pid}")
+        except requests.RequestException as e:
+            print(f"[vision] 選手ページ {pid} を読めない: {e}", file=sys.stderr)
+            continue
+        ach = achievements(text)
+        if ach:
+            achieve[names.get(pid, pid)] = {"player_id": pid, "achievements": ach}
+        cal = next(objects(text, MONTHS_RE), None)
+        if not cal or not isinstance(cal.get("months"), list):
+            continue
+        ok += 1
+        name = names.get(pid, pid)
+        for m in cal["months"]:
+            for week in m.get("weeks") or []:
+                for day in week or []:
+                    if not isinstance(day, dict):
+                        continue
+                    for o in day.get("appearances") or []:
+                        if not isinstance(o, dict) or not o.get("key"):
+                            continue
+                        listed[o["key"]].add(name)
+                        if o["key"] not in events:
+                            events[o["key"]] = event_row(o, names)
+        time.sleep(0.5)
+    if ok < len(ids) // 2:
+        raise RuntimeError(f"選手ページのカレンダーが{ok}/{len(ids)}人分しか読めない（ページの作りが変わった可能性）")
+    for key, ps in listed.items():
+        old = set(events[key].get("listed_players") or [])
+        events[key]["listed_players"] = sorted(old | ps)
+    save_json(EVENTS_OUT, {"updated": date, "events": sorted(events.values(), key=lambda e: (e["date"], e["key"]))})
+    if achieve:  # 1人も取れないときはページの作りが変わった可能性があるので、前のファイルを残す
+        save_json(PLAYERS_OUT, {"updated": date, "players": dict(sorted(achieve.items()))})
+    print(f"[vision] 主な実績 {len(achieve)}人")
+    print(f"[vision] 選手ページ {ok}/{len(ids)}人分、選手の出演 {sum(len(v) for v in listed.values())}件")
 
 
 def main():
     names = {p["ps_slug"]: p["player_name"] for p in load_players() if p.get("ps_slug")}
     date = today_str()
     failed = 0
-    for fn in (scrape_channels, scrape_events):
+    for fn in (scrape_channels, scrape_events, scrape_player_pages):
         try:
             fn(names, date)
         except (requests.RequestException, RuntimeError, ValueError) as e:

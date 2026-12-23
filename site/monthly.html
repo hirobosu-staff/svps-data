@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月間指標ランキング | Shadowverse Premier Series 26-27 選手データ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* このページだけの見た目（他のページには影響しない） */
+.mr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.mr-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.mr-card h3 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.mr-card h3 small { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.mr-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mr-card td { padding: 5px 4px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
+.mr-card td.r { width: 28px; color: var(--text-muted); text-align: right; padding-right: 8px; }
+.mr-card tr.top td.r { color: #111827; font-weight: 700; }
+.mr-card td.v { text-align: right; white-space: nowrap; font-weight: 600; }
+.mr-card td.prev { text-align: right; white-space: nowrap; font-size: 11px; color: var(--text-muted); width: 64px; }
+.mr-group { font-size: 16px; margin: 22px 0 10px; }
+.mr-note { color: var(--text-muted); font-size: 12px; line-height: 1.7; margin-top: 18px; }
+.mr-empty { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+.mr-card a { color: inherit; text-decoration: none; }
+.mr-card a:hover { text-decoration: underline; }
+.team-select-btn { text-decoration: none; }
+.mr-more td { color: var(--text-muted); font-size: 12px; text-align: center; }
+.mr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn active" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// 月間指標ランキング（2026-12-23〜）。月を選ぶと、PS成績・配信・視聴・フォロワーの指標ごとに上位10人を並べる。
+// 元データは scripts/build_monthly.py が作る data/monthly.json。順位はここで付ける（同じ値は同じ順位）。
+// 前の月の順位も横に出す（前の月に値が無ければ「-」）。
+const MONTHLY_URL = "data/monthly.json";
+const TOP_N = 10;
+let MR = null;
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtV(v, unit) {
+  const n = Number(v);
+  const s = unit === "%" || unit === "時間" ? n.toFixed(1) : Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  return unit === "%" ? `${s}%` : `${s}${unit}`;
+}
+function ranked(month, key, team) {
+  const rows = Object.entries(MR.players)
+    .filter(([, p]) => (!team || p.team === team) && p.months[month] && p.months[month][key] !== undefined)
+    .map(([name, p]) => ({ name, team: p.team, v: p.months[month][key] }));
+  rows.sort((a, b) => b.v - a.v);
+  rows.forEach(r => { r.rank = 1 + rows.filter(x => x.v > r.v).length; });
+  return rows;
+}
+function render(month, team) {
+  const app = document.getElementById("app");
+  const idx = MR.months.indexOf(month), prev = idx > 0 ? MR.months[idx - 1] : null;
+  const label = m => `${m.slice(0, 4)}年${Number(m.slice(5))}月`;
+  const groups = [...new Set(MR.metrics.map(m => m.group))];
+  const teams = [...new Set(Object.values(MR.players).map(p => p.team))].filter(Boolean);
+  app.innerHTML = `
+    <div class="team-select-row" style="margin-bottom:14px;">
+      <a class="team-select-btn" href="streams.html">月別ランキング</a>
+      <a class="team-select-btn" href="periods.html">期間比較</a>
+      <a class="team-select-btn active" href="monthly.html" style="background:var(--accent);color:#fff;border-color:transparent;">月間指標ランキング</a>
+    </div>
+    <div class="control-row">
+      <div class="control-group"><label for="mrMonth">月</label>
+        <select id="mrMonth">${[...MR.months].reverse().map(m => `<option value="${m}" ${m === month ? "selected" : ""}>${label(m)}</option>`).join("")}</select></div>
+      <div class="control-group"><label for="mrTeam">チーム</label>
+        <select id="mrTeam"><option value="">全チーム</option>${teams.map(t => `<option value="${t}" ${t === team ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    </div>
+    ${groups.map(g => `<h2 class="mr-group">${esc(g)}</h2><div class="mr-grid">${MR.metrics.filter(m => m.group === g).map(m => {
+      const rows = ranked(month, m.key, team);
+      const prevRank = prev ? Object.fromEntries(ranked(prev, m.key, team).map(r => [r.name, r.rank])) : {};
+      // 同じ値の選手が多いと長くなるので、表に出すのは TOP_N 行まで。残りの同順位は人数だけ出す
+      const inRank = rows.filter(r => r.rank <= TOP_N), top = inRank.slice(0, TOP_N), rest = inRank.length - top.length;
+      return `<div class="mr-card"><h3>${esc(m.label)}<small>${rows.length}人${prev ? "・右は前月の順位" : ""}</small></h3>
+        ${top.length ? `<table><tbody>${top.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="r">${r.rank}</td>
+          <td><span class="mr-dot" style="background:${TEAM_COLORS[r.team] || "#888"}"></span><a href="player.html?name=${encodeURIComponent(r.name)}">${esc(r.name)}</a></td>
+          <td class="v">${fmtV(r.v, m.unit)}</td>${prev ? `<td class="prev">${prevRank[r.name] ? `${prevRank[r.name]}位` : "-"}</td>` : ""}</tr>`).join("")}
+          ${rest ? `<tr class="mr-more"><td colspan="${prev ? 4 : 3}">ほかに${top[top.length - 1].rank}位が${rest}人</td></tr>` : ""}</tbody></table>`
+          : `<div class="mr-empty">この月の記録はありません</div>`}</div>`;
+    }).join("")}</div>`).join("")}
+    <p class="mr-note">
+      月は日本時間です。PS成績は個人戦（バトル）の結果で、勝率は2戦以上の選手だけを並べます。<br>
+      配信は10分以上の配信で、YouTube・Twitch・Bilibiliを合わせています。再生数はその月に始まった配信の今の再生数の合計で、Twitchは平均同接と配信時間から換算した値です。<br>
+      平均同接・最大同接は、配信中に記録した同時視聴者数（記録できた時間が5割以上の配信。2026年11月下旬から）です。平均同接は配信時間で重み付けした平均です。<br>
+      フォロワーの増加は、その月の最初と最後の記録の差です（記録が7日未満の月は出しません。記録は2026年7月26日から）。
+    </p>`;
+  const go = () => {
+    const m = document.getElementById("mrMonth").value, t = document.getElementById("mrTeam").value;
+    history.replaceState(null, "", `?month=${m}${t ? `&team=${t}` : ""}`);
+    render(m, t);
+  };
+  document.getElementById("mrMonth").onchange = go;
+  document.getElementById("mrTeam").onchange = go;
+}
+async function boot() {
+  try {
+    const r = await fetch(MONTHLY_URL);
+    if (!r.ok) throw new Error(`monthly.json fetch failed: ${r.status}`);
+    MR = await r.json();
+  } catch (err) {
+    document.getElementById("app").innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const q = new URLSearchParams(location.search);
+  const month = MR.months.includes(q.get("month")) ? q.get("month") : MR.months[MR.months.length - 1];
+  render(month, q.get("team") || "");
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人比較 | Shadowverse Premier Series 26-27 選手データ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* このページだけの見た目（他のページには影響しない） */
+.rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.rv-head select { font-size: 15px; padding: 6px 10px; }
+.rv-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.rv-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.rv-box h3 { font-size: 15px; margin: 0 0 8px; }
+.rv-box.good h3 { color: #047857; }
+.rv-box.bad h3 { color: #b91c1c; }
+.rv-box li { font-size: 14px; line-height: 1.6; margin-bottom: 4px; }
+.rv-box .sub { color: var(--text-muted); font-size: 12px; }
+.rv-table { width: 100%; min-width: 860px; table-layout: fixed; border-collapse: collapse; font-size: 14px; margin-bottom: 22px; }
+.rv-table.metrics th:nth-child(1) { width: 27%; } .rv-table.metrics th:nth-child(2) { width: 11%; } .rv-table.metrics th:nth-child(3) { width: 8%; }
+.rv-table.metrics th:nth-child(4) { width: 13%; } .rv-table.metrics th:nth-child(5) { width: 11%; } .rv-table.metrics th:nth-child(6) { width: 17%; }
+.rv-table.metrics th:nth-child(7) { width: 7%; } .rv-table.metrics th:nth-child(8) { width: 8%; }
+.rv-table.events { min-width: 0; table-layout: auto; }
+@media (max-width: 768px) { .rv-sum { grid-template-columns: 1fr; } }
+.rv-table th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.rv-table td { padding: 7px 8px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
+.rv-table td.n { text-align: right; white-space: nowrap; }
+.rv-bar { position: relative; width: 100%; max-width: 140px; height: 8px; background: #eef0f2; border-radius: 4px; }
+.rv-bar i { position: absolute; top: -3px; width: 4px; height: 14px; border-radius: 2px; background: #111827; }
+.rv-mark { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.rv-mark.good { color: #047857; }
+.rv-mark.bad { color: #b91c1c; }
+.rv-group { font-size: 16px; margin: 18px 0 6px; }
+.rv-note { color: var(--text-muted); font-size: 12px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn active" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// 個人比較（2026-12-23〜）。1人の選手を全選手と項目ごとに比べ、強み（上位の項目）と課題（下位の項目）を出す。
+// 元データは scripts/build_review.py が作る data/review.json。順位・判定はここで計算する。
+// 判定: 値のある選手の中で上位4分の1なら「強み」、下位4分の1なら「課題」。
+// 同じ値の選手は同じ順位（上に何人いるか＋1）。
+const REVIEW_URL = "data/review.json";
+const DEFAULT_PLAYER = "Hirobosu";
+const PERIOD_LABEL = { x: "Xフォロワー", yt: "YouTube登録者" };
+const md = d => d.slice(5).replace("-", "/");
+// 伸びた時期: 一番増えた2週間と、全選手の中で上位4分の1に入った月
+function periodGood(me) {
+  const out = [];
+  Object.entries(me.periods || {}).forEach(([k, v]) => {
+    const b = v.best;
+    if (b && b.rank <= Math.ceil(b.n / 4)) out.push({ score: b.rank / b.n, html: `<li><b>${PERIOD_LABEL[k]}が大きく伸びた2週間</b> ${md(b.from)}〜${md(b.to)}に${b.inc.toLocaleString()}人増（${b.pct}%）、同じ期間で${b.n}人中${b.rank}位</li>` });
+    (v.months || []).filter(m => m.inc > 0 && m.rank <= Math.ceil(m.n / 4)).forEach(m => out.push({ score: m.rank / m.n + 0.01, html: `<li><b>${PERIOD_LABEL[k]}がよく伸びた月</b> ${Number(m.month.slice(5))}月に${m.inc.toLocaleString()}人増、その月の${m.n}人中${m.rank}位</li>` }));
+  });
+  return out.sort((a, b) => a.score - b.score);
+}
+let RV = null;
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtVal(v, unit) {
+  if (v === null || v === undefined) return "-";
+  const n = Number(v);
+  const s = unit === "%" ? n.toFixed(1) : unit === "時間" ? n.toFixed(1) : Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${s}${unit === "%" ? "%" : unit}`;
+}
+function median(a) {
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null;
+}
+// 項目ごとの順位など
+function evaluate(name) {
+  const me = RV.players[name];
+  const mates = Object.entries(RV.players).filter(([, p]) => p.team === me.team);
+  return RV.items.map(it => {
+    const all = Object.entries(RV.players).filter(([, p]) => p[it.key] !== null && p[it.key] !== undefined).map(([n, p]) => [n, Number(p[it.key]) * it.dir]);
+    const v = me[it.key];
+    if (v === null || v === undefined) return { it, v: null, n: all.length };
+    const mine = Number(v) * it.dir;
+    const rank = 1 + all.filter(([, x]) => x > mine).length;
+    const top = Math.max(...all.map(a => a[1]));
+    const tops = all.filter(a => a[1] === top).map(a => a[0]);
+    const best = [tops.length > 1 ? `${tops.length}人が同じ値` : tops[0], top];
+    const tv = mates.map(([, p]) => p[it.key]).filter(x => x !== null && x !== undefined).map(Number);
+    const teamRank = 1 + tv.filter(x => x * it.dir > mine).length;
+    const q = Math.ceil(all.length / 4);
+    const mark = all.length >= 8 && rank <= q && mine > Math.min(...all.map(a => a[1])) ? "good" : all.length >= 8 && rank > all.length - q ? "bad" : "";
+    return { it, v, n: all.length, rank, best, med: median(all.map(a => a[1] * it.dir)), teamRank, teamN: tv.length, mark,
+      pos: all.length > 1 ? (all.length - rank) / (all.length - 1) : 0.5 };
+  });
+}
+// アベレージ: 項目ごとの全体の中の位置（1位が100、最下位が0）を、分類ごと・全項目で平均する。
+// 分類ごとの平均を全選手で並べ、その中での順位も出す（貢献度のような配点ではなく、どの項目も同じ重み）
+const AVG_GROUPS = [["競技", ["競技"]], ["人気と伸び", ["フォロワー", "伸び"]], ["配信と動画", ["配信の量", "配信の反響", "動画", "やり方"]], ["活動", ["チーム活動", "越境活動", "企業活動"]]];
+function averages() {
+  const names = Object.keys(RV.players), score = {};
+  names.forEach(n => score[n] = {});
+  RV.items.filter(it => it.group !== "総合").forEach(it => {
+    const all = names.filter(n => RV.players[n][it.key] !== null && RV.players[n][it.key] !== undefined).map(n => [n, Number(RV.players[n][it.key]) * it.dir]);
+    if (all.length < 8) return;
+    // 同じ値の選手は、その中のまん中の位置にする（0件の選手が大勢いる項目で、0件でも高く出ないように）
+    all.forEach(([n, v]) => { const below = all.filter(([, x]) => x < v).length, same = all.filter(([, x]) => x === v).length; score[n][it.key] = (below + (same - 1) / 2) / (all.length - 1) * 100; });
+  });
+  const res = {};
+  names.forEach(n => {
+    const r = {};
+    AVG_GROUPS.forEach(([g, gs]) => {
+      const vals = RV.items.filter(it => gs.includes(it.group) && score[n][it.key] !== undefined).map(it => score[n][it.key]);
+      r[g] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    });
+    const all = Object.values(score[n]);
+    r["全項目"] = all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
+    res[n] = r;
+  });
+  const rank = (n, g) => 1 + names.filter(m => res[m][g] !== null && res[m][g] > res[n][g]).length;
+  return { res, rank, n: names.length };
+}
+function avgHTML(name) {
+  const A = averages(), cols = [...AVG_GROUPS.map(g => g[0]), "全項目"];
+  return `<h3 class="rv-group">アベレージ</h3>
+  <div style="overflow-x:auto"><table class="rv-table events"><thead><tr><th></th>${cols.map(c => `<th class="n">${c}</th>`).join("")}</tr></thead><tbody>
+  <tr><td>平均の位置</td>${cols.map(c => `<td class="n"><b>${A.res[name][c] === null ? "-" : A.res[name][c].toFixed(1)}</b></td>`).join("")}</tr>
+  <tr><td>全選手の中での順位</td>${cols.map(c => `<td class="n">${A.res[name][c] === null ? "-" : `${A.rank(name, c)} / ${A.n}`}</td>`).join("")}</tr>
+  </tbody></table></div>
+  <p class="rv-note">項目ごとの全体の中の位置（1位が100、最下位が0。同じ値の選手はその中のまん中）を平均したものです。どの項目も同じ重みで、得意・不得意の偏りが少ないほど高くなります（貢献度は配点つきの合計なので考え方が違います）。</p>`;
+}
+function line(r) {
+  return `<li><b>${esc(r.it.label)}</b> ${fmtVal(r.v, r.it.unit)}（${r.n}人中${r.rank}位）<div class="sub">全体の中央値 ${fmtVal(r.med, r.it.unit)}、1位 ${esc(r.best[0])} ${fmtVal(r.best[1] * r.it.dir, r.it.unit)}、チーム内 ${r.teamN}人中${r.teamRank}位</div></li>`;
+}
+function render(name) {
+  const app = document.getElementById("app");
+  const me = RV.players[name];
+  const rs = evaluate(name);
+  const good = rs.filter(r => r.mark === "good").sort((a, b) => a.rank / a.n - b.rank / b.n);
+  const bad = rs.filter(r => r.mark === "bad").sort((a, b) => b.rank / b.n - a.rank / a.n);
+  const groups = [...new Set(RV.items.map(it => it.group))];
+  const names = Object.keys(RV.players).sort((a, b) => RV.players[a].team.localeCompare(RV.players[b].team) || a.localeCompare(b));
+  app.innerHTML = `
+  <div class="rv-head">
+    <h2 style="margin:0">個人比較</h2>
+    <select id="rvPlayer">${names.map(n => `<option value="${esc(n)}" ${n === name ? "selected" : ""}>${esc(n)}（${esc(RV.players[n].team)}）</option>`).join("")}</select>
+    <a href="player.html?name=${encodeURIComponent(name)}">選手詳細を開く</a>
+    <span class="rv-note">データの日付 ${esc(RV.updated)}</span>
+  </div>
+  <div class="rv-sum">
+    <div class="rv-box good"><h3>強み（${good.length}項目）</h3><ul>${good.map(line).join("") || "<li>なし</li>"}</ul>
+      ${periodGood(me).length ? `<h3 style="margin-top:12px">好調だった時期</h3><ul>${periodGood(me).map(x => x.html).join("")}</ul>` : ""}</div>
+    <div class="rv-box bad"><h3>課題（${bad.length}項目）</h3><ul>${bad.map(line).join("") || "<li>なし</li>"}</ul></div>
+  </div>
+  ${me.achievements && me.achievements.length || me.best_rating_at ? `<h3 class="rv-group">経歴</h3><p class="rv-note" style="font-size:13px;color:inherit">${me.achievements && me.achievements.length ? `主な実績（Shadowverse Vision）: ${me.achievements.map(esc).join("、")}<br>` : ""}${me.best_rating_at ? `ランクマッチの最高レート: ${esc(me.best_rating)}（${esc(me.best_rating_at)}）、100位以内 ${me.ladder_all}回（記録のある全期間）` : ""}</p>` : ""}
+  ${avgHTML(name)}
+  ${groups.map(g => `<h3 class="rv-group">${esc(g)}</h3>
+  <div style="overflow-x:auto"><table class="rv-table metrics"><thead><tr><th>項目</th><th class="n">${esc(name)}</th><th class="n">順位</th><th>全体の中の位置</th><th class="n">全体の中央値</th><th>1位</th><th class="n">チーム内</th><th></th></tr></thead><tbody>
+  ${rs.filter(r => r.it.group === g).map(r => r.v === null ? `<tr><td>${esc(r.it.label)}</td><td class="n">-</td><td class="n" colspan="6" style="text-align:left;color:var(--text-muted)">データなし</td></tr>` : `
+    <tr><td>${esc(r.it.label)}</td><td class="n"><b>${fmtVal(r.v, r.it.unit)}</b></td><td class="n">${r.rank} / ${r.n}</td>
+    <td><div class="rv-bar"><i style="left:calc(${(r.pos * 100).toFixed(1)}% - 2px)"></i></div></td>
+    <td class="n">${fmtVal(r.med, r.it.unit)}</td><td>${esc(r.best[0])} ${fmtVal(r.best[1] * r.it.dir, r.it.unit)}</td><td class="n">${r.teamRank} / ${r.teamN}</td>
+    <td>${r.mark ? `<span class="rv-mark ${r.mark}">${r.mark === "good" ? "強み" : "課題"}</span>` : ""}</td></tr>`).join("")}
+  </tbody></table></div>`).join("")}
+  <h3 class="rv-group">月ごとの伸び（全選手の中での順位）</h3>
+  <div style="overflow-x:auto"><table class="rv-table events"><thead><tr><th>指標</th>${[...new Set(Object.values(me.periods || {}).flatMap(v => (v.months || []).map(m => m.month)))].sort().map(mo => `<th class="n">${Number(mo.slice(5))}月</th>`).join("")}<th>一番増えた2週間</th></tr></thead><tbody>
+  ${Object.entries(me.periods || {}).map(([k, v]) => `<tr><td>${PERIOD_LABEL[k]}</td>${[...new Set(Object.values(me.periods).flatMap(x => (x.months || []).map(m => m.month)))].sort().map(mo => { const m = (v.months || []).find(x => x.month === mo); return `<td class="n">${m ? `${m.inc >= 0 ? "+" : ""}${m.inc.toLocaleString()}<div class="rv-note">${m.n}人中${m.rank}位</div>` : "-"}</td>`; }).join("")}
+    <td>${v.best ? `${md(v.best.from)}〜${md(v.best.to)} +${v.best.inc.toLocaleString()}（${v.best.n}人中${v.best.rank}位）` : "-"}</td></tr>`).join("")}
+  </tbody></table></div>
+  <p class="rv-note">月ごとの伸びは、その月の最初と最後の記録の差です（記録が7日未満の月は出しません）。7月は26日からです。</p>
+  <h3 class="rv-group">出演の記録（Shadowverse Vision の出演カレンダー）</h3>
+  ${me.events.length ? `<table class="rv-table events"><thead><tr><th>日付</th><th>種類</th><th>内容</th><th>役割</th></tr></thead><tbody>${me.events.sort((a, b) => a.date < b.date ? -1 : 1).map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.kind)}</td><td>${esc(e.name)}</td><td>${esc(e.role)}</td></tr>`).join("")}</tbody></table>` : `<p class="rv-note">記録なし</p>`}
+  <p class="rv-note">
+    判定は、値のある選手の中で上位4分の1を「強み」、下位4分の1を「課題」としています（同じ値は同じ順位）。全体の中の位置の線は、左が最下位、右が1位です。<br>
+    配信の量・反響（直近30日・6月21日から）と投稿動画の本数、出演の記録は Shadowverse Vision の集計です。ライブ配信の合計・中央値と投稿動画・ショートの再生数、チーム活動・他チームの選手との配信は貢献度と同じ数字です。<br>
+    越境活動は、他チームの選手との配信、アマチュアチーム・PS志望選手との対抗戦、番組・大会・ゲスト出演・公開スクリム。企業活動は、企業・店舗と組んだイベントとパブリックビューイングです。出演は、Shadowverse Vision の選手ページに出ている予定を数えます（公開スクリムなどチーム単位の予定は、チームの選手全員）。<br>
+    配信のやり方は、PS開幕（7月11日）以降の10分以上の配信から出しています。夜の割合は日本時間の19時台から23時台に始めた配信の割合です。
+  </p>`;
+  document.getElementById("rvPlayer").onchange = e => {
+    const n = e.target.value;
+    history.replaceState(null, "", `?name=${encodeURIComponent(n)}`);
+    render(n);
+  };
+}
+async function boot() {
+  try {
+    const r = await fetch(REVIEW_URL);
+    if (!r.ok) throw new Error(`review.json fetch failed: ${r.status}`);
+    RV = await r.json();
+  } catch (err) {
+    document.getElementById("app").innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const q = new URLSearchParams(location.search).get("name");
+  render(q && RV.players[q] ? q : DEFAULT_PLAYER);
+}
+boot();
+</script>
+</body>
+</html>

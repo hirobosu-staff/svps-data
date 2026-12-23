@@ -217,6 +217,12 @@ jobs:
         working-directory: scripts
         run: python update_history.py
 
+      - name: Record contribution history (contribution_history.csv)
+        # 貢献度の合計点と順位を日ごとに残す（2026-12-23〜）。サイトと同じ式で計算する（record_contribution.py 参照）
+        working-directory: scripts
+        run: python record_contribution.py
+        continue-on-error: true
+
       - name: Commit and push data
         run: |
           git config user.name "svps-tracker-bot"

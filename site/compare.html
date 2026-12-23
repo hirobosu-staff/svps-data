@@ -90,9 +90,10 @@ function drawCompareChart() {
     wrap.innerHTML = stateHTML("error", "グラフを表示できませんでした", "グラフの部品を読み込めませんでした。時間をおいて再読み込みしてください");
     return;
   }
-  wrap.innerHTML = `<canvas id="chart"></canvas>`;
+  wrap.innerHTML = `<canvas id="chart"></canvas><div class="event-legend" style="font-size:12px;color:#6b7280;margin-top:6px">${Object.entries(EVENT_LABELS).map(([k, v]) => `<span style="margin-right:14px"><span style="display:inline-block;width:8px;height:8px;background:${EVENT_COLORS[k]};transform:rotate(45deg);margin-right:5px"></span>${v}</span>`).join("")}グラフの下の印にカーソルを合わせると、その日の出来事が出ます</div>`;
   chart = new Chart(document.getElementById("chart"), {
     type: "line",
+    plugins: [eventMarkerPlugin],
     data: { labels, datasets },
     options: {
       responsive: true,
@@ -103,6 +104,10 @@ function drawCompareChart() {
       },
     },
   });
+  chart.$events = eventsForChart(labels, names, players);
+  chart.update("none");
+  bindEventHover(chart, wrap);
+  if (!chartEvents) loadChartEvents().then(() => { if (chart) { chart.$events = eventsForChart(labels, names, players); chart.update("none"); } });
 }
 
 function renderChips() {

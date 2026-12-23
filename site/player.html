@@ -33,6 +33,7 @@
 <script src="contribution.js"></script>
 <script>
 let chart = null;
+let allPlayers = [];
 
 function drawChart(history, name, metric, color) {
   const rows = history.filter(r => r.player_name === name && r.metric === metric).slice().sort((a, b) => a.date < b.date ? -1 : 1);
@@ -44,8 +45,17 @@ function drawChart(history, name, metric, color) {
     document.querySelector(".chart-box").innerHTML = stateHTML("error", "グラフを表示できませんでした", "グラフの部品を読み込めませんでした。時間をおいて再読み込みしてください");
     return;
   }
+  // 出来事の印（公式戦・再生数の多い配信・大会と出演。common.js の eventsForChart。2026-12-23〜）
+  const box = document.querySelector(".chart-box");
+  box.querySelectorAll(".event-legend, .event-tip").forEach(e => e.remove());
+  // 指標を切り替えるたびに canvas を作り直す（前のグラフに付けたカーソルの処理が残らないように）
+  const fresh = document.createElement("canvas");
+  fresh.id = "chart";
+  document.getElementById("chart").replaceWith(fresh);
+  box.insertAdjacentHTML("beforeend", `<div class="event-legend" style="font-size:12px;color:#6b7280;margin-top:6px">${Object.entries(EVENT_LABELS).map(([k, v]) => `<span style="margin-right:14px"><span style="display:inline-block;width:8px;height:8px;background:${EVENT_COLORS[k]};transform:rotate(45deg);margin-right:5px"></span>${v}</span>`).join("")}グラフの下の印にカーソルを合わせると、その日の出来事が出ます</div>`);
   chart = new Chart(document.getElementById("chart"), {
     type: "line",
+    plugins: [eventMarkerPlugin],
     data: { labels, datasets: [{
       label: metricLabel(metric),
       data,
@@ -64,6 +74,10 @@ function drawChart(history, name, metric, color) {
       },
     },
   });
+  const c = chart;
+  c.$events = eventsForChart(labels, [name], allPlayers);
+  bindEventHover(c, box);
+  if (!chartEvents) loadChartEvents().then(() => { if (chart === c) { c.$events = eventsForChart(labels, [name], allPlayers); c.update("none"); } });
 }
 
 async function boot() {
@@ -78,6 +92,7 @@ async function boot() {
     return;
   }
   const { players, history, images } = data;
+  allPlayers = players;
 
   const player = players.find(p => p.player_name === name);
   if (!player) {
@@ -151,6 +166,7 @@ async function boot() {
           <select id="metricSelect">${metrics.map(m => `<option value="${m}">${metricLabel(m)}</option>`).join("")}</select>
         </div>
         <a href="compare.html" style="font-size:13px;">比較する</a>
+        <a href="review.html?name=${encodeURIComponent(player.player_name)}" style="font-size:13px;">個人比較（得意な項目・苦手な項目）</a>
       </div>
       <div class="chart-box"><canvas id="chart"></canvas></div>
     ` : stateHTML("empty", "この選手の推移データはまだありません")}

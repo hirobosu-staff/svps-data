@@ -747,3 +747,120 @@ function computeTeamStandings(players, matches, resultJson) {
   }
   return { list, source: hasMatches ? "match_results.csv" : "none" };
 }
+
+// --- グラフの出来事（2026-12-23〜。比較ページと選手詳細のグラフで使う） ---
+// data/chart_events.json（scripts/build_site_data.py が作る）から、選んだ選手に関係する出来事だけを
+// グラフの下端に小さな印で出し、印にカーソルを合わせる（スマホは触る）と中身を出す。
+//   プレミアシリーズの試合: 選んだ選手のチームの試合と、選んだ選手のバトルの勝敗
+//   配信: 選んだ選手の、表示中の期間で再生数が多かった上位3本（選手全員を選んでいれば全体の上位3本）
+//   大会・イベント・ゲスト出演: 選んだ選手が出たもの
+let chartEvents = null;
+const EVENT_COLORS = { ps: "#00463c", stream: "#d97706", event: "#2563eb" };
+const EVENT_LABELS = { ps: "公式戦", stream: "配信", event: "大会・出演" };
+async function loadChartEvents() {
+  if (chartEvents) return chartEvents;
+  try {
+    const r = await fetch("data/chart_events.json");
+    chartEvents = r.ok ? (await r.json()).events || [] : [];
+  } catch (e) { chartEvents = []; }
+  return chartEvents;
+}
+function escapeText(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+// 表示中の日付（labels）に、出来事を割り当てる。データの無い日の出来事は、次にデータのある日に付ける
+function eventsForChart(labels, names, allPlayers) {
+  if (!chartEvents || !labels.length) return [];
+  const sel = new Set(names);
+  const teams = new Set(allPlayers.filter(p => sel.has(p.player_name)).map(p => p.team_tag));
+  const first = labels[0], last = labels[labels.length - 1];
+  const inRange = e => e.date >= first && e.date <= last;
+  const picked = [];
+  chartEvents.filter(inRange).forEach(e => {
+    if (e.type === "ps") {
+      const matches = e.matches.filter(m => teams.has(m.t1) || teams.has(m.t2));
+      const battles = Object.entries(e.battles || {}).filter(([n]) => sel.has(n));
+      if (matches.length || battles.length) picked.push({ ...e, matches, battles });
+    } else if (e.type === "event") {
+      const who = e.players.filter(n => sel.has(n));
+      if (who.length) picked.push({ ...e, who });
+    }
+  });
+  chartEvents.filter(e => e.type === "stream" && inRange(e) && sel.has(e.player))
+    .sort((a, b) => b.views - a.views).slice(0, 3)
+    .forEach((e, i) => picked.push({ ...e, rank: i + 1 }));
+  const byIdx = new Map();
+  picked.forEach(e => {
+    let idx = labels.findIndex(l => l >= e.date);
+    if (idx < 0) return;
+    if (!byIdx.has(idx)) byIdx.set(idx, []);
+    byIdx.get(idx).push(e);
+  });
+  return [...byIdx.entries()].map(([idx, list]) => ({ idx, list: list.sort((a, b) => ["ps", "event", "stream"].indexOf(a.type) - ["ps", "event", "stream"].indexOf(b.type)) }));
+}
+function eventHTML(e) {
+  const head = `<div style="font-weight:700;color:${EVENT_COLORS[e.type]};margin-top:6px">${escapeText(e.date.slice(5).replace("-", "/"))} ${escapeText(e.type === "stream" ? `再生数 ${e.rank}位の配信` : e.type === "event" ? e.kind : e.title)}</div>`;
+  if (e.type === "ps") {
+    const m = e.matches.map(x => `<div>${escapeText(x.t1)} ${x.s1}-${x.s2} ${escapeText(x.t2)}</div>`).join("");
+    const b = e.battles.length ? `<div style="color:#6b7280">${e.battles.map(([n, wl]) => `${escapeText(n)} ${wl[0]}勝${wl[1]}敗`).join("、")}</div>` : "";
+    return head + m + b;
+  }
+  if (e.type === "stream") {
+    return head + `<div>${escapeText(e.player)}　${e.views.toLocaleString()}回${e.est ? "（換算）" : ""}</div><div style="color:#6b7280">${escapeText(e.title.length > 40 ? e.title.slice(0, 40) + "…" : e.title)}</div>`;
+  }
+  return head + `<div>${escapeText(e.title)}</div><div style="color:#6b7280">${e.who.map(n => escapeText(n) + (e.roles && e.roles[n] ? `（${escapeText(e.roles[n])}）` : "")).join("、")}</div>`;
+}
+const eventMarkerPlugin = {
+  id: "eventMarkers",
+  afterDraw(c) {
+    const evs = c.$events || [];
+    if (!evs.length) return;
+    const { ctx, chartArea, scales } = c;
+    ctx.save();
+    evs.forEach(g => {
+      const x = scales.x.getPixelForValue(g.idx);
+      if (x < chartArea.left - 1 || x > chartArea.right + 1) return;
+      if (c.$hoverEvent === g) {
+        ctx.strokeStyle = "#9ca3af"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const types = [...new Set(g.list.map(e => e.type))];
+      types.forEach((t, i) => {
+        const y = chartArea.bottom - 6 - i * 9;
+        ctx.fillStyle = EVENT_COLORS[t];
+        ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.fill();
+      });
+    });
+    ctx.restore();
+  },
+};
+// 印の近く（グラフの下端の帯）にカーソルがあるときだけ出す。折れ線の値のツールチップとは場所で分ける
+function bindEventHover(c, wrap) {
+  const tip = document.createElement("div");
+  tip.className = "event-tip";
+  tip.style.cssText = "position:absolute;display:none;z-index:5;max-width:300px;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:4px 10px 8px;font-size:12px;line-height:1.5;box-shadow:0 4px 12px rgba(0,0,0,.08);pointer-events:none;";
+  wrap.style.position = "relative";
+  wrap.appendChild(tip);
+  const find = ev => {
+    const rect = c.canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left, my = ev.clientY - rect.top, a = c.chartArea;
+    if (my < a.bottom - 40 || my > a.bottom + 8) return null;
+    let best = null, bd = 9;
+    (c.$events || []).forEach(g => { const d = Math.abs(c.scales.x.getPixelForValue(g.idx) - mx); if (d < bd) { bd = d; best = g; } });
+    return best;
+  };
+  const show = ev => {
+    const g = find(ev);
+    if (g !== c.$hoverEvent) { c.$hoverEvent = g; c.draw(); }
+    if (!g) { tip.style.display = "none"; return; }
+    tip.innerHTML = g.list.map(eventHTML).join("");
+    tip.style.display = "block";
+    const x = c.scales.x.getPixelForValue(g.idx) + c.canvas.offsetLeft;
+    const w = tip.offsetWidth, W = wrap.clientWidth;
+    tip.style.left = `${Math.max(4, Math.min(W - w - 4, x - w / 2))}px`;
+    tip.style.top = `${c.canvas.offsetTop + c.chartArea.bottom - 44 - tip.offsetHeight}px`;
+  };
+  c.canvas.addEventListener("pointermove", show);
+  c.canvas.addEventListener("pointerdown", show);
+  c.canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; if (c.$hoverEvent) { c.$hoverEvent = null; c.draw(); } });
+}

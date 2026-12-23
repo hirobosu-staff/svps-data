@@ -21,6 +21,12 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
                          配信ランキングページの動画の列と「投稿動画ランキング」が使う（2026-11-30〜）
     stream_ranking.json … 2026年6月以降の全配信（配信ランキングページ streams.html が月・チームごとに集計する）
     contribution.json  … 貢献度（scripts/build_contribution.py。contribution.html と選手詳細が使う）
+    monthly.json       … 月間指標ランキング（monthly.html）の選手ごと・月ごとの値（scripts/build_monthly.py、2026-12-23〜）
+    contribution_history.json … 貢献度の順位の推移（data/contribution_history.csv を選手ごとにまとめたもの。2026-12-23〜）
+    review.json        … 個人比較（review.html）の項目ごとの値（scripts/build_review.py、2026-12-23〜）
+    chart_events.json  … 比較ページのグラフに出す出来事（2026-12-23〜）。プレミアシリーズの試合（data/schedule.csv と
+                         data/match_results.csv）、選手ごとの再生数の多い配信（上位 EVENT_STREAMS_PER_PLAYER 本）、
+                         大会・イベント・ゲスト出演（data/vision_events.json）
 
 2026-11-30 から、配信には YouTube に加えて Twitch（data/twitch_streams.json）と Bilibili（data/bilibili_videos.json の
 ライブ配信の録画）の配信も入れる（scripts/other_streams.py）。Twitch の再生数は換算値（view_est=True）、
@@ -400,6 +406,98 @@ def build_twitch_summary(out_dir):
     return len(players)
 
 
+# 比較ページのグラフの出来事に入れる配信の本数（選手ごと。ページ側で、選んだ選手・表示中の期間の中から上位3本に絞る）
+EVENT_STREAMS_PER_PLAYER = 10
+EVENT_FROM = "2026-06-01"
+# data/vision_events.json のうち、グラフに出す種類（毎週の番組や練習配信は数が多いので入れない）
+EVENT_VISION_KINDS = ("大会", "イベント", "ゲスト出演")
+
+
+def _read_csv(name):
+    path = os.path.join(DATA_DIR, name)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def build_contribution_history(out_dir):
+    """data/contribution_history.csv（record_contribution.py が毎日記録）を、選手ごとの [日付, 合計, 順位] の並びにする。"""
+    rows = _read_csv("contribution_history.csv")
+    out = defaultdict(list)
+    for r in rows:
+        try:
+            out[r["player_name"]].append([r["date"], float(r["total"]), int(r["rank"])])
+        except (KeyError, ValueError):
+            continue
+    for v in out.values():
+        v.sort()
+    write_json(os.path.join(out_dir, "contribution_history.json"), {"players": out})
+    return len(out)
+
+
+def build_chart_events(out_dir):
+    events = []
+    # プレミアシリーズ: 試合のあった日ごとに1つ。チームの勝敗と、選手ごとのバトルの勝敗
+    battles = defaultdict(lambda: defaultdict(lambda: [0, 0]))  # 日付 -> 選手 -> [勝, 敗]
+    team_of = {}
+    for r in _read_csv("match_results.csv"):
+        d = r.get("round") or ""
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+            continue
+        battles[d][r["player_name"]][0 if r["result"] == "WIN" else 1] += 1
+        team_of[r["player_name"]] = r["team_tag"]
+    by_day = defaultdict(list)
+    for r in _read_csv("schedule.csv"):
+        if r.get("score1", "") == "" or r.get("score2", "") == "":
+            continue
+        by_day[r["date"]].append(r)
+    for d, rows in sorted(by_day.items()):
+        r0 = rows[0]
+        half = f" {r0['half']}" if r0.get("half") else ""
+        events.append({
+            "date": d, "type": "ps",
+            "title": f"プレミアシリーズ 第{r0['section']}節{half}",
+            "matches": [{"t1": r["team1"], "t2": r["team2"], "s1": int(r["score1"]), "s2": int(r["score2"])} for r in rows],
+            "battles": {name: wl for name, wl in sorted(battles.get(d, {}).items())},
+        })
+    # 配信: 選手ごとに再生数の多い配信（Bilibili は過去の配信の再生数が無いので入らない）
+    path = os.path.join(DATA_DIR, "streams.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        from other_streams import all_other_streams  # 同じ scripts/ にある（Twitch・Bilibili の配信）
+        per = defaultdict(list)
+        for st in data.get("streams", []) + all_other_streams():
+            if st.get("status") != "ok" or not st.get("start_at") or not st.get("view_count"):
+                continue
+            day = datetime.fromisoformat(st["start_at"].replace("Z", "+00:00")).astimezone(JST).strftime("%Y-%m-%d")
+            if day < EVENT_FROM:
+                continue
+            per[st["player_name"]].append((st["view_count"], day, st))
+        for name, items in per.items():
+            items.sort(key=lambda x: -x[0])
+            for views, day, st in items[:EVENT_STREAMS_PER_PLAYER]:
+                events.append({"date": day, "type": "stream", "player": name, "team": st.get("team_tag", ""),
+                               "title": st.get("title", ""), "views": views, "est": bool(st.get("view_est")),
+                               "platform": st.get("platform") or "youtube"})
+    # 大会・イベント・ゲスト出演（出場した選手が分かるもの）
+    path = os.path.join(DATA_DIR, "vision_events.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            vis = json.load(f)
+        for e in vis.get("events", []):
+            names = [p_["player_name"] for p_ in e.get("participants", []) if p_.get("player_name")]
+            names += [n for n in e.get("listed_players") or [] if n not in names]  # 選手ページに出ている予定（2026-12-23〜）
+            if e.get("kind") not in EVENT_VISION_KINDS or not names or (e.get("date") or "") < EVENT_FROM:
+                continue
+            events.append({"date": e["date"], "type": "event", "kind": e["kind"], "title": e.get("name", ""),
+                           "players": names, "roles": {p_["player_name"]: p_.get("role", "") for p_ in e.get("participants", []) if p_.get("player_name")}})
+    events.sort(key=lambda e: (e["date"], e["type"]))
+    write_json(os.path.join(out_dir, "chart_events.json"), {"events": events})
+    return len(events)
+
+
 def main():
     if len(sys.argv) != 2:
         print("usage: python build_site_data.py <output dir>", file=sys.stderr)
@@ -412,7 +510,13 @@ def main():
     build_period_compare(out_dir)
     from build_contribution import write as write_contribution  # 同じ scripts/ にある
     contrib_players = write_contribution(out_dir)
-    print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players -> {out_dir}")
+    n_events = build_chart_events(out_dir)
+    build_contribution_history(out_dir)
+    from build_review import build as build_review  # 同じ scripts/ にある（個人比較 review.html の元データ）
+    build_review(out_dir)
+    from build_monthly import build as build_monthly  # 同じ scripts/ にある（月間指標ランキング monthly.html の元データ）
+    build_monthly(out_dir)
+    print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players / chart_events.json: {n_events} events -> {out_dir}")
 
 
 if __name__ == "__main__":

@@ -146,9 +146,14 @@ table.rank-table th { text-align: left; font-size: 12px; color: var(--text-muted
 table.rank-table td { padding: 8px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
 table.rank-table tr:hover td { background: #fafbfc; }
 .rank-num { font-weight: 700; color: var(--text-muted); width: 28px; display: inline-block; }
-.rank-num.gold { color: #b8860b; }
-.rank-num.silver { color: #8a8a8a; }
-.rank-num.bronze { color: #a05a2c; }
+.rank-num.gold { color: #8C6A00; }
+.rank-num.silver { color: #5F656C; }
+.rank-num.bronze { color: #94562A; }
+/* 1位・2位・3位の丸（金・銀・銅。2026-12-23〜）。順位表のチームの順位に使う。予想企画のページ（site/yoso/）も同じ色 */
+.rank-medal { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 800; font-size: 12px; }
+.rank-medal.m1 { background: #E5BE3C; color: #3A2C00; }
+.rank-medal.m2 { background: #B9BEC4; color: #23272B; }
+.rank-medal.m3 { background: #C98A55; color: #fff; }
 /* BEYONDランキング等で上位を薄く色分けするための行ハイライト（1〜3位は金銀銅でそれぞれ、4〜10位は控えめに） */
 tr.rank-row-1 td { background: rgba(184, 134, 11, 0.10); }
 tr.rank-row-1:hover td { background: rgba(184, 134, 11, 0.15); }
@@ -595,7 +600,7 @@ table.rank-table.contrib-ladder { max-width: 560px; }
      summaryの直下spanは 1:順位 2:ロゴ 3:チーム名 4〜7:数値 8:▼ の並び。 */
   .standings-header { display: none; }
   .team-block summary { padding: 10px 10px; gap: 5px; }
-  .team-block summary .col-rank { width: 16px; }
+  .team-block summary .col-rank { width: 24px; }  /* 1〜3位の丸（24px）が収まる幅 */
   .team-block summary .col-logo { width: 24px; }
   .team-block summary .col-name { font-size: 12px; line-height: 1.25; min-width: 0; }
   .team-block summary .col-num { width: 32px; font-size: 13px; }

@@ -77,8 +77,8 @@ function ydPodium(g, st, y) {
   const w = (YD.BW - 24) / 3;
   st.slice(0, 3).forEach((s, i) => {
     const x = YD.M + i * (w + 12);
-    g.fillStyle = i === 0 ? YD.accSoft : YD.soft; g.fillRect(x, y, w, 96);
-    ydText(g, `${i + 1}着`, x + 18, y + 38, ydF(900, 26), i === 0 ? YD.acc : YD.ink);
+    g.fillStyle = ydSoft(i + 1) || YD.soft; g.fillRect(x, y, w, 96);
+    ydText(g, `${i + 1}着`, x + 18, y + 38, ydF(900, 26), ydRankColor(i + 1));
     ydFrame(g, s.team.no, x + 82, y + 16, 30);
     ydLogo(g, s.team.no, x + 122, y + 14, 34);
     ydText(g, ydFit(s.team.name, ydF(700, 17), w - 180), x + 164, y + 38, ydF(700, 17), YD.ink);
@@ -132,8 +132,8 @@ YD.progress = function (S, n = 20) {
       .forEach(([t, x, al]) => ydText(g, t, x, y0 - 8, ydF(700, 13), YD.sub, al));
     list.forEach((r, i) => {
       const y = y0 + i * RH;
-      if (r.rank <= 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, RH - 2); }
-      ydText(g, r.rank, c.rank + 10, y + 35, ydN(24), r.rank <= 3 ? YD.acc : YD.ink);
+      if (r.rank <= 3) { g.fillStyle = ydSoft(r.rank); g.fillRect(YD.M, y, YD.BW, RH - 2); }
+      ydText(g, r.rank, c.rank + 10, y + 35, ydN(24), ydRankColor(r.rank));
       ydText(g, ydFit(S.name(r, true), ydF(700, 19), 380), c.name, y + 34, ydF(700, 19), YD.ink);
       ydText(g, `${Y.fmt(r.score)}pt`, c.pay, y + 35, ydN(22), YD.ink, "right");
       ydText(g, r.hits.length ? `${r.hits.length}点` : "-", c.hit, y + 34, ydF(500, 16), YD.ink);
@@ -144,7 +144,7 @@ YD.progress = function (S, n = 20) {
       }
       g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
     });
-    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ。複勝・ワイドのオッズは幅の中から主催者が決めた値。非公開を選んだ人は名前を出していません。");
+    ydFooter(g, H, "払い戻し＝賭けたpt×オッズ。複勝・ワイドは支持率から計算した確定オッズ。非公開を選んだ人は名前を出していません。");
   });
 };
 
@@ -162,8 +162,8 @@ YD.trend = function (S, n = 20) {
       ydText(g, ydFit(r.name, ydF(700, 18), nameW - 20), YD.M, y + 34, ydF(700, 18), YD.ink);
       r.ranks.forEach((rk, j) => {
         const cx = YD.M + nameW + j * cw + cw / 2;
-        if (rk && rk <= 3) { g.fillStyle = YD.accSoft; g.fillRect(cx - 30, y + 8, 60, 36); }
-        ydText(g, rk ? `${rk}位` : "-", cx, y + 34, ydN(20), rk && rk <= 3 ? YD.acc : YD.ink, "center");
+        if (rk && rk <= 3) { g.fillStyle = ydSoft(rk); g.fillRect(cx - 30, y + 8, 60, 36); }
+        ydText(g, rk ? `${rk}位` : "-", cx, y + 34, ydN(20), ydRankColor(rk), "center");
       });
       ydText(g, `${Y.fmt(r.last)}pt`, YD.W - YD.M, y + 34, ydN(20), YD.ink, "right");
       g.fillStyle = YD.line; g.fillRect(YD.M, y + RH - 1, YD.BW, 1);
@@ -187,8 +187,8 @@ YD.board = function (S) {
     const RH = 50, y0 = 266;
     S.standings.forEach((s, i) => {
       const y = y0 + i * RH;
-      if (i < 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW * 0.5 - 12, RH - 3); }
-      ydText(g, `${i + 1}着`, YD.M + 12, y + 33, ydF(900, 20), i < 3 ? YD.acc : YD.ink);
+      if (i < 3) { g.fillStyle = ydSoft(i + 1); g.fillRect(YD.M, y, YD.BW * 0.5 - 12, RH - 3); }
+      ydText(g, `${i + 1}着`, YD.M + 12, y + 33, ydF(900, 20), ydRankColor(i + 1));
       ydFrame(g, s.team.no, YD.M + 76, y + 10, 28);
       ydLogo(g, s.team.no, YD.M + 114, y + 8, 32);
       ydText(g, ydFit(s.team.name, ydF(700, 17), 220), YD.M + 156, y + 32, ydF(700, 17), YD.ink);
@@ -216,12 +216,12 @@ YD.board = function (S) {
     ydSection(g, "払い戻しの上位", yt);
     S.results.slice(0, 10).forEach((r, i) => {
       const yy = yt + 34 + i * 48;
-      ydText(g, `${r.rank}位`, YD.M + 4, yy + 32, ydN(22), r.rank <= 3 ? YD.acc : YD.ink);
+      ydText(g, `${r.rank}位`, YD.M + 4, yy + 32, ydN(22), ydRankColor(r.rank));
       ydText(g, ydFit(S.name(r, true), ydF(700, 19), 520), YD.M + 90, yy + 31, ydF(700, 19), YD.ink);
       ydText(g, `${Y.fmt(r.score)}pt`, YD.W - YD.M, yy + 32, ydN(22), YD.ink, "right");
       g.fillStyle = YD.line; g.fillRect(YD.M, yy + 46, YD.BW, 1);
     });
-    ydFooter(g, H, `参加 ${S.results.length}人。複勝・ワイドのオッズは幅の中から主催者が決めた値。非公開を選んだ人は名前を出していません。`);
+    ydFooter(g, H, `参加 ${S.results.length}人。複勝・ワイドは支持率から計算した確定オッズ。非公開を選んだ人は名前を出していません。`);
   });
 };
 
@@ -238,7 +238,7 @@ YD.payoutList = function (S, page, per = 22) {
     ydText(g, "払い戻し", YD.W - YD.M, y0 - 12, ydF(700, 13), YD.sub, "right");
     list.forEach((r, i) => {
       const y = y0 + i * RH;
-      ydText(g, r.rank, YD.M + 10, y + 36, ydN(22), r.rank <= 3 ? YD.acc : YD.ink);
+      ydText(g, r.rank, YD.M + 10, y + 36, ydN(22), ydRankColor(r.rank));
       ydText(g, ydFit(S.name(r, true), ydF(700, 18), 330), YD.M + 70, y + 35, ydF(700, 18), YD.ink);
       let x = YD.M + 420;
       const groups = {};
@@ -268,8 +268,8 @@ YD.awards = function (S) {
     const w = (YD.BW - 24) / 3;
     S.awards.top.forEach((r, i) => {
       const x = YD.M + i * (w + 12), y = 268;
-      g.fillStyle = i === 0 ? YD.accSoft : YD.soft; g.fillRect(x, y, w, 210);
-      ydText(g, ["優勝", "準優勝", "3位"][i] ?? `${r.rank}位`, x + 24, y + 48, ydF(900, 30), i === 0 ? YD.acc : YD.ink);
+      g.fillStyle = ydSoft(r.rank) || YD.soft; g.fillRect(x, y, w, 210);
+      ydText(g, ["優勝", "準優勝", "3位"][i] ?? `${r.rank}位`, x + 24, y + 48, ydF(900, 30), ydRankColor(r.rank));
       ydText(g, ydFit(S.name(r, true), ydF(700, 22), w - 48), x + 24, y + 104, ydF(700, 22), YD.ink);
       ydText(g, `${Y.fmt(r.score)}pt`, x + 24, y + 160, ydN(36), YD.acc);
       if (r.best) ydText(g, `${ydKindShort(r.best.kind)} ${Y.comboLabel(r.best.key)} を的中`, x + 24, y + 192, ydF(500, 14), YD.sub);
@@ -442,8 +442,8 @@ YD.sim = function (S, R, n = 12) {
       .forEach(([t, x, al]) => ydText(g, t, x, y0 + 46, ydF(700, 13), YD.sub, al));
     R.people.slice(0, n).forEach((p, i) => {
       const y = y0 + 56 + i * 50;
-      if (i < 3) { g.fillStyle = YD.accSoft; g.fillRect(YD.M, y, YD.BW, 48); }
-      ydText(g, i + 1, YD.M + 10, y + 33, ydN(20), i < 3 ? YD.acc : YD.ink);
+      if (i < 3) { g.fillStyle = ydSoft(i + 1); g.fillRect(YD.M, y, YD.BW, 48); }
+      ydText(g, i + 1, YD.M + 10, y + 33, ydN(20), ydRankColor(i + 1));
       ydText(g, ydFit(S.name({ sub: p.sub }, true), ydF(700, 18), 460), c.name, y + 32, ydF(700, 18), YD.ink);
       ydText(g, pct(p.win), c.win, y + 33, ydN(20), YD.acc, "right");
       ydText(g, pct(p.top3), c.top3, y + 33, ydN(18), YD.ink, "right");
@@ -533,6 +533,12 @@ YD.commentPages = function (S, list) {
 };
 
 // ---- ZIP（無圧縮。PNG はもともと圧縮済み） ----
+// 1位・2位・3位の色（金・銀・銅。2026-12-23〜）。枠番の色（四角）と混ざらないよう、順位は丸と行の地の色で示す。
+// bg は丸の塗り、soft は行の地、text は順位の文字
+YD.MEDAL = { 1: { bg: "#E5BE3C", soft: "#FBF4DC", text: "#8C6A00", fg: "#3A2C00" }, 2: { bg: "#B9BEC4", soft: "#F1F2F4", text: "#5F656C", fg: "#23272B" }, 3: { bg: "#C98A55", soft: "#F8ECE1", text: "#94562A", fg: "#FFFFFF" } };
+const ydSoft = n => (YD.MEDAL[n] || {}).soft;
+const ydRankColor = n => (YD.MEDAL[n] || {}).text || YD.ink;
+
 const YD_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function ydCrc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = YD_CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 YD.zip = function (files) {

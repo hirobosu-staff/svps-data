@@ -21,7 +21,8 @@
   const WQKEY = { win: "Q1", second: "Q2", top4: "Q4", top8: "Q8", top16: "Q16", w3: "Q3" };
   const WQ_LABEL = { win: "優勝", second: "準優勝", top4: "ベスト4", top8: "ベスト8", top16: "決勝トーナメント進出", w3: "予選3勝" };
   const TOUR_LABEL = { win: "優勝", second: "準優勝", third: "3位", top8: "ベスト8" };
-  // 世界大会（Shadowverse World Grand Prix 2026。2026-12-17〜）。優勝7点を上限に、WGP予選と同じ比率で配点
+  // 世界大会（Shadowverse World Grand Prix 2026。2026-12-17〜）。配点は weights の G1・G2・G4・G8・GD（2026-12-23 に見直し:
+  // 決勝トーナメントの上位を上げ、Grand Finals に進めなかった Day 1 出場を下げた）
   const WGKEY = { win: "G1", second: "G2", top4: "G4", top8: "G8", day1: "GD" };
   const WG_LABEL = { win: "優勝", second: "準優勝", top4: "3位（ベスト4）", top8: "ベスト8", day1: "Day 1 出場" };
   const ABBR_TAG = { CR: "CR", ZETA: "ZETA", DFM: "DFM", VRL: "VARREL", MRG: "MRG", RC: "REJECT", RDL: "RIDDLE", LVH: "LVH" };
@@ -60,7 +61,9 @@
     const bonus = r.tour.reduce((s, t) => s + (W[t] || 0), 0);
     const wq = r.wq ? (W[WQKEY[r.wq]] || 0) : 0;
     const wg = r.wg ? (W[WGKEY[r.wg]] || 0) : 0;
-    const lad = r1(W.L * r.lad / K.ladmax);
+    // ランクマッチ補正: 回数を、最多の選手を満点にして対数で比べる（2026-12-23〜。それまでは回数に比例。
+    // 少ない回数でもトップ100に入ったことを評価するため。チーム活動と同じ形の式）
+    const lad = r1(actPts(r.lad, K.ladmax, W.L));
     const sp = sendParts(r);
     let send = 0, conv = 0, base;
     if (sp === null) {
@@ -178,7 +181,7 @@
   }
 
   // チームの活動点と、判定した活動の一覧（scripts/team_activity.py。2026-12-08〜）
-  const KIND_LABEL = { team_stream: "チーム配信", team_account: "チームアカウント", team_event: "チームのイベント", cross_stream: "他チームとの配信", cross_event: "外部大会・公式の場" };
+  const KIND_LABEL = { team_stream: "チーム配信", team_account: "チームアカウント", team_event: "チームのイベント", amateur_match: "アマチュアとの対抗戦", cross_stream: "他チームとの配信", cross_event: "外部大会・公式の場" };
   function activityItemsHTML(a) {
     return a.items.map(it => `${it[1] ? `<a href="${esc(it[1])}" target="_blank" rel="noopener">${esc(it[0])}</a>` : esc(it[0])}${it[2] ? `（${esc(it[2])}）` : ""}`).join("<br>");
   }
@@ -227,12 +230,30 @@
   const link = s => /^https?:/.test(s[1]) ? `<a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a>` : `<a href="${s[1]}">${esc(s[0])}</a>`;
 
   // player.html の「貢献度」欄。該当する選手がいなければ何も表示しない。
+  // 順位の推移（data/contribution_history.json。scripts/record_contribution.py が毎日記録する。2026-12-23〜）。
+  // 直近の記録を新しい順に8件まで並べ、1週間前（無ければ一番古い記録）からの順位の変化を書く
+  async function historyHTML(name) {
+    let h = null;
+    try { const res = await fetch("data/contribution_history.json"); if (res.ok) h = (await res.json()).players[name]; } catch (e) { h = null; }
+    if (!h || !h.length) return "";
+    const last = h[h.length - 1];
+    const weekAgo = new Date(new Date(last[0]).getTime() - 7 * 864e5).toISOString().slice(0, 10);
+    const base = [...h].reverse().find(x => x[0] <= weekAgo) || h[0];
+    const d = base[2] - last[2];
+    const change = base === last ? `記録は${md(h[0][0])}から（毎日1回）` :
+      `${md(base[0])}から${d > 0 ? `${d}つ上がった` : d < 0 ? `${-d}つ下がった` : "変わらず"}（${last[1] - base[1] >= 0 ? "+" : ""}${fmt(last[1] - base[1], 1)}点）`;
+    return `<h3 class="contrib-sub">順位の推移</h3><p style="font-size:13px;margin:4px 0 6px">${change}</p>
+      <div class="contrib-scroll"><table class="rank-table"><thead><tr><th>日付</th><th class="num">順位</th><th class="num">点数</th></tr></thead><tbody>
+      ${[...h].reverse().slice(0, 8).map(x => `<tr><td>${md(x[0])}</td><td class="num">${x[2]}位</td><td class="num">${fmt(x[1], 1)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
   async function renderPlayer(el, name) {
     try { await load(); } catch (err) { el.innerHTML = ""; return; }
     const r = DATA.find(d => d.p === name);
     if (!r) { el.innerHTML = ""; return; }
     const { pos } = ranking();
     const x = parts(r);
+    const histHTML = await historyHTML(r.p);
     const rows = [];
     const raw = r.w + r.l === 0 ? 0 : 3 * r.w + 10 * (r.w + 2.5) / (r.w + r.l + 5);
     rows.push(`<tr><td class="item">PS</td><td>選手戦（バトル1〜3）${r.w}勝${r.l}敗</td><td class="f">${
@@ -271,9 +292,16 @@
     const wqCalc = r.wq ? `${WQ_LABEL[r.wq]} ${W[WQKEY[r.wq]]}点` : `0点（決勝トーナメント進出 ${W.Q16}点、予選3勝 ${W.Q3}点に届かず）`;
     rows.push(`<tr><td class="item">WGP予選</td><td>${wqDesc}</td><td class="f">${r.wqs ? wqCalc : "0点"}</td><td class="num">${fmt(x.wq, 2)}</td></tr>`);
     rows.push(`<tr><td class="item">世界大会</td><td>${r.wg ? `Shadowverse World Grand Prix 2026 ${WG_LABEL[r.wg]}${r.wgt ? `（${esc(r.wgt)}）` : ""}` : "Shadowverse World Grand Prix 2026（12月10日・12日）に出場なし"}</td><td class="f">${r.wg ? `${WG_LABEL[r.wg]} ${W[WGKEY[r.wg]]}点（優勝${W.G1}点・準優勝${W.G2}点・3位${W.G4}点・ベスト8 ${W.G8}点・Day 1 出場${W.GD}点）` : "0点"}</td><td class="num">${fmt(x.wg, 2)}</td></tr>`);
-    rows.push(`<tr><td class="item">ランクマッチ補正</td><td>7月以降（${META.ladder_periods.map(esc).join("・")}）にクラス別トップ100へ入った回数 ${r.ladw > 1 ? `${r.ladn}回（${r.ladw}倍して${r.lad}回分）` : `${r.lad}回`}</td><td class="f">${W.L} × ${r.lad} ÷ ${K.ladmax}（最多回数） = ${fmt(x.lad, 1)}</td><td class="num">${fmt(x.lad, 1)}</td></tr>`);
+    rows.push(`<tr><td class="item">ランクマッチ補正</td><td>7月以降（${META.ladder_periods.map(esc).join("・")}）にクラス別トップ100へ入った回数 ${r.ladw > 1 ? `${r.ladn}回（${r.ladw}倍して${r.lad}回分）` : `${r.lad}回`}</td><td class="f">${r.lad ? `${W.L} × log(1 ＋ ${r.lad}) ÷ log(1 ＋ ${K.ladmax}（最多回数）） = ${fmt(x.lad, 1)}` : "0点"}</td><td class="num">${fmt(x.lad, 1)}</td></tr>`);
     const TA = META.team_activity;
-    const actList = idx => idx.map(i => TA.activities[i]).map(a => `${md(a.date)} ${KIND_LABEL[a.kind] || a.kind}：${activityItemsHTML(a)}`).join("<br>");
+    // 件数が多い選手は一覧が長くなるので、種類ごとの件数だけ出し、一覧は開いたときだけ見せる（新しい順。2026-12-23〜）
+    const actList = idx => {
+      const list = idx.map(i => TA.activities[i]).sort((x, y) => (x.date < y.date ? 1 : -1));
+      const cnt = {};
+      list.forEach(a => { const k = KIND_LABEL[a.kind] || a.kind; cnt[k] = (cnt[k] || 0) + 1; });
+      const head = Object.entries(cnt).map(([k, n]) => `${esc(k)} ${n}件`).join("、");
+      return `<details><summary style="cursor:pointer">${head}（一覧を開く）</summary>${list.map(a => `${md(a.date)} ${KIND_LABEL[a.kind] || a.kind}：${activityItemsHTML(a)}`).join("<br>")}</details>`;
+    };
     if (TA) {
       rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.T} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
       rows.push(`<tr><td class="item">チーム横断</td><td>${md(TA.from)}以降、他チームのPS選手との配信や、外部大会のコーチ・解説、公式の場への出演 ${r.xa}件${r.xa ? `<br>${actList(r.xai)}` : ""}</td><td class="f">${r.xa ? `${W.X} × log(1 ＋ ${r.xa}) ÷ log(1 ＋ ${K.xamax}（最多件数）) = ${fmt(x.xact, 2)}` : "0点"}</td><td class="num">${fmt(x.xact, 2)}</td></tr>`);
@@ -307,6 +335,7 @@
           <a href="contribution.html" style="font-size:12px;">ランキングを見る</a>
         </div>
       </div>
+      ${histHTML}
       <h3 class="contrib-sub">点数の計算</h3>
       <div class="contrib-scroll"><table class="rank-table contrib-calc"><thead><tr><th>項目</th><th>元のデータ</th><th>計算</th><th class="num">点数</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <h3 class="contrib-sub">ランクマッチの記録</h3>

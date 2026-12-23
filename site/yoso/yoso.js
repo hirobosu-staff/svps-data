@@ -157,6 +157,7 @@ Y.range = v => { const p = String(v).split(/\s*-\s*/).map(Number); return p.leng
 // 複勝・ワイドの確定オッズ。method:
 //   "partner" … 幅の中で、一緒に3着以内に入ったチームの人気で決める（人気のチームと一緒なら下限寄り、不人気なら上限寄り）。
 //               本物の競馬で、一緒に来た馬の人気によって複勝・ワイドの配当が上下するのに近づけた（既定）。
+//   "support" … オッズを作ったときの支持率から、同じ式で計算する（既定。式は Y.supportCalc の上に書いた）。
 //   "low" / "mid" / "high" … 幅の下限・まん中・上限
 // overrides: { "place:3": 1.8, "wide:3-8": 2.5 } のように主催者が手で決めた値があればそれを使う。
 Y.finalOdds = function (odds, kind, key, top3, method, overrides) {
@@ -166,6 +167,10 @@ Y.finalOdds = function (odds, kind, key, top3, method, overrides) {
   if (v === undefined) return 0;
   if (kind !== "place" && kind !== "wide") return Number(v);
   const [lo, hi] = Y.range(v);
+  if (method === "support" && odds.support) {
+    const c = Y.supportCalc(odds, kind, key, top3);
+    if (c) return Math.min(hi, Math.max(lo, c.odds));
+  }
   let f = 0.5;
   if (method === "low") f = 0;
   else if (method === "high") f = 1;
@@ -179,6 +184,37 @@ Y.finalOdds = function (odds, kind, key, top3, method, overrides) {
     f = pos.length ? pos.reduce((a, b) => a + b, 0) / pos.length : 0.5;
   }
   return Math.round((lo + (hi - lo) * f) * 10) / 10;
+};
+
+// 支持率からの計算の中身（画面に式を出すのにも使う）
+// 企画のオッズは、各チームの支持率（odds.json の support.rates、%で小数1位、合計で割って使う）から作られている。
+//   1〜3着の確率はハービルの式（1着 p_a、2着 p_b/(1-p_a)、3着 p_c/(1-p_a-p_b)）
+//   単勝・2連単・2連複・3連複・3連単 = (1 - 控除率) ÷ 確率、0.1倍未満切り捨て
+//   複勝 = 1 + ((1 - 控除率) - 的中3チームの支持率の合計) ÷ (3 × 自分の支持率)
+//   ワイド = 1 + ((1 - 控除率) - 的中3組の2連複の確率の合計) ÷ (3 × 自分の組の2連複の確率)
+// この式で、公開されたオッズ556個（複勝・ワイドは幅の上限と下限）がすべて一致する（scripts/fit_yoso_support.py）。
+Y.supportShares = function (odds) {
+  const sp = odds.support;
+  if (!sp || !sp.rates) return null;
+  if (sp._p) return sp._p;
+  const tot = Object.values(sp.rates).reduce((a, b) => a + b, 0);
+  const p = Object.fromEntries(Object.entries(sp.rates).map(([k, v]) => [k, v / tot]));
+  const q = {};
+  for (const a in p) for (const b in p) if (a < b) q[`${a}-${b}`] = p[a] * p[b] / (1 - p[a]) + p[b] * p[a] / (1 - p[b]);
+  sp._p = { place: p, wide: q };
+  return sp._p;
+};
+Y.supportCalc = function (odds, kind, key, top3) {
+  const sh = Y.supportShares(odds);
+  if (!sh || !sh[kind] || !top3 || top3.length < 3) return null;
+  const s3 = (...x) => [...x].sort((p, q) => p - q).join("-");
+  const [a, b, c] = top3;
+  const hitKeys = kind === "place" ? [a, b, c].map(String) : [s3(a, b), s3(a, c), s3(b, c)];
+  if (!hitKeys.includes(key)) return null;
+  const share = sh[kind], t = odds.support.takeout[kind];
+  const S = hitKeys.reduce((x, k) => x + share[k], 0), s = share[key];
+  const exact = 1 + ((1 - t) - S) / (3 * s);
+  return { s, S, t, hitKeys, exact, odds: Math.floor(exact * 10) / 10 };
 };
 
 // 人気順（オッズの低い順。幅のある券種は下限で比べる）

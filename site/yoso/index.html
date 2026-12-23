@@ -35,6 +35,10 @@ th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: lef
 th { font-size: 12px; color: var(--sub); white-space: nowrap; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tr.top td { background: var(--accSoft); }
+/* 1位・2位・3位（金・銀・銅。2026-12-23〜）。枠番（四角）と見分けられるよう丸にし、行の地も順位の色にする */
+.medal { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; font-size: 13px; }
+.medal.m1 { background: #E5BE3C; color: #3A2C00; } .medal.m2 { background: #B9BEC4; color: #23272B; } .medal.m3 { background: #C98A55; color: #fff; }
+tr.r1 td { background: #FBF4DC; } tr.r2 td { background: #F1F2F4; } tr.r3 td { background: #F8ECE1; }
 tr.dup td { color: #9aa0a6; }
 tr.click { cursor: pointer; }
 tr.detail td { background: #fafbfa; font-size: 13px; }
@@ -95,6 +99,9 @@ async function yEncrypt(text, pw, source) {
   return { v: 1, kdf: "PBKDF2-SHA256", iterations, salt: b64.enc(salt), iv: b64.enc(iv), data: btoa(bin), source };
 }
 const LS = "ps-yoso-v1";
+// 順位の表示（1〜3は金・銀・銅の丸、4位以下は数字だけ）と、行に付ける class
+const medal = n => n >= 1 && n <= 3 ? `<span class="medal m${n}">${n}</span>` : `${n}`;
+const rcls = n => n >= 1 && n <= 3 ? `r${n}` : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fhtml = no => `<span class="f ${no === 1 ? "f1" : ""}" style="background:${Y.byNo[no].bg};color:${Y.byNo[no].fg}">${no}</span>`;
 // 個人ページへのリンク（#person=Xアカウント。ページ内で開く）
@@ -113,7 +120,7 @@ let D = { odds: null, schedule: [], done: 0 };
 let ST = {
   csv: "", csvName: "", loadedAt: "", tab: "data",
   section: null, manual: false, manualOrder: [8, 1, 3, 2, 5, 6, 7, 4], final: false,
-  method: "partner", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
+  method: "support", overrides: {}, bonus: 0, bonusBefore: "2026-07-11T00:00",
   showPrivate: false, checkpoints: "4,7,11,14", person: "", query: "", sheetName: false, artFeedback: false, fixed: {}, cmOrder: "time",
 };
 function save() { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) { /* 容量超過など */ } }
@@ -238,12 +245,13 @@ function viewOdds() {
   ${ST.manual ? `<div class="row">${ST.manualOrder.map((no, i) => `<label>${i + 1}着 <select data-mo="${i}">${Y.TEAMS.map(t => `<option value="${t.no}" ${t.no === no ? "selected" : ""}>${t.no} ${t.tag}</option>`).join("")}</select></label>`).join("")}</div>
     ${new Set(ST.manualOrder).size !== 8 ? `<p class="warn">同じチームが2回入っています。</p>` : ""}` : ""}
   <div class="scroll"><table><thead><tr><th>着</th><th>枠</th><th>チーム</th><th class="n">勝</th><th class="n">敗</th><th class="n">DIFF</th><th class="n">BP</th></tr></thead><tbody>
-  ${st.map((x, i) => `<tr class="${i < 3 ? "top" : ""}"><td>${i + 1}${x.tie ? ' <span class="warn">同順位</span>' : ""}</td><td>${fhtml(x.team.no)}</td><td>${esc(x.team.name)}</td><td class="n">${x.w ?? ""}</td><td class="n">${x.l ?? ""}</td><td class="n">${x.diff ?? ""}</td><td class="n">${x.bp ?? ""}</td></tr>`).join("")}
+  ${st.map((x, i) => `<tr class="${rcls(i + 1)}"><td>${medal(i + 1)}${x.tie ? ' <span class="warn">同順位</span>' : ""}</td><td>${fhtml(x.team.no)}</td><td>${esc(x.team.name)}</td><td class="n">${x.w ?? ""}</td><td class="n">${x.l ?? ""}</td><td class="n">${x.diff ?? ""}</td><td class="n">${x.bp ?? ""}</td></tr>`).join("")}
   </tbody></table></div>
   ${st.slice(0, 4).some(x => x.tie) ? `<p class="warn">3着以内に同じ成績のチームがあります。並びは公式の順位の決め方で決まらないので、確定するときは「手入力」で着順を決めてください。</p>` : ""}
   <h2>複勝・ワイドのオッズの決め方とボーナス</h2>
   <div class="row">
     <label>決め方 <select id="method">
+      <option value="support" ${ST.method === "support" ? "selected" : ""}>支持率から計算する（競馬と同じ式）</option>
       <option value="partner" ${ST.method === "partner" ? "selected" : ""}>一緒に3着以内に入ったチームの人気で、幅の中を決める</option>
       <option value="low" ${ST.method === "low" ? "selected" : ""}>幅の下限</option>
       <option value="mid" ${ST.method === "mid" ? "selected" : ""}>幅のまん中</option>
@@ -251,7 +259,8 @@ function viewOdds() {
     <label>ボーナス <input type="number" class="small" id="bonus" min="0" step="100" value="${esc(ST.bonus)}"> pt</label>
     <label>対象: この日時より前の送信 <input type="datetime-local" id="bonusBefore" value="${esc(ST.bonusBefore)}"></label>
   </div>
-  <p class="note">「一緒に…」は、人気のチームと一緒に入ったら下限寄り、人気の無いチームと一緒なら上限寄りにする決め方です（競馬の複勝・ワイドの配当が、一緒に来た馬の人気で上下するのに合わせた）。下の表で直接書き換えると、その値が優先されます。ボーナスは企画の記事の「開幕前日までに送信した人にボーナス点」の分で、点数が決まっていれば入れてください（初期値は0）。</p>
+  <p class="note">「支持率から計算する」は、企画のオッズを作ったときの各チームの支持率から、同じ式で確定オッズを出します。複勝は的中3チームの支持率、ワイドは的中3組の2連複の確率で、控除後の残りを3等分して自分の分で割ります（控除率は複勝20%・ワイド23%、0.1倍未満切り捨て）。公開されたオッズはこの支持率と式ですべて再現できます。式の中身は下の「確定オッズの計算」に出します。「一緒に…」は、人気のチームと一緒に入ったら下限寄り、人気の無いチームと一緒なら上限寄りにする決め方です（競馬の複勝・ワイドの配当が、一緒に来た馬の人気で上下するのに合わせた）。下の表で直接書き換えると、その値が優先されます。ボーナスは企画の記事の「開幕前日までに送信した人にボーナス点」の分で、点数が決まっていれば入れてください（初期値は0）。</p>
+  ${supportTable(s)}
   <h2>払戻金（${esc(s.label)}）</h2>
   <div class="scroll"><table><thead><tr><th>券種</th><th>組番</th><th>オッズの幅</th><th class="n">確定オッズ</th><th class="n">100ptあたり</th><th class="n">人気</th><th class="n">的中した人</th><th class="n">的中したpt</th></tr></thead><tbody>
   ${s.table.flatMap(t => t.rows.map((r, j) => `<tr><td>${j === 0 ? t.kind.label : ""}</td><td>${combo(r.key, t.kind.ordered)}</td><td>${esc(D.odds[t.kind.key][r.key])}</td>
@@ -260,9 +269,28 @@ function viewOdds() {
   </tbody></table></div>`;
 }
 
+// 支持率からの確定オッズの計算（いまの1〜3着で）
+function supportTable(s) {
+  const top3 = s.opts.order.slice(0, 3);
+  if (!D.odds.support || top3.length < 3) return "";
+  const pc = v => `${(v * 100).toFixed(2)}%`;
+  const rows = ["place", "wide"].flatMap(kind => {
+    const c0 = Y.supportCalc(D.odds, kind, kind === "place" ? String(top3[0]) : [top3[0], top3[1]].sort((p, q) => p - q).join("-"), top3);
+    return c0.hitKeys.map((key, j) => {
+      const c = Y.supportCalc(D.odds, kind, key, top3), [lo, hi] = Y.range(D.odds[kind][key]), fin = Y.finalOdds(D.odds, kind, key, top3, ST.method, ST.overrides);
+      return `<tr><td>${j === 0 ? Y.kindByKey[kind].label : ""}</td><td>${combo(key, false)}</td><td class="n">${pc(c.s)}</td><td class="n">${j === 0 ? pc(c.S) : ""}</td><td class="n">${j === 0 ? pc(c.t) : ""}</td>
+        <td class="n">1 + (${(1 - c.t).toFixed(3)} − ${c.S.toFixed(4)}) ÷ (3 × ${c.s.toFixed(4)}) = ${c.exact.toFixed(3)}</td><td class="n">${c.odds.toFixed(1)}</td><td class="n">${lo.toFixed(1)}〜${hi.toFixed(1)}</td><td class="n"><b>${fin.toFixed(1)}</b></td></tr>`;
+    });
+  }).join("");
+  return `<h2>確定オッズの計算（1〜3着 ${top3.map(fhtml).join("")}）</h2>
+  <div class="scroll"><table><thead><tr><th>券種</th><th>組番</th><th class="n">支持率（ワイドは2連複の確率）</th><th class="n">的中3つの合計</th><th class="n">控除率</th><th class="n">式</th><th class="n">切り捨て</th><th class="n">公開した幅</th><th class="n">使うオッズ</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note">各チームの支持率（オッズを作ったときの値）: ${Y.TEAMS.map(t => `${fhtml(t.no)} ${t.tag} ${D.odds.support.rates[t.no].toFixed(1)}%`).join("　")}（合計${Object.values(D.odds.support.rates).reduce((a, b) => a + b, 0).toFixed(1)}%。計算では合計で割って使うので、表の支持率は少し大きくなります）</p>
+  <p class="note">「使うオッズ」は、上の決め方と、払戻金の表で手で書き換えた値を反映したものです。着順を「手入力」にすると、ほかの着順の場合も確かめられます。</p>`;
+}
+
 function rankTable(list, cols) {
   return `<div class="scroll"><table><thead><tr><th class="n">順位</th><th>名前</th><th class="n">払い戻し</th><th class="n">ボーナス</th><th class="n">合計</th><th class="n">使用pt</th><th class="n">回収率</th><th>的中</th></tr></thead><tbody>
-  ${list.map(r => `<tr class="${r.rank <= 3 ? "top" : ""}"><td class="n">${r.rank}</td><td>${plink(r.sub, esc(S.name(r)))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
+  ${list.map(r => `<tr class="${rcls(r.rank)}"><td class="n">${medal(r.rank)}</td><td>${plink(r.sub, esc(S.name(r)))}</td><td class="n">${Y.fmt(r.payout)}</td><td class="n">${r.bonus ? Y.fmt(r.bonus) : ""}</td><td class="n"><b>${Y.fmt(r.score)}</b></td><td class="n">${Y.fmt(r.sub.spent)}</td><td class="n">${Math.round(r.roi * 100)}%</td>
     <td>${r.hits.map(h => `${Y.kindByKey[h.kind].label} ${combo(h.key, Y.kindByKey[h.kind].ordered)} ${Y.fmt(h.pay)}`).join("　")}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
@@ -418,7 +446,7 @@ function viewSim() {
       <td><select data-fix="${esc(k)}"><option value="">未定</option>${SCORES.map(x => `<option ${ST.fixed[k] === x ? "selected" : ""}>${x}</option>`).join("")}</select></td></tr>`; }).join("")}
   </tbody></table></div>
   ${R.fixedAll && R.lastStand ? `<h2>この結果での最終順位</h2><div class="scroll"><table><thead><tr><th>着</th><th>チーム</th><th class="n">勝</th><th class="n">敗</th><th class="n">DIFF</th><th class="n">BP</th></tr></thead><tbody>
-    ${R.lastStand.map((x, i) => `<tr class="${i < 3 ? "top" : ""}"><td>${i + 1}</td><td>${fhtml(Y.byTag[x.tag].no)} ${esc(Y.byTag[x.tag].name)}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.diff}</td><td class="n">${x.bp}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${R.lastStand.map((x, i) => `<tr class="${rcls(i + 1)}"><td>${medal(i + 1)}</td><td>${fhtml(Y.byTag[x.tag].no)} ${esc(Y.byTag[x.tag].name)}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.diff}</td><td class="n">${x.bp}</td></tr>`).join("")}</tbody></table></div>` : ""}
   <h2>チームの最終順位の確率</h2>
   <div class="scroll"><table><thead><tr><th>チーム</th><th class="n">バトル勝率</th>${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<th class="n">${i}着</th>`).join("")}<th class="n">3着以内</th></tr></thead><tbody>
   ${R.teams.map(t => `<tr><td>${fhtml(t.team.no)} ${esc(t.team.tag)}</td><td class="n">${pct(R.rate[t.team.tag])}</td>${t.pos.map(v => `<td class="n">${v ? pct(v) : "-"}</td>`).join("")}<td class="n"><b>${pct(t.pos[0] + t.pos[1] + t.pos[2])}</b></td></tr>`).join("")}
@@ -428,7 +456,7 @@ function viewSim() {
   <h2>参加者の優勝の可能性</h2>
   ${imageBlock("sim", "優勝の可能性の画像", "yoso_simulation.png")}
   <div class="scroll"><table><thead><tr><th class="n">#</th><th>名前</th><th class="n">優勝</th><th class="n">3位以内</th><th class="n">払い戻しの見込み（平均）</th><th class="n">最大</th></tr></thead><tbody>
-  ${R.people.map((p, i) => `<tr class="${i < 3 ? "top" : ""}"><td class="n">${i + 1}</td><td>${plink(p.sub, esc(S.name({ sub: p.sub })))}</td><td class="n"><b>${pct(p.win)}</b></td><td class="n">${pct(p.top3)}</td><td class="n">${Y.fmt(Math.round(p.avg))}</td><td class="n">${Y.fmt(p.max)}</td></tr>`).join("")}
+  ${R.people.map((p, i) => `<tr class="${rcls(i + 1)}"><td class="n">${medal(i + 1)}</td><td>${plink(p.sub, esc(S.name({ sub: p.sub })))}</td><td class="n"><b>${pct(p.win)}</b></td><td class="n">${pct(p.top3)}</td><td class="n">${Y.fmt(Math.round(p.avg))}</td><td class="n">${Y.fmt(p.max)}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 
@@ -648,6 +676,7 @@ async function boot() {
   }
   // パスワードが通る前のデータは残さない（別の人が前に開いていた場合に備えて、ここで初めて保存を読む）
   try { Object.assign(ST, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { /* 保存が読めなくても動く */ }
+  if (!ST.supportV) { ST.method = "support"; ST.supportV = 1; }
   D.siteCsv = csv; D.siteSource = enc.source || "submissions.enc.json";
   if (ST.csvFrom !== "upload") { ST.csv = csv; ST.csvName = D.siteSource; ST.csvFrom = "site"; }
   D.odds = odds;

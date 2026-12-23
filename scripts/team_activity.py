@@ -13,6 +13,9 @@
                        「チーム配信」「公開チーム練習」「メンバー全員」などがあるものも入れる
         チームアカウント チームの公式 YouTube（data/team_videos.json）のシャドバの動画・配信。1本1件
         手入力         ブース・ファン交流会など（team_activity.json の team_events）
+        アマチュアとの対抗戦 選手の配信で、タイトルに「対抗戦」「交流戦」があり、他のPSチームの名前が無いもの
+                       （PSルールでのアマチュアチーム・PS志望選手との対抗戦など。kind は amateur_match、2026-12-23〜）。
+                       同じチーム・同じ日は1件。チーム配信と同じ日に重なる配信は対抗戦の方だけに数える
     チーム横断 … 次のどれか。
         他チームとの配信 選手の配信で、他のチームのPS選手が出ているもの（タイトル・概要欄に名前か @ハンドル）。
                        タイトルに「スクリム」「合同」とチーム名があるものも入れる。同じ日・同じチームの組み合わせは1件
@@ -46,6 +49,7 @@ JST = timezone(timedelta(hours=9))
 TEAM_MARK_RE = re.compile(r"チーム(?:配信|練習|公開練習|ミラー)|公開チーム練習|メンバー(?:で|全員|事前評価)|全員揃|シャドバ部門】|【[A-Z]{2,5}チーム")
 WATCH_RE = re.compile(r"ミラー|同時視聴|観戦|ウォッチパーティ|副音声")
 SCRIM_RE = re.compile(r"スクリム|合同練習|合同配信")
+AMATEUR_RE = re.compile(r"対抗戦|交流戦")
 NOT_SCRIM_RE = re.compile(r"直前|に向けて|前に")
 # タイトルの名前を「一緒に出ている」とみなす条件（名前だけだと、対戦相手の話や一人で行う応援の題名も拾うため）。
 #   1. タイトルに一緒に対戦・出演することを表す言葉（JOINT_RE）がある
@@ -236,7 +240,7 @@ def collect():
             c = Counter(p for ps in lists for p in ps)
             boiler[ch] = {p for p, n in c.items() if n / len(lists) >= 0.4}
 
-    team_acts, cross_acts = {}, {}
+    team_acts, cross_acts, amateur_acts = {}, {}, {}
     for r in rows:
         own = team_of[r["player"]]
         if OTHER_GAME_RE.search(r["title"]):
@@ -256,6 +260,13 @@ def collect():
             cross_teams = {team_of[p] for p in other}
             if SCRIM_RE.search(r["title"]) and not NOT_SCRIM_RE.search(r["title"]):
                 cross_teams |= teams_in_title(r["title"]) - {own}
+        # アマチュアチーム・PS志望選手との対抗戦（他のPSチームの名前が無いもの）。チーム活動として数える
+        if not watch and AMATEUR_RE.search(r["title"]) and not (teams_in_title(r["title"]) - {own}) and not cross_teams:
+            a = amateur_acts.setdefault((own, r["date"]), {"kind": "amateur_match", "date": r["date"], "teams": [own],
+                                                           "players": set(), "items": []})
+            a["players"] |= {r["player"]} | same
+            a["items"].append(item)
+            continue
         # 他チームとの配信は、同じチームの選手が一緒に出ていてもチーム横断だけに数える（同じ配信を二重に数えないため）。
         # ただし「チーム配信」などの言葉があるときはチーム活動にも数える
         if (same and not cross_teams) or TEAM_MARK_RE.search(r["title"]):
@@ -273,7 +284,10 @@ def collect():
                 a["items"].append(item)
 
     # --- チームアカウントの動画・配信 ---
-    acts = list(team_acts.values()) + list(cross_acts.values())
+    # 同じ日に対抗戦とチーム配信の両方があれば、対抗戦だけにする（同じ出来事を二重に数えないため）
+    for k in amateur_acts:
+        team_acts.pop(k, None)
+    acts = list(team_acts.values()) + list(cross_acts.values()) + list(amateur_acts.values())
     force = set(cfg.get("force_team_video_ids", []))
     for v in (_read_json("team_videos.json", {}) or {}).get("videos", []):
         if v["video_id"] in exclude or _jst_date(v["published_at"]) < since:
