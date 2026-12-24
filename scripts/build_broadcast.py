@@ -108,16 +108,19 @@ def _milestone(v):
 # ---------------------------------------------------------------- 試合・BATTLE
 def _load_battles(schedule):
     """battle_details.csv を、チームごとに見た行（自分・相手を入れ替えた2行）にする"""
-    match = {_match_id(r): r for r in schedule}
+    # 試合は「節と2チーム」で schedule.csv の行と結びつける。1日で終わる節（第3・6・10節）は、schedule.csv では
+    # 前半・後半が空で ROUND が1〜4、battle_details.csv では前半戦・後半戦の ROUND 1〜2 になっていて、番号では結びつかないため。
+    # half・round_no は schedule.csv の値にそろえる（2026-12-24 修正。それまではこの3節の日付が空になり、連勝などの並びがずれていた）
+    match = {(r["section"], frozenset((r["team1"], r["team2"]))): r for r in schedule}
     rows = []
     for b in _read_csv("battle_details.csv"):
-        m = match.get(f'{b["section"]}|{b["half"]}|{b["round_no"]}')
+        m = match.get((b["section"], frozenset((b["team1"], b["team2"]))))
         no = int(b["battle_no"])
         kind = "individual" if no <= 3 else ("team" if no == 4 else "decider")
         win1 = b["winlose"] == "WIN"
         first1 = b["fise"] == "先攻"
-        base = {"section": int(b["section"]), "half": b["half"], "round_no": int(b["round_no"]), "battle_no": no,
-                "kind": kind, "date": m["date"] if m else "", "video_url": b.get("video_url", "")}
+        base = {"section": int(b["section"]), "half": m["half"] if m else b["half"], "round_no": int(m["round_no"] if m else b["round_no"]),
+                "battle_no": no, "kind": kind, "date": m["date"] if m else "", "video_url": b.get("video_url", "")}
         for me, op, w, fst in ((1, 2, win1, first1), (2, 1, not win1, not first1)):
             rows.append({**base, "team": b[f"team{me}"], "opponent_team": b[f"team{op}"],
                          "player": b[f"player{me}"] if kind == "individual" else "", "opponent": b[f"player{op}"] if kind == "individual" else "",
@@ -279,6 +282,44 @@ def _standings_by_section(schedule, tags):
         t = _base_table(rows, tags)
         out.append({"section": sec, "teams": [{"rank": i + 1, "tag": x, "win": t[x]["w"], "lose": t[x]["l"], "diff": t[x]["diff"], "battles_won": t[x]["bp"]}
                                               for i, x in enumerate(_order(t))]})
+    return out
+
+
+def _section_report(schedule, tags, battles, results, standings_by_section):
+    """節ごとのまとめ（2026-12-24〜。配信の「節ごとの自動レポート」用）。
+    その節の試合、前の節からの順位の上下、首位、その節で3連勝以上になったチームと選手、その節の個人戦の勝ち負け"""
+    order = {x["section"]: [t["tag"] for t in x["teams"]] for x in standings_by_section}
+    secs = [x["section"] for x in standings_by_section]
+    out = []
+    team_runs = defaultdict(int)
+    player_runs = defaultdict(int)
+    for i, sec in enumerate(secs):
+        after = order[sec]
+        before = order[secs[i - 1]] if i > 0 else None
+        ms = [r for r in results if r["section"] == sec]
+        for r in ms:
+            loser = r["team2"] if r["winner"] == r["team1"] else r["team1"]
+            team_runs[r["winner"]] = max(team_runs[r["winner"]], 0) + 1
+            team_runs[loser] = min(team_runs[loser], 0) - 1
+        ind = [b for b in battles if b["section"] == sec and b["kind"] == "individual"]
+        for b in sorted(ind, key=lambda b: (b["date"], b["round_no"], b["battle_no"])):
+            p = b["player"]
+            player_runs[p] = (max(player_runs[p], 0) + 1) if b["win"] else (min(player_runs[p], 0) - 1)
+        played_players = {b["player"] for b in ind}
+        out.append({
+            "section": sec,
+            "dates": sorted({r["date"] for r in ms}),
+            "matches": [{k: r[k] for k in ("half", "round_no", "team1", "team2", "score", "winner", "upset", "comeback", "decider", "winner_individual")} for r in ms],
+            "leader": after[0],
+            "leader_changed": bool(before) and before[0] != after[0],
+            "rank_changes": [{"tag": t, "before": (before.index(t) + 1) if before else None, "after": after.index(t) + 1,
+                              "move": (before.index(t) - after.index(t)) if before else 0} for t in after],
+            "team_streaks": [{"tag": t, "streak": team_runs[t]} for t in tags if abs(team_runs[t]) >= 3],
+            "player_streaks": [{"name": p, "streak": player_runs[p]} for p in sorted(played_players) if abs(player_runs[p]) >= 3],
+            "individual": [{"player": b["player"], "team": b["team"], "opponent": b["opponent"], "opponent_team": b["opponent_team"],
+                            "class": b["class"], "opponent_class": b["opponent_class"], "first": b["first"], "win": b["win"], "battle_no": b["battle_no"]}
+                           for b in ind if b["win"]],
+        })
     return out
 
 
@@ -548,6 +589,7 @@ def build(out_dir):
     # ---- 全試合と節ごとの順位、節ごとのクラスの使われ方（個人戦・チームバトル）
     results = _results_list(schedule, tags, battles)
     standings_by_section = _standings_by_section(schedule, tags)
+    section_report = _section_report(schedule, tags, battles, results, standings_by_section)
     class_by_section = []
     for sec in sorted({b["section"] for b in battles}):
         for kind, ks in (("individual", ("individual",)), ("team_battle", ("team", "decider"))):
@@ -596,6 +638,7 @@ def build(out_dir):
         "month": month,
         "teams": teams, "simulation": sim, "next_section": next_section,
         "results": results, "standings_by_section": standings_by_section, "class_by_section": class_by_section,
+        "section_report": section_report,
         "players": plist, "classes": classes, "records": records, "recent": recent,
     }
     with open(os.path.join(out_dir, "broadcast.json"), "w", encoding="utf-8", newline="\n") as f:
