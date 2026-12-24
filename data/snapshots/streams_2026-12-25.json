@@ -2,49 +2,157 @@
   {
     "date": "2026-12-25",
     "channels": {
-      "Atom": "error: RuntimeError('ytInitialData not found')",
-      "ふえた": "error: RuntimeError('ytInitialData not found')",
-      "Winter": "error: RuntimeError('ytInitialData not found')",
-      "空白": "error: RuntimeError('ytInitialData not found')",
-      "ふぇぐ": "error: RuntimeError('ytInitialData not found')",
-      "CQCQ": "error: RuntimeError('ytInitialData not found')",
-      "ヘイム": "error: RuntimeError('ytInitialData not found')",
-      "TBT": "error: RuntimeError('ytInitialData not found')",
-      "ねぎま": "error: RuntimeError('ytInitialData not found')",
-      "ミル": "error: RuntimeError('ytInitialData not found')",
-      "ユーリ": "error: RuntimeError('ytInitialData not found')",
-      "かなで": "error: RuntimeError('ytInitialData not found')",
-      "MingiGod": "error: RuntimeError('ytInitialData not found')",
-      "Mishadow51": "error: RuntimeError('ytInitialData not found')",
-      "Terarina": "error: RuntimeError('ytInitialData not found')",
-      "monakawan": "error: RuntimeError('ytInitialData not found')",
-      "まっつ": "error: RuntimeError('ytInitialData not found')",
-      "マイト": "error: RuntimeError('ytInitialData not found')",
-      "glory": "error: RuntimeError('ytInitialData not found')",
-      "Toby": "error: RuntimeError('ytInitialData not found')",
-      "Spicies": "error: RuntimeError('ytInitialData not found')",
-      "もっちゃま": "error: RuntimeError('ytInitialData not found')",
-      "あぐのむ": "error: RuntimeError('ytInitialData not found')",
-      "たばた": "error: RuntimeError('ytInitialData not found')",
-      "ぱらちゃん": "error: RuntimeError('ytInitialData not found')",
-      "拓海": "error: RuntimeError('ytInitialData not found')",
-      "つきあかめん": "error: RuntimeError('ytInitialData not found')",
-      "折り紙": "error: RuntimeError('ytInitialData not found')",
-      "山田レクイエム": "error: RuntimeError('ytInitialData not found')",
-      "ぱんさく": "error: RuntimeError('ytInitialData not found')",
-      "Stylish_deko": "error: RuntimeError('ytInitialData not found')",
-      "Era53": "error: RuntimeError('ytInitialData not found')",
-      "rikka": "error: RuntimeError('ytInitialData not found')",
-      "だーよね": "error: RuntimeError('ytInitialData not found')",
-      "Hirobosu": "error: RuntimeError('ytInitialData not found')",
-      "智念せいら": "error: RuntimeError('ytInitialData not found')"
+      "Atom": {
+        "listed": 30,
+        "new": 0
+      },
+      "ふえた": {
+        "listed": 30,
+        "new": 0
+      },
+      "Winter": {
+        "listed": 17,
+        "new": 0
+      },
+      "空白": {
+        "listed": 30,
+        "new": 0
+      },
+      "ふぇぐ": {
+        "listed": 30,
+        "new": 0
+      },
+      "CQCQ": {
+        "listed": 30,
+        "new": 0
+      },
+      "ヘイム": {
+        "listed": 30,
+        "new": 0
+      },
+      "TBT": {
+        "listed": 30,
+        "new": 0
+      },
+      "ねぎま": {
+        "listed": 30,
+        "new": 0
+      },
+      "ミル": {
+        "listed": 30,
+        "new": 0
+      },
+      "ユーリ": {
+        "listed": 30,
+        "new": 0
+      },
+      "かなで": {
+        "listed": 30,
+        "new": 0
+      },
+      "MingiGod": {
+        "listed": 30,
+        "new": 0
+      },
+      "Mishadow51": {
+        "listed": 0,
+        "new": 0
+      },
+      "Terarina": {
+        "listed": 30,
+        "new": 0
+      },
+      "monakawan": {
+        "listed": 30,
+        "new": 0
+      },
+      "まっつ": {
+        "listed": 30,
+        "new": 0
+      },
+      "マイト": {
+        "listed": 30,
+        "new": 0
+      },
+      "glory": {
+        "listed": 30,
+        "new": 0
+      },
+      "Toby": {
+        "listed": 30,
+        "new": 0
+      },
+      "Spicies": {
+        "listed": 30,
+        "new": 0
+      },
+      "もっちゃま": {
+        "listed": 29,
+        "new": 1
+      },
+      "あぐのむ": {
+        "listed": 30,
+        "new": 0
+      },
+      "たばた": {
+        "listed": 30,
+        "new": 0
+      },
+      "ぱらちゃん": {
+        "listed": 29,
+        "new": 1
+      },
+      "拓海": {
+        "listed": 30,
+        "new": 0
+      },
+      "つきあかめん": {
+        "listed": 30,
+        "new": 0
+      },
+      "折り紙": {
+        "listed": 30,
+        "new": 1
+      },
+      "山田レクイエム": {
+        "listed": 4,
+        "new": 0
+      },
+      "ぱんさく": {
+        "listed": 30,
+        "new": 0
+      },
+      "Stylish_deko": {
+        "listed": 30,
+        "new": 1
+      },
+      "Era53": {
+        "listed": 30,
+        "new": 0
+      },
+      "rikka": {
+        "listed": 30,
+        "new": 0
+      },
+      "だーよね": {
+        "listed": 30,
+        "new": 0
+      },
+      "Hirobosu": {
+        "listed": 30,
+        "new": 0
+      },
+      "智念せいら": {
+        "listed": 26,
+        "new": 1
+      }
     },
-    "watch_fetched": 197,
+    "watch_fetched": 13,
     "watch_failed": {
       "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6470
+    "total": 6475
   }
 ]
