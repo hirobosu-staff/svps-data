@@ -1,10 +1,15 @@
 :root {
+  /* 2026-12-25 にデザインを見直した。スポーツの記録サイトのような、平らで締まった見た目にする。
+     角の丸み・影・浮き上がる動きは使わない（ファイル末尾の「デザインの方針」）。強弱は色ではなく字の太さと大きさで付ける */
   --bg: #ffffff;
-  --text: #1b1f27;
-  --text-muted: #6b7280;
-  --border: #e5e7eb;
-  --accent: #2f6fed;
-  --accent-soft: #eaf1ff;
+  --text: #111111;
+  --text-muted: #555555;
+  --border: #cfcfcf;
+  --row-line: #e3e3e3;
+  --row-alt: #f6f6f6;
+  --head-bg: #ececec;
+  --accent: #0b4a8b;
+  --accent-soft: #e8eef6;
   --header-bg: #14161f;
   --header-accent: #ff3b3b;
 }
@@ -14,7 +19,10 @@ body {
   background: var(--bg);
   color: var(--text);
   margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
 }
+a { color: var(--accent); }
 /* ヘッダーはダーク背景+アクセントラインで、白背景一色のダッシュボード感を薄める狙い。
    ナビも塗りつぶしピルではなく、下線タブ形式（スポーツ系サイトでよくある形）にしている。 */
 header {
@@ -115,7 +123,7 @@ body.wide main { max-width: 1560px; }
   transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
   background: #fff; text-decoration: none; color: inherit; display: block;
 }
-.player-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-2px); border-color: #d8dee9; }
+.player-card:hover { border-color: var(--text); }
 .player-card .photo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .player-card .name { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
 .player-card .team-name { font-size: 12px; color: var(--text-muted); }
@@ -141,10 +149,12 @@ select {
 canvas { max-height: 420px; }
 .empty-note { color: var(--text-muted); font-size: 13px; padding: 20px 0; }
 
-table.rank-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.rank-table th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-table.rank-table td { padding: 8px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
-table.rank-table tr:hover td { background: #fafbfc; }
+/* 表は記録サイトの形: 見出しは灰色の帯に太字、下に濃い線。行は1行おきに薄い灰色、数字は桁をそろえる */
+table.rank-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.rank-table th { text-align: left; font-size: 12px; color: var(--text); font-weight: 700; padding: 7px 10px; background: var(--head-bg); border-bottom: 2px solid var(--text); }
+table.rank-table td { padding: 7px 10px; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
+table.rank-table :where(tbody tr:nth-child(even)) > td { background: var(--row-alt); }
+table.rank-table tr:hover td { background: #edf1f6; }
 .rank-num { font-weight: 700; color: var(--text-muted); width: 28px; display: inline-block; }
 .rank-num.gold { color: #8C6A00; }
 .rank-num.silver { color: #5F656C; }
@@ -179,7 +189,7 @@ tr.rank-row-top10:hover td { background: rgba(47, 111, 237, 0.09); }
   font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
   cursor: pointer; user-select: none; background: #fff; color: var(--text); display: inline-flex; align-items: center; gap: 5px;
 }
-.player-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.player-chip.active { background: var(--text); border-color: var(--text); color: #fff; font-weight: 600; }
 
 /* compare.html: 表で比較（一覧比較表）のソート可能な見出し */
 table.rank-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
@@ -508,6 +518,42 @@ table.rank-table.contrib-ladder { max-width: 560px; }
 .changelog__list li { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 .changelog__date { color: var(--text-muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 
+/* ============================================================
+   デザインの方針（2026-12-25〜）
+   スポーツの記録サイトを参考に、角の丸み・影・浮き上がる動きをやめる。
+   ページごとの<style>や JS で書いた丸みも、ここでまとめて打ち消す（!important はこのためだけに使う）。
+   読み込み中の回転する印だけは丸のまま残す
+   ============================================================ */
+*, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; }
+.state__spinner { border-radius: 50% !important; }
+/* 見出し: 各ページの区切りの見出しは、下に濃い線を引いて記録サイトの区切りにする */
+.contrib-title, .stream-title, .stream-rank__h, .changelog__title, .beyond-full-title, .rv-group {
+  font-size: 17px; font-weight: 800; padding-bottom: 4px; border-bottom: 2px solid var(--text);
+}
+.contrib-sub, .stream-sub, .stream-rank__sub, .team-stats__title { font-size: 14px; font-weight: 800; }
+/* 開閉の印は回転する三角ではなく「＋」「－」にする */
+.team-block summary .chevron, .team-result__chevron { font-size: 0 !important; transform: none !important; }
+.team-block summary .chevron::after, .team-result__chevron::after { content: "+"; font-size: 16px; font-weight: 700; color: var(--text); }
+.team-block[open] summary .chevron::after, details.team-result[open] .team-result__chevron::after { content: "−"; }
+/* ページの<style>で影を付けていたモーダル（個人比較）は、影の代わりに枠を付ける */
+.rv-modal .box { border: 2px solid var(--text); }
+/* 順位表は、チームの行を間を空けずに積み、1枚の表に見せる。見出しは表の見出しと同じ灰色の帯 */
+.standings-header { background: var(--head-bg); border-bottom: 2px solid var(--text); color: var(--text); font-weight: 700; padding: 7px 16px; margin-top: 4px; }
+.team-block { margin-bottom: 0; border-top-width: 0; }
+.team-block summary { padding-top: 9px; padding-bottom: 9px; }
+.next-day { border-color: var(--row-line); }
+/* チーム戦績の節の行も、間を空けずに積んで1枚の表に見せる */
+.team-result { margin-bottom: 0; }
+.team-result + .team-result { border-top-width: 0; }
+/* 勝ち・負けは塗りの札ではなく、色付きの太字だけにする */
+.result-badge { background: none !important; padding: 0; font-size: 12px; font-weight: 800; }
+/* 変更履歴は見出しの線があるので、一覧の上の線は引かない */
+.changelog__list { border-top: none; }
+/* 開いているチームの行と、終わった日・まだの節は、灰色の帯で区別する */
+.team-block summary { background: #fff; }
+.team-block[open] > summary { background: var(--head-bg); }
+.next-day.is-done, .team-result.is-upcoming { background: var(--row-alt); }
+
 @media (max-width: 768px) {
   /* --- ヘッダー / ナビ --- */
   /* ナビ6項目は横一列に収まらない。以前は横スクロールにしていたが、スクロールできることが
@@ -546,9 +592,8 @@ table.rank-table.contrib-ladder { max-width: 560px; }
     position: absolute; right: 12px; top: 48px; z-index: 20;
     flex-direction: column; gap: 0;
     background: var(--header-bg);
-    border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.35);
     padding: 6px 0; min-width: 150px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.35);
   }
   nav a.nav-btn {
     display: block; padding: 10px 16px; font-size: 13px; white-space: nowrap;
