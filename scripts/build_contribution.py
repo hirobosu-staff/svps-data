@@ -191,6 +191,11 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             if c.get("platform") == "bilibili" and vv is not None and c.get("player_name") in team_of:
                 bili[c["player_name"]] = {"up": vv, "un": (c.get("video_counts") or {}).get("all") or 0}
                 bili_src, bili_updated = "vision", vis_doc["updated"]
+    # 本国基準（2026-12-24〜）: Bilibili は投稿動画が主な形なので、send="bilibili" の選手は投稿動画の1本あたり（中央値）も出す
+    bili_med = defaultdict(list)
+    for v in bili_doc.get("videos", []):
+        if v.get("kind") == "video" and v.get("view_count") is not None and _jst_date(v["published_at"]) >= bili_since:
+            bili_med[v["player_name"]].append(v["view_count"])
     ref_up = {}
     for r in _read_csv("history.csv"):
         if r["metric"] == "video_view_count" and r["period"] == "regular_season" and r["value"] != "":
@@ -306,6 +311,10 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "tp": max((x["max_viewers"] for x in tws), default=0),
             # lconv: ライブ配信の再生数に当たる数字が無い（Bilibili が主な配信先）ため、ライブの2項目だけ換算する
             "lconv": send == "bilibili", "bbu": bb["up"], "bbn": bb["un"],
+            # home: 本国基準の配信（2026-12-24〜）。本国で主な形の活動（Bilibili の投稿動画）を、日本の選手のライブ配信と同じ2項目
+            # （合計・1本あたり）で採点するための値。tot 合計再生数、n 本数、med 1本あたり（中央値）
+            "home": {"pf": "Bilibili", "kind": "投稿動画", "tot": bb["up"], "n": bb["un"],
+                     "med": statistics.median(bili_med[name]) if bili_med[name] else 0} if send == "bilibili" else None,
             "ls": sum(views), "ln": len(views), "lm": statistics.median(views) if views else 0,
             "up": int(agg["up"]), "un": agg["un"], "sh": int(agg["sh"]), "sn": agg["sn"], "up_src": up_src,
             "pr": sum(1 for a in awards if a["kind"] == "P"), "bb": sum(1 for a in awards if a["kind"] == "B"),

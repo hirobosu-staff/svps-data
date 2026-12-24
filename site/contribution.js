@@ -82,7 +82,14 @@
       const known = comp + note + award + sp.video + sp.short;
       conv = known * (W.LT + W.LM) / (W.C + W.N + W.P + W.B + W.V + VS());
       send = sp.total;
-      base = known + conv;
+      // 本国基準（2026-12-24〜）: 日本の採点はライブ配信の再生数が中心で、本国の主な形が投稿動画の選手（Bilibili）は低く出る。
+      // 本国の主な形（Bilibili の投稿動画）を、日本の選手のライブ配信と同じ2項目（合計 LT・1本あたり LM）で採点し、
+      // 日本基準（換算を含む）より高ければそちらを使う。同じ動画を二重に数えないよう、本国基準では投稿動画の項目は使わない
+      if (r.home) {
+        const hl = Math.min(1, lg(r.home.tot, K.tmax)) * W.LT, hm = Math.min(1, lg(r.home.med, K.mmax)) * W.LM;
+        if (hl + hm + sp.short > sp.total + conv) { sp.home = { hl, hm, jp: sp.total + conv }; send = hl + hm + sp.short; conv = 0; }
+      }
+      base = comp + note + award + send + conv;
     } else {
       send = sp.total;
       base = comp + send + note + award;
@@ -292,6 +299,12 @@
       rows.push(`<tr><td class="item sub">1本あたり</td><td>同期間の1本あたり換算再生数の中央値 ${fmt(r.lm)}回</td><td class="f">${W.LM} × log10(${fmt(r.lm)} ÷ 1,000) ÷ log10(${fmt(K.mmax)} ÷ 1,000) = ${fmt(a2, 2)}</td><td class="num">${fmt(a2, 2)}</td></tr>`);
       rows.push(`<tr><td class="item sub">投稿動画</td><td>YouTubeチャンネルが無いため0本</td><td class="f">0点</td><td class="num">${fmt(x.sp.video, 2)}</td></tr>`);
       if (VS()) rows.push(`<tr><td class="item sub">ショート</td><td>YouTubeチャンネルが無いため0本</td><td class="f">0点</td><td class="num">${fmt(x.sp.short, 2)}</td></tr>`);
+    } else if (r.lconv && x.sp.home) {
+      const h = r.home;
+      rows.push(`<tr><td class="item">配信</td><td colspan="2">本国基準で採点しています。日本の採点はライブ配信の再生数が中心ですが、中国で主流の Bilibili は投稿動画が主な形のため、Bilibili の投稿動画を日本の選手のライブ配信と同じ2項目（合計・1本あたり）で採点します。日本基準（投稿動画・ショートとライブの換算で${fmt(x.sp.home.jp, 2)}点）より高いため、こちらを使います。同じ動画を二重に数えないよう、投稿動画の項目は使いません。</td><td></td></tr>`);
+      rows.push(`<tr><td class="item sub">合計（本国基準）</td><td>${esc(h.pf)}の${esc(h.kind)} ${h.n}本 合計${fmt(h.tot)}回</td><td class="f">${W.LT} × log10(${fmt(h.tot)} ÷ 1,000) ÷ log10(${fmt(K.tmax)}（日本の選手のライブ合計の最高）÷ 1,000) = ${fmt(x.sp.home.hl, 2)}</td><td class="num">${fmt(x.sp.home.hl, 2)}</td></tr>`);
+      rows.push(`<tr><td class="item sub">1本あたり（本国基準）</td><td>${esc(h.kind)}の再生数の中央値 ${fmt(h.med)}回</td><td class="f">${W.LM} × log10(${fmt(h.med)} ÷ 1,000) ÷ log10(${fmt(K.mmax)}（日本の選手のライブ1本あたりの最高）÷ 1,000)${h.med > K.mmax ? `（最高を超えるため満点）` : ""} = ${fmt(x.sp.home.hm, 2)}</td><td class="num">${fmt(x.sp.home.hm, 2)}</td></tr>`);
+      if (VS()) rows.push(`<tr><td class="item sub">ショート</td><td>同期間のYouTubeのショート動画${r.sn}本 合計${fmt(r.sh)}回</td><td class="f">${VS()} × log10(${fmt(r.sh || 0)} ÷ 1,000) ÷ log10(${fmt(K.smax)} ÷ 1,000) = ${fmt(x.sp.short, 2)}</td><td class="num">${fmt(x.sp.short, 2)}</td></tr>`);
     } else if (r.lconv) {
       rows.push(`<tr><td class="item">配信</td><td colspan="2">主な配信先がBilibiliで、ライブ配信の再生数に当たる数字が無いため、ライブの2項目（ライブ合計・1本あたり）だけを他の項目から換算します。投稿動画とショートは、YouTubeとBilibiliの再生数で計算します。</td><td></td></tr>`);
       rows.push(`<tr><td class="item sub">ライブ（換算）</td><td>Bilibiliのライブ配信</td><td class="f">換算 = (PS ＋ note ＋ 表彰 ＋ 投稿動画 ＋ ショート) × (${W.LT} ＋ ${W.LM}) ÷ (${W.C} ＋ ${W.N} ＋ ${W.P} ＋ ${W.B} ＋ ${W.V} ＋ ${VS()})<br>= (${fmt(x.comp, 2)} ＋ ${fmt(x.note, 2)} ＋ ${fmt(x.award, 2)} ＋ ${fmt(x.sp.video, 2)} ＋ ${fmt(x.sp.short, 2)}) × ${W.LT + W.LM} ÷ ${W.C + W.N + W.P + W.B + W.V + VS()} = ${fmt(x.conv, 2)}</td><td class="num">${fmt(x.conv, 2)}</td></tr>`);
