@@ -4,7 +4,7 @@
     "channels": {
       "Atom": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ふえた": {
         "listed": 30,
@@ -24,7 +24,7 @@
       },
       "CQCQ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ヘイム": {
         "listed": 30,
@@ -36,15 +36,15 @@
       },
       "ねぎま": {
         "listed": 30,
-        "new": 2
+        "new": 0
       },
       "ミル": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ユーリ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "かなで": {
         "listed": 30,
@@ -64,11 +64,11 @@
       },
       "monakawan": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "まっつ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "マイト": {
         "listed": 30,
@@ -84,7 +84,7 @@
       },
       "Spicies": {
         "listed": 30,
-        "new": 2
+        "new": 0
       },
       "もっちゃま": {
         "listed": 29,
@@ -92,27 +92,27 @@
       },
       "あぐのむ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "たばた": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ぱらちゃん": {
         "listed": 28,
-        "new": 2
+        "new": 0
       },
       "拓海": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "つきあかめん": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "折り紙": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "山田レクイエム": {
         "listed": 4,
@@ -127,12 +127,12 @@
         "new": 0
       },
       "Era53": {
-        "listed": 28,
-        "new": 0
+        "listed": 29,
+        "new": 1
       },
       "rikka": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "だーよね": {
         "listed": 30,
@@ -143,16 +143,16 @@
         "new": 0
       },
       "智念せいら": {
-        "listed": 26,
-        "new": 1
+        "listed": 25,
+        "new": 0
       }
     },
-    "watch_fetched": 192,
+    "watch_fetched": 6,
     "watch_failed": {
       "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6454
+    "total": 6455
   }
 ]
