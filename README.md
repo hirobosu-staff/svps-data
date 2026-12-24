@@ -496,7 +496,8 @@ Shadowverse Vision の「チーム戦(バトル4・5)をピックしたデッキ
 
 まとめ版には**横長（16:9、1920×1080、書き出しは2倍の3840×2160）**もあります（2026-12-24〜）。ページ上の「縦長（3:4）／横長（16:9）」で切り替え、URL は `team-summary.html?team=LVH&format=wide`。
 縦長と同じ項目（見出し・節ごとの結果・選手別の成績・クラス別の成績・先攻・後攻）を左右2列に並べ、横に余る分で「チームバトル」の成績と「スコアの内訳」（4-0〜0-4 の回数）を足しています（`drawTeamSummaryWide()`）。
-順位表も横長で出せます（`drawStandingsCard(D, true)`）。ファイル名は `SVPS_summary_wide_4_LVH_s11.png`・`SVPS_standings_wide_s11.png`・`SVPS_summary_wide_s11.zip`。
+順位表も横長で出せます（`drawStandingsCard(D, true)`）。
+**アバター考慮版**（`format=wide-avatar`、2026-12-24〜）は、配信画面の右下に重ねるアバターの場所（`site/team-card.js` の `TC_AVATAR`。横 1440 から右・縦 740 から下、仮の値）に文字・数字・線を置かない版です。スコアの内訳をアバターの左に3つずつ2段で置き、先攻・後攻の箱を低くし、順位表は節ごとの結果の幅を詰めます。ファイル名は `_wide_avatar_`。ファイル名は `SVPS_summary_wide_4_LVH_s11.png`・`SVPS_standings_wide_s11.png`・`SVPS_summary_wide_s11.zip`。
 使用クラスは、回数の多い順にアイコンを並べ、右下に回数を小さく添えます（1回でも付ける）。欄の幅はアイコン7個分で、7クラス全部使っても収まります（`tcUsedClasses()`。以前は「×3」を横に書いていたため、5クラスを超えると欄に入らない分が描かれずに抜けていた）。
 
 以下は詳細版の説明です。

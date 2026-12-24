@@ -145,9 +145,11 @@ function tcDoneSection(schedule) {
 }
 
 function tcFooter(g, H, note) {
-  g.fillStyle = TC.line; g.fillRect(TC.M, H - 64, TC.BW, 1);
+  // アバター考慮版では、右下のアバターの場所（TC_AVATAR）に線も文字も置かない
+  const right = TC.avatar ? TC_AVATAR.x - 20 : TC.W - TC.M;
+  g.fillStyle = TC.line; g.fillRect(TC.M, H - 64, right - TC.M, 1);
   tcText(g, note, TC.M, H - 34, tcF(400, 13), TC.sub);
-  tcText(g, `hirobosu-staff.github.io/svps-data　${tcToday()}`, TC.W - TC.M, H - 34, tcF(400, 13), TC.sub, "right");
+  tcText(g, `hirobosu-staff.github.io/svps-data　${tcToday()}`, right, H - 34, tcF(400, 13), TC.sub, "right");
 }
 
 // ---- チームごとの画像 ----
@@ -411,8 +413,9 @@ function drawTeamSummary(D, team) {
 }
 
 // ---- 順位表の画像 ----
-function drawStandingsCard(D, wide) {
-  if (wide && TC.W !== TC_WIDE.W) return tcWide(() => drawStandingsCard(D, true));
+function drawStandingsCard(D, wide, avatar) {
+  if (avatar && !TC.avatar) return tcAvatarMode(() => drawStandingsCard(D, true, true));
+  if (wide && TC.W !== TC_WIDE.W) return tcWide(() => drawStandingsCard(D, true, avatar));
   const { M, W, BW } = TC;
   const done = tcDoneSection(D.schedule);
   // 横長（1920×1080）のときは行の高さを詰めて縦1080に収める（2026-12-24〜）
@@ -435,13 +438,13 @@ function drawStandingsCard(D, wide) {
       tcText(g, (t.diff > 0 ? "+" : "") + t.diff, cDiff, y + 57, tcN(22), TC.ink, "right");
       tcText(g, String(t.points), cBP, y + 57, tcN(22), TC.ink, "right");
       const rounds = tsTeamRounds(D.schedule, t.team_tag);
-      const sw = (W - M - cForm - 13 * 4) / 14;
+      const sw = ((TC.avatar ? TC_AVATAR.x - 20 : W - M) - cForm - 13 * 4) / 14;  // アバター考慮版は右下を空けるため、節ごとの結果の幅を詰める
       rounds.slice(0, 14).forEach((r, j) => {
         const x = cForm + j * (sw + 4), yy = y + 30;
         if (r.played) { g.fillStyle = r.win ? TC.acc : TC.lossBar; g.fillRect(x, yy, sw, 32); }
         else { g.strokeStyle = TC.line; g.lineWidth = 1; g.strokeRect(x + 0.5, yy + 0.5, sw - 1, 31); }
       });
-      g.fillStyle = TC.line; g.fillRect(M, y + RH - 1, BW, 1);
+      g.fillStyle = TC.line; g.fillRect(M, y + RH - 1, TC.avatar ? TC_AVATAR.x - 20 - M : BW, 1);
     });
     const ly = y0 + 30 + D.standings.length * RH + 30;
     g.fillStyle = TC.acc; g.fillRect(cForm, ly - 12, 14, 14);
@@ -457,12 +460,21 @@ function drawStandingsCard(D, wide) {
 // 左右2列に並べ替えて描く。横に余る分で「チームバトル」の成績と「スコアの内訳」を足している。
 // 描いている間だけ TC.W・TC.BW を横長の幅にする（tcCanvas・tcSection・tcFooter が TC.W を使うため）
 const TC_WIDE = { W: 1920, H: 1080 };
+// アバター考慮版（2026-12-24〜）: 配信画面の右下に重ねるアバター（VTuber の体）の場所。この範囲（横 x から右、縦 y から下）に文字・数字・線を置かない。
+// 数字は配信・動画制作のチャットからの仮の値（共有フォルダーの 配信・動画制作/作業内容.md の「共有事項」）。決まったらここを直す
+const TC_AVATAR = { x: 1440, y: 740 };
+TC.avatar = false;
+function tcAvatarMode(fn) {
+  TC.avatar = true;
+  try { return fn(); } finally { TC.avatar = false; }
+}
 function tcWide(fn) {
   const w = TC.W, bw = TC.BW;
   TC.W = TC_WIDE.W; TC.BW = TC.W - TC.M * 2;
   try { return fn(); } finally { TC.W = w; TC.BW = bw; }
 }
-function drawTeamSummaryWide(D, team) {
+function drawTeamSummaryWide(D, team, avatar) {
+  if (avatar && !TC.avatar) return tcAvatarMode(() => drawTeamSummaryWide(D, team, true));
   return tcWide(() => {
     const { M, W } = TC, H = TC_WIDE.H;
     const ctx = { battleDetails: D.battleDetails, matches: D.matches };
@@ -552,7 +564,8 @@ function drawTeamSummaryWide(D, team) {
       });
 
       // クラス別の成績（右の列。7クラス分の高さ）
-      const yClass = 250, CR = 44;
+      // アバター考慮版は、右の列を縦 TC_AVATAR.y より上に収める（行を少し詰め、先攻・後攻の箱を低くする）
+      const AV = TC.avatar, yClass = 250, CR = AV ? 42 : 44;
       head("クラス別の成績", RX, yClass, RW);
       classes.forEach((c, i) => {
         const y = yClass + 28 + i * CR, rec = agg.byClass[c];
@@ -565,30 +578,31 @@ function drawTeamSummaryWide(D, team) {
       });
 
       // 先攻・後攻（縦長と同じ）と、チームバトルの成績（追加）
-      const yFS = yClass + 28 + TC_CLASSES.length * CR + 44;
+      const yFS = yClass + 28 + TC_CLASSES.length * CR + (AV ? 40 : 44), BH = AV ? 96 : 112;
       head("先攻・後攻とチームバトル", RX, yFS, RW);
       const blocks = [["先攻", agg.byFise["先攻"]], ["後攻", agg.byFise["後攻"]], ["チームバトル", agg.teamBattle]];
       const bw3 = (RW - 32) / 3;
       blocks.forEach(([label, rec], i) => {
         const bx3 = RX + i * (bw3 + 16), by3 = yFS + 30;
-        g.fillStyle = TC.soft; g.fillRect(bx3, by3, bw3, 112);
-        tcText(g, label, bx3 + 18, by3 + 28, tcF(700, 15), TC.sub);
-        tcText(g, tcRate(rec), bx3 + 18, by3 + 76, tcN(40), TC.acc);
-        tcText(g, `${tcRecord(rec)}（${rec.w + rec.l}戦）`, bx3 + 18, by3 + 100, tcF(500, 13), TC.ink);
+        g.fillStyle = TC.soft; g.fillRect(bx3, by3, bw3, BH);
+        tcText(g, label, bx3 + 18, by3 + (AV ? 26 : 28), tcF(700, 15), TC.sub);
+        tcText(g, tcRate(rec), bx3 + 18, by3 + (AV ? BH - 34 : 76), tcN(AV ? 34 : 40), TC.acc);
+        tcText(g, `${tcRecord(rec)}（${rec.w + rec.l}戦）`, bx3 + 18, by3 + BH - 12, tcF(500, 13), TC.ink);
       });
 
       // スコアの内訳（追加）: 消化した試合の BATTLE の取り方ごとの回数
-      const yScore = yFS + 30 + 112 + 50;
-      head("スコアの内訳", RX, yScore, RW);
+      // アバター考慮版は、アバターの左（横 TC_AVATAR.x より左）に3つずつ2段で置く
+      const yScore = AV ? TC_AVATAR.y + 50 : yFS + 30 + BH + 50, SW = AV ? TC_AVATAR.x - 20 - RX : RW;
+      head("スコアの内訳", RX, yScore, SW);
       const played = rounds.filter(r => r.played);
       const kinds = ["4-0", "3-1", "3-2", "2-3", "1-3", "0-4"];
-      const sw = (RW - 10 * 5) / 6;
+      const per = AV ? 3 : 6, sw = (SW - 10 * (per - 1)) / per, sh = AV ? 62 : 80;
       kinds.forEach((k, i) => {
         const n = played.filter(r => `${r.myScore}-${r.oppScore}` === k).length, win = i < 3;
-        const sx = RX + i * (sw + 10), sy = yScore + 30;
-        g.fillStyle = win ? TC.accSoft : TC.soft; g.fillRect(sx, sy, sw, 80);
-        tcText(g, k, sx + sw / 2, sy + 28, tcN(17), win ? TC.acc : TC.sub, "center");
-        tcText(g, `${n}回`, sx + sw / 2, sy + 64, tcF(700, 22), TC.ink, "center");
+        const sx = RX + (i % per) * (sw + 10), sy = yScore + 30 + Math.floor(i / per) * (sh + 10);
+        g.fillStyle = win ? TC.accSoft : TC.soft; g.fillRect(sx, sy, sw, sh);
+        tcText(g, k, sx + sw / 2, sy + (AV ? 23 : 28), tcN(AV ? 15 : 17), win ? TC.acc : TC.sub, "center");
+        tcText(g, `${n}回`, sx + sw / 2, sy + (AV ? 50 : 64), tcF(700, AV ? 19 : 22), TC.ink, "center");
       });
 
       const miss = agg.missingTeamBattle ? `（${agg.missingTeamBattle}節分は個人戦のみ）` : "";

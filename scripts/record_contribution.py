@@ -5,7 +5,7 @@ daily-update.yml のデータ取得の最後（コミットの前）に実行す
 計算はサイトと同じ式で行う（build_contribution.py で contribution.json を作り、contribution_totals.js で合計する）。
 node が無い環境では何もせずに終わる。
 
-列: date（日本時間）, player_name, team, total, rank, comp（PS）, send（配信）, lad（ランクマッチ）, team_act（チーム活動）,
+列: date（日本時間）, player_name, team, total, rank, comp（PS）, send（配信）, lad（ランクマッチ。2026-12-24 から全ビヨンドを含む）, team_act（チーム活動）,
     cross（チーム横断）, bonus（大会加点・WGP予選・世界大会）, other（note・表彰・手入力の補正）
 """
 import csv
