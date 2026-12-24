@@ -15,6 +15,8 @@
                      uploads.json が無い場合は history.csv に残っている shadowverse-reference.com の値（11月4日）を使う
     ランクマッチ   … data/svlabo_leaderboards.csv で、ladder_from_period 以降の各期間・各クラスの100位以内に入った回数
                      contribution_manual.json の players[].ladder_weight がある選手は、回数をその倍率で数える（2026-12-17〜）
+    全ビヨンド     … 1つの期間で7クラスすべて100位以内に入った回数（記録のある全期間）。ladder_from_period 以降（プロ入り後）は FBP 点、
+                     それより前は FBA 点。期間の途中で確かめた分は players[].full_beyond に期間名で書く（2026-12-24〜）
     配信（Bilibili）… data/bilibili_videos.json（scrape_bilibili.py）の投稿動画の再生数を「投稿動画」に足す。
                      data/vision_channels.json（scrape_vision.py、Shadowverse Vision の集計）の方が新しければそちらを使う（2026-12-17〜）。
                      send="bilibili" の選手（Mishadow51）は、ライブ配信の再生数に当たる数字が無いため、
@@ -25,6 +27,8 @@
     チーム活動・チーム横断 … scripts/team_activity.py が、選手の配信（タイトル・概要欄）、チームの公式 YouTube、
                      data/team_activity.json の手入力分から集める。選手ごとの参加件数を、最多の選手を満点にして対数で比べる
                      （配点 T・X、2026-12-08〜）。チームごとの件数と点数も contribution.json の team_activity に入れる
+                     2026-12-24 から、個人はチーム活動に出た割合（配点 TP）・配信者として開いた件数（配点 TH）・チーム横断（配点 X）、
+                     チームは活動した日数・活動した週の割合・1回あたりに出た選手の割合（配点 T。チームの貢献度にだけ足す）で採点する
 手入力の項目（data/contribution_manual.json）:
     表彰・大会結果・note・WGP予選、配点、Twitchのみの選手の配信の推計値、Vision の選手ページのスラッグ
 
@@ -191,6 +195,19 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         if rank <= 100:
             ladder[_norm(r["player_name"])].append((target.index(r["period"]), r["period"], r["class"], rank, int(r["rating"])))
 
+    # --- 全ビヨンド（1つの期間で7クラスすべてトップ100に入ったこと。2026-12-24〜） ---
+    # 記録のある全期間で数える。ladder_from_period 以降（7月以降。ランクマッチ補正と同じ範囲）をプロ入り後とし、配点を重くする。
+    # 期間の途中で取り込んだデータには、期間の最後までの記録が入っていないので、利用者が確かめた分は
+    # contribution_manual.json の players[].full_beyond（期間名のリスト）で足す。データで7クラスそろえば二重には数えない
+    full_classes = defaultdict(lambda: defaultdict(set))
+    for r in board:
+        try:
+            if int(r["rank"]) <= 100:
+                full_classes[_norm(r["player_name"])][r["period"]].add(r["class"])
+        except ValueError:
+            continue
+    n_classes = max((len(c) for v in full_classes.values() for c in v.values()), default=7)
+
     # --- チーム活動・チーム横断 ---
     from team_activity import collect as collect_team_activity
     tact = collect_team_activity()
@@ -232,6 +249,16 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             entries += ladder.get(key, [])
         # 古い期間から、同じ期間の中は順位の良い順
         entries.sort(key=lambda x: (-x[0], x[3]))
+        fb_periods = {}
+        for key in {_norm(name), *[_norm(a) for a in aliases.get(name, [])]}:
+            for per, cls in full_classes.get(key, {}).items():
+                if len(cls) >= n_classes:
+                    fb_periods[per] = "data"
+        for per in e.get("full_beyond", []):
+            fb_periods.setdefault(per, "manual")
+        # fb: [[期間の表示名, プロ入り後なら1, "data"（ランクマッチのデータ）か "manual"（手入力）], ...] 古い期間から
+        fb = [[period_label(p), 1 if p in target_set else 0, src]
+              for p, src in sorted(fb_periods.items(), key=lambda kv: -periods.index(kv[0]) if kv[0] in periods else 0)]
         awards = e.get("awards", [])
         tours = e.get("tournaments", [])
         note = e.get("note", {})
@@ -262,8 +289,11 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             # lad: 採点に使う回数（ladder_weight 倍）。ladn: 実際の回数、ladw: 倍率
             "lad": len(entries) * e.get("ladder_weight", 1), "ladn": len(entries), "ladw": e.get("ladder_weight", 1),
             "ld": [[period_label(x[1]), x[2], x[3], x[4]] for x in entries],
+            "fb": fb,
             # ta / xa: チーム活動・チーム横断の参加件数。tai / xai は team_activity.activities の番号
             "ta": len(acts_of[name]["T"]), "xa": len(acts_of[name]["X"]),
+            # tah: 配信者として開いた件数、tar: チームのチーム活動のうち本人が出た割合（2026-12-24〜）
+            "tah": tact["players"].get(name, {}).get("H", 0), "tar": tact["players"].get(name, {}).get("rate", 0),
             "tai": acts_of[name]["T"], "xai": acts_of[name]["X"],
         })
 
@@ -279,6 +309,7 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         "ladmax": max((r["lad"] for r in rows), default=0) or 1,
         "tamax": max((r["ta"] for r in rows), default=0) or 1,
         "xamax": max((r["xa"] for r in rows), default=0) or 1,
+        "tahmax": max((r["tah"] for r in rows), default=0) or 1,
     }
     for r in rows:
         r["c"] = r["raw"] / K["cmax"] * 45  # 画面側は c × 配点 ÷ 45 で使う（旧版と同じ持ち方）
@@ -301,6 +332,9 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "from": tact["from"], "has_descriptions": tact["has_descriptions"], "teams": tact["teams"],
             "team_tmax": max((t["T"] for t in tact["teams"].values()), default=0) or 1,
             "team_xmax": max((t["X"] for t in tact["teams"].values()), default=0) or 1,
+            "team_daymax": max((t["days"] for t in tact["teams"].values()), default=0) or 1,
+            "team_weekmax": max((t["weeks"] for t in tact["teams"].values()), default=0) or 1,
+            "team_sharemax": max((t["share"] for t in tact["teams"].values()), default=0) or 1,
             "activities": [{"date": a["date"], "kind": a["kind"], "teams": a["teams"], "players": a["players"],
                             "items": [[it["title"], it["url"], it["player"]] for it in a["items"]]}
                            for a in tact["activities"]],

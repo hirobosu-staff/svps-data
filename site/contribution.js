@@ -25,10 +25,10 @@
   // 決勝トーナメントの上位を上げ、Grand Finals に進めなかった Day 1 出場を下げた）
   const WGKEY = { win: "G1", second: "G2", top4: "G4", top8: "G8", day1: "GD" };
   const WG_LABEL = { win: "優勝", second: "準優勝", top4: "3位（ベスト4）", top8: "ベスト8", day1: "Day 1 出場" };
-  const ABBR_TAG = { CR: "CR", ZETA: "ZETA", DFM: "DFM", VRL: "VARREL", MRG: "MRG", RC: "REJECT", RDL: "RIDDLE", LVH: "LVH" };
-  const ABBR = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VARREL", "MURASH GAMING": "MRG", "REJECT": "REJECT", "RIDDLE ORDER": "RIDDLE", "レバンガ北海道": "LVH" };
-  const COL = { comp: "#2A78D6", send: "#EB6834", note: "#8B5CC9", award: "#1BAF7A", bonus: "#0D366B", wgpq: "#D19A12", wgp: "#9F1239", lad: "#D55181", team: "#2BA3B8", cross: "#9C7A54", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
-  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["note", COL.note], ["表彰", COL.award], ["大会加点", COL.bonus], ["WGP予選", COL.wgpq], ["世界大会", COL.wgp], ["ランクマッチ", COL.lad], ["チーム活動", COL.team], ["チーム横断", COL.cross]];
+  const ABBR_TAG = { CR: "CR", ZETA: "ZETA", DFM: "DFM", VRL: "VRL", MRG: "MRG", RC: "RC", RDL: "RDL", LVH: "LVH" };
+  const ABBR = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VRL", "MURASH GAMING": "MRG", "REJECT": "RC", "RIDDLE ORDER": "RDL", "レバンガ北海道": "LVH" };
+  const COL = { comp: "#2A78D6", send: "#EB6834", note: "#8B5CC9", award: "#1BAF7A", bonus: "#0D366B", wgpq: "#D19A12", wgp: "#9F1239", lad: "#D55181", fb: "#F0A3C0", team: "#2BA3B8", cross: "#9C7A54", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
+  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["note", COL.note], ["表彰", COL.award], ["大会加点", COL.bonus], ["WGP予選", COL.wgpq], ["世界大会", COL.wgp], ["ランクマッチ", COL.lad], ["全ビヨンド", COL.fb], ["チーム活動", COL.team], ["チーム横断", COL.cross]];
   // チーム活動・チーム横断の点数（参加件数を、最多の選手を満点にして対数で比べる。2026-12-08〜）
   const actPts = (n, max, w) => n > 0 && max > 0 ? w * Math.log(1 + n) / Math.log(1 + max) : 0;
 
@@ -64,6 +64,8 @@
     // ランクマッチ補正: 回数を、最多の選手を満点にして対数で比べる（2026-12-23〜。それまでは回数に比例。
     // 少ない回数でもトップ100に入ったことを評価するため。チーム活動と同じ形の式）
     const lad = r1(actPts(r.lad, K.ladmax, W.L));
+    // 全ビヨンド（1つの期間で7クラスすべてトップ100。2026-12-24〜）: プロ入り後（7月以降）は1回 FBP 点、それより前は FBA 点
+    const fb = (r.fb || []).reduce((a, x) => a + (x[1] ? (W.FBP || 0) : (W.FBA || 0)), 0);
     const sp = sendParts(r);
     let send = 0, conv = 0, base;
     if (sp === null) {
@@ -79,10 +81,13 @@
       send = sp.total;
       base = comp + send + note + award;
     }
-    const tact = actPts(r.ta || 0, K.tamax, W.T || 0), xact = actPts(r.xa || 0, K.xamax, W.X || 0);
+    // チーム活動（個人の点。2026-12-24〜）: チームのチーム活動のうち本人が出た割合 × TP ＋ 配信者として開いた件数（対数）× TH。
+    // チームとしての活動の量・続き方・広さは、チームの貢献度の方で採点する（teamScores）
+    const tact = W.TP !== undefined ? (r.tar || 0) * W.TP + actPts(r.tah || 0, K.tahmax || 1, W.TH || 0) : actPts(r.ta || 0, K.tamax, W.T || 0);
+    const xact = actPts(r.xa || 0, K.xamax, W.X || 0);
     // 手入力の個人の補正（contribution_manual.json の players[].adjustments。マイナスもある）
     const adj = (r.adj || []).reduce((a, x) => a + Number(x[1] || 0), 0);
-    return { comp, send, note, award, bonus, wq, wg, lad, tact, xact, adj, conv, sp, total: r1(r1(base) + bonus + wq + wg + lad + tact + xact + adj) };
+    return { comp, send, note, award, bonus, wq, wg, lad, fb, tact, xact, adj, conv, sp, total: r1(r1(base) + bonus + wq + wg + lad + fb + tact + xact + adj) };
   }
   let cache = null;
   function ranking() {
@@ -117,7 +122,7 @@
       s += seg(x.comp, COL.comp);
       s += seg(x.send, COL.send, r.est ? 'fill-opacity="0.45"' : "");
       if (x.conv > 0) { const ww = sx(x.conv); s += `<rect x="${cx.toFixed(2)}" y="${y + 0.5}" width="${ww.toFixed(2)}" height="13" fill="none" stroke="${COL.muted}" stroke-dasharray="3 2"/>`; cx += ww; }
-      s += seg(x.note, COL.note); s += seg(x.award, COL.award); s += seg(x.bonus, COL.bonus); s += seg(x.wq || 0, COL.wgpq); s += seg(x.wg || 0, COL.wgp); s += seg(x.lad, COL.lad);
+      s += seg(x.note, COL.note); s += seg(x.award, COL.award); s += seg(x.bonus, COL.bonus); s += seg(x.wq || 0, COL.wgpq); s += seg(x.wg || 0, COL.wgp); s += seg(x.lad, COL.lad); s += seg(x.fb || 0, COL.fb);
       s += seg(x.tact, COL.team); s += seg(x.xact, COL.cross); s += seg(Math.max(x.adj, 0), COL.adj);
       if (x.adj < 0) s += minusSeg(cx, sx(-x.adj), y, 14);
       const end = Math.max(x0 + sx(x.total), cx);  // マイナスの補正がある行は、薄く塗った部分の右に数字を出す
@@ -135,9 +140,14 @@
       const t = TA.teams[tag] || { T: 0, X: 0 };
       const manual = (META.team_adjustments || {})[tag] || [];
       const avg = v.reduce((a, x) => a + x.total, 0) / v.length;
-      const tp = actPts(t.T, TA.team_tmax, W.T || 0), xp = actPts(t.X, TA.team_xmax, W.X || 0);
+      // チームの活動点（2026-12-24〜）: 活動した日数（対数、4割）・活動した週の割合（3割）・1回あたりに出た選手の割合（3割）。
+      // それぞれ最も高いチームを満点にする。チーム横断は個人の活動として選手の点にだけ入れる
+      const NEW = W.TP !== undefined;
+      const tp = NEW ? W.T * (0.4 * (t.days > 0 ? Math.log(1 + t.days) / Math.log(1 + (TA.team_daymax || 1)) : 0)
+        + 0.3 * (t.weeks || 0) / (TA.team_weekmax || 1) + 0.3 * (t.share || 0) / (TA.team_sharemax || 1)) : actPts(t.T, TA.team_tmax, W.T || 0);
+      const xp = NEW ? 0 : actPts(t.X, TA.team_xmax, W.X || 0);
       const mp = manual.reduce((a, x) => a + Number(x[1] || 0), 0);
-      return { t: name, tag, n: v.length, avg, tp, xp, mp, manual, T: t.T, X: t.X, total: r1(avg + tp + xp + mp) };
+      return { t: name, tag, n: v.length, avg, tp, xp, mp, manual, T: t.T, X: t.X, days: t.days || 0, weeks: t.weeks || 0, share: t.share || 0, total: r1(avg + tp + xp + mp) };
     }).sort((a, b) => b.total - a.total);
   }
   // マイナスの補正は、棒の右端からその分を薄く塗って破線で囲む（見えている濃い部分の長さが合計点になる）
@@ -174,7 +184,7 @@
     el.innerHTML = `
       <h2 class="contrib-title">貢献度ランキング</h2>
       <div class="contrib-chart">${rankSVG(rows)}</div>
-      <p class="contrib-note">チーム名は略称です。CRはCrazy Raccoon、ZETAはZETA DIVISION、DFMはDetonatioN FocusMe、MRGはMURASH GAMING、RIDDLEはRIDDLE ORDER、LVHはレバンガ北海道です。選手名を押すと、その選手のページで点数の計算内訳を確認できます。${esc(META.progress)}終了時点の成績と${md(META.live_to)}までの配信データで、毎日自動で計算し直しています。表彰・大会結果・noteは手入力です。</p>
+      <p class="contrib-note">チーム名は略称です。CRはCrazy Raccoon、ZETAはZETA DIVISION、DFMはDetonatioN FocusMe、VRLはVARREL、MRGはMURASH GAMING、RCはREJECT、RDLはRIDDLE ORDER、LVHはレバンガ北海道です。選手名を押すと、その選手のページで点数の計算内訳を確認できます。${esc(META.progress)}終了時点の成績と${md(META.live_to)}までの配信データで、毎日自動で計算し直しています。表彰・大会結果・noteは手入力です。</p>
       <h2 class="contrib-title">チーム別の貢献度</h2>
       <div class="contrib-chart">${teamSVG(rows)}</div>
       ${teamActivityHTML()}`;
@@ -190,13 +200,18 @@
     if (!TA) return "";
     const teams = teamScores(ranking().rows);
     const anyManual = teams.some(t => t.manual.length);
-    const rowsHTML = teams.map((t, i) => `<tr><td class="num">${i + 1}</td><td>${esc(t.t)}</td><td class="num">${fmt(t.avg, 2)}</td><td class="num">${t.T}件</td><td class="num">${fmt(t.tp, 2)}</td><td class="num">${t.X}件</td><td class="num">${fmt(t.xp, 2)}</td>${anyManual ? `<td>${t.manual.length ? t.manual.map(m => `${esc(m[0])} ${Number(m[1]) > 0 ? "＋" : ""}${fmt(Number(m[1]), 2)}${m[2] ? `（${esc(m[2])}）` : ""}`).join("<br>") : "-"}</td>` : ""}<td class="num"><b>${t.total.toFixed(1)}</b></td></tr>`).join("");
+    const NEW = W.TP !== undefined;
+    const rowsHTML = teams.map((t, i) => `<tr><td class="num">${i + 1}</td><td>${esc(t.t)}</td><td class="num">${fmt(t.avg, 2)}</td>${NEW
+      ? `<td class="num">${t.days}日</td><td class="num">${Math.round(t.weeks * 100)}%</td><td class="num">${Math.round(t.share * 100)}%</td><td class="num">${fmt(t.tp, 2)}</td>`
+      : `<td class="num">${t.T}件</td><td class="num">${fmt(t.tp, 2)}</td><td class="num">${t.X}件</td><td class="num">${fmt(t.xp, 2)}</td>`}${anyManual ? `<td>${t.manual.length ? t.manual.map(m => `${esc(m[0])} ${Number(m[1]) > 0 ? "＋" : ""}${fmt(Number(m[1]), 2)}${m[2] ? `（${esc(m[2])}）` : ""}`).join("<br>") : "-"}</td>` : ""}<td class="num"><b>${t.total.toFixed(1)}</b></td></tr>`).join("");
     const acts = TA.activities.slice().reverse();
     const list = acts.map(a => `<tr><td class="contrib-act-date">${md(a.date)}</td><td>${KIND_LABEL[a.kind] || a.kind}</td><td>${a.teams.map(t => esc(ABBR_TAG[t] || t)).join("・")}</td><td>${a.players.map(esc).join("、") || "-"}</td><td>${activityItemsHTML(a)}</td></tr>`).join("");
     return `
       <h2 class="contrib-title">チームの補正</h2>
-      <div class="contrib-scroll"><table class="rank-table contrib-team-act"><thead><tr><th class="num">順位</th><th>チーム</th><th class="num">所属選手の平均</th><th class="num">チーム活動</th><th class="num">点（${W.T}点満点）</th><th class="num">チーム横断</th><th class="num">点（${W.X}点満点）</th>${anyManual ? "<th>その他の補正</th>" : ""}<th class="num">チームの貢献度</th></tr></thead><tbody>${rowsHTML}</tbody></table></div>
-      <p class="contrib-note">${md(TA.from)}（最終ドラフトの翌日）以降の活動の件数です。チーム活動は、同じチームの選手が2人以上出た配信（同じ日の配信は何本あっても1件）、チームの公式YouTubeのシャドバの動画・配信、チームのイベントです。チーム横断は、他チームのPS選手が出た配信と、外部大会のコーチ・解説や公式の場への出演です。件数は、最多のチームを満点にして対数で比べ、チームの補正として所属選手の合計点の平均に足しています。選手の貢献度には、その選手が参加した件数で同じように点を付けています（チームの補正とは別に数えています）。${TA.has_descriptions ? "" : "配信の概要欄はまだ取得していないため、今はタイトルだけで判定しています。"}</p>
+      <div class="contrib-scroll"><table class="rank-table contrib-team-act"><thead><tr><th class="num">順位</th><th>チーム</th><th class="num">所属選手の平均</th>${NEW
+        ? `<th class="num">活動した日</th><th class="num">活動した週</th><th class="num">1回あたりの参加率</th><th class="num">チームの活動点（${W.T}点満点）</th>`
+        : `<th class="num">チーム活動</th><th class="num">点（${W.T}点満点）</th><th class="num">チーム横断</th><th class="num">点（${W.X}点満点）</th>`}${anyManual ? "<th>その他の補正</th>" : ""}<th class="num">チームの貢献度</th></tr></thead><tbody>${rowsHTML}</tbody></table></div>
+      ${NEW ? `<p class="contrib-note">${md(TA.from)}（最終ドラフトの翌日）以降の活動です。チームの活動点は、活動した日数（4割。対数で比べる）、活動した週の割合（3割）、1回あたりに出た選手の割合（3割。公式チャンネルの動画は除く）を、それぞれ最も高いチームを満点にして合わせたもので、所属選手の合計点の平均に足しています。チーム活動は、同じチームの選手が2人以上出た配信、「公開チーム練習」「チーム配信」などの配信、チームの公式YouTubeのシャドバの動画・配信、チームのイベント、アマチュアとの対抗戦です。他チームの選手との配信や外部大会のコーチ・解説（チーム横断）は、個人の活動として選手の点にだけ入れています。</p>` : `<p class="contrib-note">${md(TA.from)}（最終ドラフトの翌日）以降の活動の件数です。チーム活動は、同じチームの選手が2人以上出た配信（同じ日の配信は何本あっても1件）、チームの公式YouTubeのシャドバの動画・配信、チームのイベントです。チーム横断は、他チームのPS選手が出た配信と、外部大会のコーチ・解説や公式の場への出演です。件数は、最多のチームを満点にして対数で比べ、チームの補正として所属選手の合計点の平均に足しています。選手の貢献度には、その選手が参加した件数で同じように点を付けています（チームの補正とは別に数えています）。${TA.has_descriptions ? "" : "配信の概要欄はまだ取得していないため、今はタイトルだけで判定しています。"}</p>`}
       <details class="contrib-acts"><summary>判定した活動の一覧（${acts.length}件）</summary>
         <div class="contrib-scroll"><table class="rank-table contrib-act-list"><thead><tr><th>日付</th><th>種類</th><th>チーム</th><th>参加した選手</th><th>配信・内容</th></tr></thead><tbody>${list}</tbody></table></div>
         <p class="contrib-note">選手の配信は、タイトル・概要欄に出てくる選手名と「チーム配信」「公開チーム練習」などの言葉から自動で判定しています。誤りがあれば data/team_activity.json の除外リストで直します。</p>
@@ -293,6 +308,12 @@
     rows.push(`<tr><td class="item">WGP予選</td><td>${wqDesc}</td><td class="f">${r.wqs ? wqCalc : "0点"}</td><td class="num">${fmt(x.wq, 2)}</td></tr>`);
     rows.push(`<tr><td class="item">世界大会</td><td>${r.wg ? `Shadowverse World Grand Prix 2026 ${WG_LABEL[r.wg]}${r.wgt ? `（${esc(r.wgt)}）` : ""}` : "Shadowverse World Grand Prix 2026（12月10日・12日）に出場なし"}</td><td class="f">${r.wg ? `${WG_LABEL[r.wg]} ${W[WGKEY[r.wg]]}点（優勝${W.G1}点・準優勝${W.G2}点・3位${W.G4}点・ベスト8 ${W.G8}点・Day 1 出場${W.GD}点）` : "0点"}</td><td class="num">${fmt(x.wg, 2)}</td></tr>`);
     rows.push(`<tr><td class="item">ランクマッチ補正</td><td>7月以降（${META.ladder_periods.map(esc).join("・")}）にクラス別トップ100へ入った回数 ${r.ladw > 1 ? `${r.ladn}回（${r.ladw}倍して${r.lad}回分）` : `${r.lad}回`}</td><td class="f">${r.lad ? `${W.L} × log(1 ＋ ${r.lad}) ÷ log(1 ＋ ${K.ladmax}（最多回数）） = ${fmt(x.lad, 1)}` : "0点"}</td><td class="num">${fmt(x.lad, 1)}</td></tr>`);
+    {
+      const fbs = r.fb || [];
+      const fbText = fbs.length ? fbs.map(f => `${esc(f[0])}（${f[1] ? "プロ入り後" : "プロ入り前"}${f[2] === "manual" ? "。期間中のため手入力" : ""}）`).join("、") : "なし";
+      const nPro = fbs.filter(f => f[1]).length, nPre = fbs.length - nPro;
+      rows.push(`<tr><td class="item">全ビヨンド</td><td>1つの期間で7クラスすべてトップ100に入った回数（記録のある全期間。7月以降をプロ入り後とする）。${fbText}</td><td class="f">${fbs.length ? `プロ入り後 ${W.FBP} × ${nPro} ＋ プロ入り前 ${W.FBA} × ${nPre} = ${fmt(x.fb, 1)}` : "0点"}</td><td class="num">${fmt(x.fb, 1)}</td></tr>`);
+    }
     const TA = META.team_activity;
     // 件数が多い選手は一覧が長くなるので、種類ごとの件数だけ出し、一覧は開いたときだけ見せる（新しい順。2026-12-23〜）
     const actList = idx => {
@@ -303,11 +324,17 @@
       return `<details><summary style="cursor:pointer">${head}（一覧を開く）</summary>${list.map(a => `${md(a.date)} ${KIND_LABEL[a.kind] || a.kind}：${activityItemsHTML(a)}`).join("<br>")}</details>`;
     };
     if (TA) {
-      rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.T} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
+      if (W.TP !== undefined) {
+        const tn = ((META.team_activity.teams[Object.keys(META.team_activity.teams).find(k => META.team_activity.teams[k].name === r.t)] || {}).n) || 0;
+        const pPart = (r.tar || 0) * W.TP, pHost = actPts(r.tah || 0, K.tahmax || 1, W.TH || 0);
+        rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降に出たチームの活動 ${r.ta}件。出た選手が2人以上分かっているチームの活動${tn}件のうち、出た割合 ${Math.round((r.tar || 0) * 100)}%。配信者として開いたもの ${r.tah || 0}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">出た割合 ${W.TP} × ${fmt(r.tar || 0, 3)} = ${fmt(pPart, 2)}<br>開いた件数 ${r.tah ? `${W.TH} × log(1 ＋ ${r.tah}) ÷ log(1 ＋ ${K.tahmax}（最多件数））= ${fmt(pHost, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
+      } else {
+        rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.T} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
+      }
       rows.push(`<tr><td class="item">チーム横断</td><td>${md(TA.from)}以降、他チームのPS選手との配信や、外部大会のコーチ・解説、公式の場への出演 ${r.xa}件${r.xa ? `<br>${actList(r.xai)}` : ""}</td><td class="f">${r.xa ? `${W.X} × log(1 ＋ ${r.xa}) ÷ log(1 ＋ ${K.xamax}（最多件数）) = ${fmt(x.xact, 2)}` : "0点"}</td><td class="num">${fmt(x.xact, 2)}</td></tr>`);
     }
     (r.adj || []).forEach(a => rows.push(`<tr><td class="item">${esc(a[0])}</td><td>${esc(a[2] || "")}${a[3] ? `<br><a href="${esc(a[3])}" target="_blank" rel="noopener">出典</a>` : ""}</td><td class="f">手入力の補正</td><td class="num">${Number(a[1]) > 0 ? "＋" : ""}${fmt(Number(a[1]), 2)}</td></tr>`));
-    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、世界大会、ランクマッチ補正、チーム活動、チーム横断${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
+    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、世界大会、ランクマッチ補正、全ビヨンド、チーム活動、チーム横断${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
 
     const ladderRows = r.ld.length ? r.ld.map(e => `<tr><td>${esc(e[0])}</td><td>${esc(e[1])}</td><td class="num">${e[2]}位</td><td class="num">${e[3]}</td></tr>`).join("") : `<tr><td colspan="4">記録なし</td></tr>`;
     const srcs = [SRC.comp()];

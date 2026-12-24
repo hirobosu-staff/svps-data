@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>配信の期間比較 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="PS選手の配信量を、PS発表前・選考期間・プロ入り後で比べたもの。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="配信の期間比較 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="PS選手の配信量を、PS発表前・選考期間・プロ入り後で比べたもの。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/periods.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,6 +27,7 @@
       <a class="nav-btn" href="rounds.html">通算成績</a>
       <a class="nav-btn" href="sections.html">節別結果</a>
       <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
@@ -198,9 +206,9 @@ function tableHTML() {
 
 function periodsHTML() {
   const fixed = DATA.fixed.map(p => `<tr><td>${escapeAttr(p.label)}</td><td>${ymd(p.from)}〜${p.to ? ymd(p.to) : `${ymd(DATA.data_to)}（最新のデータ）`}</td><td class="num">${daysBetween(p.from, p.to || DATA.data_to)}日</td></tr>`).join("");
-  return `<table class="rank-table period-def">
+  return `<div class="table-scroll"><table class="rank-table period-def">
     <thead><tr><th>区間</th><th>期間（日本時間）</th><th class="num">日数</th></tr></thead>
-    <tbody>${fixed}</tbody></table>
+    <tbody>${fixed}</tbody></table></div>
     <p class="stream-note">「選手ごと」の区切りでは、平常時は ${ymd(DATA.wb_release)}〜${ymd(addDay(DATA.announce, -1))}、選考期間は ${ymd(DATA.announce)}（PS発表・選手公募の開始）からその選手が入団した日まで、プロ入り後はその翌日から ${ymd(DATA.data_to)} までです。入団した日は、ドラフト会議（逆指名・契約継続を含む）の選手が ${ymd(DATA.routes.draft.date)}、最終ドラフトの選手が ${ymd(DATA.routes.final_draft.date)} です。</p>`;
 }
 

@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>選手詳細 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="選手ごとのフォロワー数の推移、配信分析、PS成績、貢献度の内訳。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="選手詳細 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="選手ごとのフォロワー数の推移、配信分析、PS成績、貢献度の内訳。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/player.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
@@ -21,6 +28,7 @@
       <a class="nav-btn" href="rounds.html">通算成績</a>
       <a class="nav-btn" href="sections.html">節別結果</a>
       <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
@@ -119,7 +127,8 @@ async function boot() {
 
   const followers = latestValue(history, name, "followers");
   const yt = latestValue(history, name, "youtube_subscribers");
-  const recentStreamSec = streams.length ? streamSecondsSince(streams, STREAM_SINCE_2026_06) : null;
+  // 個人比較の「配信時間」と同じ数え方（7月11日のPS開幕から、10分未満の配信は除く。2026-12-24〜）
+  const recentStreamSec = streams.length ? streamSecondsSince(streams.filter(s => (s.duration_sec || 0) >= 600), "2026-07-11T00:00:00+09:00") : null;
   const color = TEAM_COLORS[player.team_tag] || "#888";
 
   app.innerHTML = `
@@ -144,7 +153,7 @@ async function boot() {
         ${player.youtube_url ? `<a href="${player.youtube_url}" target="_blank" rel="noopener" style="font-size:12px;">YouTube</a>` : ""}
       </div>
       <div class="quick-stat">
-        <div class="label">2026年6月〜の配信時間</div>
+        <div class="label">配信時間（7月11日のPS開幕から）</div>
         <div class="value">${recentStreamSec != null ? fmtNum(Math.round(recentStreamSec / 360) / 10) + "h" : "-"}</div>
         <a href="#streamAnalysis" style="font-size:12px;">配信分析を見る</a>
       </div>

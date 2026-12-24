@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>配信ランキング | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="PS選手の配信ランキング。月ごとのチーム別・選手別の再生数と配信時間。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="配信ランキング | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="PS選手の配信ランキング。月ごとのチーム別・選手別の再生数と配信時間。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/streams.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,6 +27,7 @@
       <a class="nav-btn" href="rounds.html">通算成績</a>
       <a class="nav-btn" href="sections.html">節別結果</a>
       <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
@@ -56,7 +64,14 @@ function mdLabel(dateStr) { return dateStr ? `${Number(dateStr.slice(5, 7))}/${N
 let ALL = [], TEAMS = [], ROSTER = [], UPDATED = "";
 let VIDEOS = [], VIDEO_META = {};
 const state = { month: "", team: "", teamSort: { key: "views", desc: true }, playerSort: { key: "views", desc: true },
-  videoTeamSort: { key: "total", desc: true }, videoPlayerSort: { key: "total", desc: true } };
+  videoTeamSort: { key: "total", desc: true }, videoPlayerSort: { key: "total", desc: true },
+  showAllPlayers: false, showAllStreams: false };
+// ページが縦に長くなりすぎないよう、選手別と配信の上位は最初にこの数だけ出し、残りはボタンで開く（2026-12-24〜）
+const FOLD_PLAYERS = 15, FOLD_STREAMS = 20;
+function moreButtonHTML(key, hidden) {
+  if (hidden <= 0) return "";
+  return `<button type="button" class="team-select-btn" data-more="${key}" style="margin:6px 0 4px">${state[key] ? "上位だけにする" : `残り${hidden}件を表示`}</button>`;
+}
 
 async function loadStreamsForRanking() {
   try {
@@ -214,13 +229,14 @@ function membersHTML(list) {
   return `<h3 class="stream-rank__sub">${team ? escapeAttr(team.name) + "の選手別" : "選手別ランキング（全選手）"}</h3>
     <div class="table-scroll"><table class="rank-table stream-team">
     <thead><tr><th class="num">順位</th><th>選手</th>${th}<th class="stream-team__best">最も再生された配信</th></tr></thead>
-    <tbody>${rows.map(r => `
+    <tbody>${rows.filter((r, i) => state.showAllPlayers || state.team || i < FOLD_PLAYERS).map(r => `
       <tr>
         <td class="num stream-rank__pos">${r.rank}</td>
         <td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}#streamAnalysis">${state.team ? "" : teamLogoHTML(r.tag, 18)}${escapeAttr(r.name)}</a></td>
         ${PLAYER_COLUMNS.map(c => `<td class="num ${c.key === state.playerSort.key ? "stream-rank__views" : ""}">${c.fmt(r)}</td>`).join("")}
         <td class="stream-team__best">${r.top ? `<a class="stream-rank__title" href="${escapeAttr(streamUrl(r.top))}" target="_blank" rel="noopener">${escapeAttr(r.top.title.length > 40 ? r.top.title.slice(0, 40) + "…" : r.top.title)}</a>（${streamViewsText(r.top)}）` : "-"}</td>
       </tr>`).join("")}</tbody></table></div>
+    ${state.team ? "" : moreButtonHTML("showAllPlayers", rows.length - FOLD_PLAYERS)}
     <p class="stream-note">1本あたり再生数（中央値）は、外部サイトで公開されている最大同接との照合で、同接の多さと比較的よく一致した指標です（同接そのものではありません）。平均再生数・中央値で並べるときは、再生数を取得できた配信（メンバー限定を除く）が${MIN_STREAMS_FOR_RATE}本未満の選手は順位を付けずに下に回しています。</p>`;
 }
 
@@ -228,7 +244,7 @@ function rankingTableHTML(top) {
   if (!top.length) return stateHTML("empty", "この条件の配信はありません");
   return `<div class="table-scroll"><table class="rank-table stream-rank">
     <thead><tr><th class="num">順位</th><th>選手</th><th>配信</th><th class="num">再生数</th><th class="num">取得日</th></tr></thead>
-    <tbody>${top.map((s, i) => {
+    <tbody>${top.filter((s, i) => state.showAllStreams || i < FOLD_STREAMS).map((s, i) => {
       const d = jst(s.start_at);
       const when = `${state.month === ALL_MONTHS ? `${d.getUTCFullYear()}/` : ""}${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WD[d.getUTCDay()]}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}開始・${hm(s.duration_sec)}`;
       const playerLink = size => `<a href="player.html?name=${encodeURIComponent(s.player_name)}#streamAnalysis">${teamLogoHTML(s.team_tag, size)}<span>${escapeAttr(s.player_name)}</span></a>`;
@@ -242,7 +258,7 @@ function rankingTableHTML(top) {
         <td class="num stream-rank__views">${streamViewsText(s)}</td>
         <td class="num stream-rank__at">${mdLabel(s.views_at)}</td>
       </tr>`;
-    }).join("")}</tbody></table></div>`;
+    }).join("")}</tbody></table></div>${moreButtonHTML("showAllStreams", top.length - FOLD_STREAMS)}`;
 }
 
 // 投稿動画の指標。チーム別と選手別（チームを選んでいればその所属選手）の、動画・ショートの再生数と本数。
@@ -328,6 +344,7 @@ function draw() {
   document.getElementById("rankBody").innerHTML = rankingTableHTML(top);
   document.getElementById("videoSummary").innerHTML = videoSummaryHTML();
   document.getElementById("videoBody").innerHTML = videoRankingHTML();
+  document.querySelectorAll("button[data-more]").forEach(b => b.addEventListener("click", () => { state[b.dataset.more] = !state[b.dataset.more]; draw(); }));
   [["#videoSummary th[data-vtsort]", "vtsort", "videoTeamSort"], ["#videoSummary th[data-vpsort]", "vpsort", "videoPlayerSort"]].forEach(([sel, k, sk]) =>
     document.querySelectorAll(sel).forEach(th => th.addEventListener("click", () => {
       const key = th.dataset[k];

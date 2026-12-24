@@ -1,3 +1,6 @@
 # PS予想企画の応募CSV（暗号化していないもの）。公開しないため、リポジトリに入れない（2026-12-23）。
 # サイトが使うのは暗号化した site/yoso/submissions.enc.json
 site/yoso/submissions.csv
+
+# Claude（Cowork）がチャットに渡したファイルの保存先。作業用の出力（zip・画像）なので、リポジトリに入れない（2026-12-24）
+Claude outputs/

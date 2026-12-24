@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>チーム戦績 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="チームごとの節ごとの結果、選手別・使用クラス別・先攻後攻の成績。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="チーム戦績 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="チームごとの節ごとの結果、選手別・使用クラス別・先攻後攻の成績。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/team.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,6 +27,7 @@
       <a class="nav-btn" href="rounds.html">通算成績</a>
       <a class="nav-btn" href="sections.html">節別結果</a>
       <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
@@ -215,6 +223,7 @@ function summaryHTML(team) {
       ${teamLogoHTML(team, 48)}
       <div class="info"><h2>${teamNames[team] || team}</h2></div>
       <a class="team-card-link" href="team-summary.html?team=${encodeURIComponent(team)}">成績を画像で見る</a>
+      <a class="team-card-link team-card-link--next" href="timeline.html?team=${encodeURIComponent(team)}">年表を見る</a>
     </div>
     <div class="quick-stats">
       <div class="quick-stat"><div class="label">順位</div><div class="value">${s.rank ? s.rank + "位" : "-"}</div></div>

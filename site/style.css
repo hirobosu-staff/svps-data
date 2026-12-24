@@ -602,6 +602,7 @@ table.rank-table.contrib-ladder { max-width: 560px; }
   .team-block summary { padding: 10px 10px; gap: 5px; }
   .team-block summary .col-rank { width: 24px; }  /* 1〜3位の丸（24px）が収まる幅 */
   .team-block summary .col-logo { width: 24px; }
+  .team-block summary .col-logo img { width: 24px; height: 24px; }  /* 32px のロゴが24px の枠からはみ出してチーム名に重なるため */
   .team-block summary .col-name { font-size: 12px; line-height: 1.25; min-width: 0; }
   .team-block summary .col-num { width: 32px; font-size: 13px; }
   .team-block summary .col-num::before {

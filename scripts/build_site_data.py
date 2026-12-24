@@ -23,6 +23,8 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
     contribution.json  … 貢献度（scripts/build_contribution.py。contribution.html と選手詳細が使う）
     monthly.json       … 月間指標ランキング（monthly.html）の選手ごと・月ごとの値（scripts/build_monthly.py、2026-12-23〜）
     contribution_history.json … 貢献度の順位の推移（data/contribution_history.csv を選手ごとにまとめたもの。2026-12-23〜）
+    timeline.json      … チームの年表（timeline.html）の出来事（scripts/build_timeline.py、2026-12-24〜）
+    broadcast.json     … 配信で使うデータ（順位・シミュレーション・次の節・選手・クラス・記録。scripts/build_broadcast.py、2026-12-24〜）
     review.json        … 個人比較（review.html）の項目ごとの値（scripts/build_review.py、2026-12-23〜）
     chart_events.json  … 比較ページのグラフに出す出来事（2026-12-23〜）。プレミアシリーズの試合（data/schedule.csv と
                          data/match_results.csv）、選手ごとの再生数の多い配信（上位 EVENT_STREAMS_PER_PLAYER 本）、
@@ -516,6 +518,10 @@ def main():
     build_review(out_dir)
     from build_monthly import build as build_monthly  # 同じ scripts/ にある（月間指標ランキング monthly.html の元データ）
     build_monthly(out_dir)
+    from build_broadcast import build as build_broadcast  # 同じ scripts/ にある（配信で使うデータ broadcast.json。chart_events.json と monthly.json の後に作る）
+    build_broadcast(out_dir)
+    from build_timeline import build as build_timeline  # 同じ scripts/ にある（チームの年表 timeline.html の元データ timeline.json）
+    build_timeline(out_dir)
     print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players / chart_events.json: {n_events} events -> {out_dir}")
 
 

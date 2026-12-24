@@ -16,6 +16,6 @@ rows.sort((a, b) => b.total - a.total || C.players.findIndex(x => x.p === a.p) -
 const r2 = v => Math.round(v * 100) / 100;
 console.log(JSON.stringify(rows.map((x, k) => ({
   player: x.p, team: x.t, total: x.total, rank: 1 + rows.filter(y => y.total > x.total).length,
-  comp: r2(x.comp), send: r2(x.send + x.conv), lad: r2(x.lad), team_act: r2(x.tact), cross: r2(x.xact),
+  comp: r2(x.comp), send: r2(x.send + x.conv), lad: r2(x.lad + (x.fb || 0)),  // lad の列には全ビヨンド（2026-12-24〜）も含める team_act: r2(x.tact), cross: r2(x.xact),
   bonus: r2(x.bonus + x.wq + x.wg), other: r2(x.note + x.award + x.adj),
 }))));

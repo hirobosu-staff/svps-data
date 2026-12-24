@@ -46,7 +46,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(REPO_ROOT, "data")
 JST = timezone(timedelta(hours=9))
 
-TEAM_MARK_RE = re.compile(r"チーム(?:配信|練習|公開練習|ミラー)|公開チーム練習|メンバー(?:で|全員|事前評価)|全員揃|シャドバ部門】|【[A-Z]{2,5}チーム")
+TEAM_MARK_RE = re.compile(r"チーム(?:配信|練習|公開練習|ミラー)|公開チーム練習|メンバー(?:で|全員|事前評価)|全員揃|シャドバ部門|【[A-Z]{2,5}チーム")
+# チームの全員が出ていることが題名から分かる配信（「CR全員で」「メンバー全員」「シャドバ部門による」など）は、
+# 名前が書かれていなくてもそのチームの選手全員を数える（2026-12-23〜）
+ALL_MEMBERS_RE = re.compile(r"全員(?:で|揃|集合|集結)|メンバー全員|チーム全員|シャドバ部門(?:による|で|の)")
 WATCH_RE = re.compile(r"ミラー|同時視聴|観戦|ウォッチパーティ|副音声")
 SCRIM_RE = re.compile(r"スクリム|合同練習|合同配信")
 AMATEUR_RE = re.compile(r"対抗戦|交流戦")
@@ -241,6 +244,9 @@ def collect():
             boiler[ch] = {p for p, n in c.items() if n / len(lists) >= 0.4}
 
     team_acts, cross_acts, amateur_acts = {}, {}, {}
+    members = defaultdict(set)
+    for p in players:
+        members[p["team_tag"]].add(p["player_name"])
     for r in rows:
         own = team_of[r["player"]]
         if OTHER_GAME_RE.search(r["title"]):
@@ -263,7 +269,8 @@ def collect():
         # アマチュアチーム・PS志望選手との対抗戦（他のPSチームの名前が無いもの）。チーム活動として数える
         if not watch and AMATEUR_RE.search(r["title"]) and not (teams_in_title(r["title"]) - {own}) and not cross_teams:
             a = amateur_acts.setdefault((own, r["date"]), {"kind": "amateur_match", "date": r["date"], "teams": [own],
-                                                           "players": set(), "items": []})
+                                                           "players": set(), "hosts": set(), "items": []})
+            a["hosts"].add(r["player"])
             a["players"] |= {r["player"]} | same
             a["items"].append(item)
             continue
@@ -271,15 +278,19 @@ def collect():
         # ただし「チーム配信」などの言葉があるときはチーム活動にも数える
         if (same and not cross_teams) or TEAM_MARK_RE.search(r["title"]):
             a = team_acts.setdefault((own, r["date"]), {"kind": "team_stream", "date": r["date"], "teams": [own],
-                                                        "players": set(), "items": []})
+                                                        "players": set(), "hosts": set(), "items": []})
+            a["hosts"].add(r["player"])
             a["players"] |= {r["player"]} | same
+            if ALL_MEMBERS_RE.search(r["title"]):
+                a["players"] |= members[own]
             a["items"].append(item)
         if cross_teams:
             teams = cross_teams
             if teams:
                 key = (frozenset(teams | {own}), r["date"])
                 a = cross_acts.setdefault(key, {"kind": "cross_stream", "date": r["date"],
-                                                "teams": sorted(teams | {own}), "players": set(), "items": []})
+                                                "teams": sorted(teams | {own}), "players": set(), "hosts": set(), "items": []})
+                a["hosts"].add(r["player"])
                 a["players"] |= {r["player"]} | other | same
                 a["items"].append(item)
 
@@ -292,7 +303,9 @@ def collect():
     for v in (_read_json("team_videos.json", {}) or {}).get("videos", []):
         if v["video_id"] in exclude or _jst_date(v["published_at"]) < since:
             continue
-        if not (v["video_id"] in force or SV_RE.search(v.get("title", "")) or SV_RE.search(v.get("description", ""))):
+        # 題名にシャドバか、そのチームの選手の名前があるものだけ（概要欄にだけシャドバとある、他部門の動画を数えないため。2026-12-24〜）
+        in_title = {p for p in m.players_in(v.get("title", "")) if team_of.get(p) == v["team_tag"]}
+        if not (v["video_id"] in force or SV_RE.search(v.get("title", "")) or in_title):
             continue
         ps = {p for p in m.players_in(v.get("title", "") + "\n" + v.get("description", "")) if team_of.get(p) == v["team_tag"]}
         acts.append({"kind": "team_account", "date": _jst_date(v["published_at"]), "teams": [v["team_tag"]],
@@ -309,7 +322,17 @@ def collect():
     for e in cfg.get("cross_events", []):
         if e["date"] < since:
             continue
-        ps = [p for p in e.get("players", []) if p in team_of]
+        # 予定名にチーム名がある（そのチームが主催する）予定は、そのチームの選手にはチーム活動として数える
+        # （CR Streamer League の CR の選手など。2026-12-23〜）
+        hosts = teams_in_title(e["event"])
+        own = [p for p in e.get("players", []) if p in team_of and team_of[p] in hosts]
+        for t in sorted({team_of[p] for p in own}):
+            acts.append({"kind": "team_event", "date": e["date"], "teams": [t],
+                         "players": {p for p in own if team_of[p] == t},
+                         "items": [{"title": f"{e['event']}（{e.get('role', '')}）", "url": e.get("url", ""), "player": ""}]})
+        ps = [p for p in e.get("players", []) if p in team_of and p not in own]
+        if not ps:
+            continue
         acts.append({"kind": "cross_event", "date": e["date"], "teams": sorted({team_of[p] for p in ps}),
                      "players": set(ps), "role": e.get("role", ""),
                      "items": [{"title": f"{e['event']}（{e.get('role', '')}）", "url": e.get("url", ""), "player": ""}]})
@@ -317,6 +340,30 @@ def collect():
     acts += vision_activities(cfg, team_of, acts, since)
 
     acts.sort(key=lambda a: (a["date"], a["kind"], a["teams"]))
+    # チーム単位の指標（2026-12-24〜）: 活動した日数・活動した週の割合・1回あたりに出た選手の割合（公式チャンネルの動画は除く）
+    size = Counter(team_of.values())
+    start = datetime.strptime(since, "%Y-%m-%d").date()
+    today = datetime.now(JST).date()
+    all_weeks = {(start + timedelta(days=i)).isocalendar()[:2] for i in range((today - start).days + 1)}
+    t_days, t_weeks, t_share, t_n = defaultdict(set), defaultdict(set), defaultdict(list), Counter()
+    player_H, player_TP = Counter(), Counter()
+    for a in acts:
+        if a["kind"] in ("cross_stream", "cross_event"):
+            continue
+        t = a["teams"][0]
+        t_days[t].add(a["date"])
+        t_weeks[t].add(datetime.strptime(a["date"], "%Y-%m-%d").date().isocalendar()[:2])
+        for p in a.get("hosts", ()):
+            player_H[p] += 1
+        # 出た選手が配信者1人しか分からない配信（公開チーム練習で相手の名前が無いものなど）は、
+        # 参加の割合と1回あたりの参加率の計算から外す（相手をした選手を「出ていない」と数えないため）
+        if len(a["players"]) < 2 and a["kind"] not in ("team_event", "team_account"):
+            continue
+        t_n[t] += 1
+        if a["kind"] != "team_account":
+            t_share[t].append(len(a["players"]) / max(1, size[t]))
+        for p in a["players"]:
+            player_TP[p] += 1
     player_T, player_X = Counter(), Counter()
     team_T, team_X = Counter(), Counter()
     for a in acts:
@@ -326,11 +373,21 @@ def collect():
         for t in a["teams"]:
             (team_X if cross else team_T)[t] += 1
         a["players"] = sorted(a["players"], key=lambda p: (team_of.get(p, ""), p))
+        a["hosts"] = sorted(a.get("hosts", ()))
     return {
         "from": since,
         "activities": acts,
-        "players": {p["player_name"]: {"T": player_T[p["player_name"]], "X": player_X[p["player_name"]]} for p in players},
-        "teams": {t: {"T": team_T[t], "X": team_X[t], "name": team_name[t]} for t in team_name},
+        # T: チーム活動に出た件数、X: チーム横断の件数、H: チーム活動・対抗戦を配信者として開いた件数、
+        # rate: そのチームのチーム活動（出た選手が2人以上分かっているもの）のうち、本人が出た割合
+        "players": {p["player_name"]: {"T": player_T[p["player_name"]], "X": player_X[p["player_name"]], "H": player_H[p["player_name"]],
+                                       "rate": round(player_TP[p["player_name"]] / t_n[p["team_tag"]], 3) if t_n[p["team_tag"]] else 0}
+                    for p in players},
+        # days: 活動した日数、weeks: 活動した週の割合、share: 1回あたりに出た選手の割合、
+        # n: 出た選手が2人以上分かっているチーム活動の件数（参加の割合の分母）
+        "teams": {t: {"T": team_T[t], "X": team_X[t], "name": team_name[t], "n": t_n[t], "days": len(t_days[t]),
+                      "weeks": round(len(t_weeks[t] & all_weeks) / len(all_weeks), 3) if all_weeks else 0,
+                      "share": round(sum(t_share[t]) / len(t_share[t]), 3) if t_share[t] else 0}
+                  for t in team_name},
         "has_descriptions": bool(descs),
     }
 

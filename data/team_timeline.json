@@ -1,0 +1,54 @@
+{
+ "_説明": "チームの年表（timeline.html）の手入力分。2026-12-24 にウェブで調べて入れた。scripts/build_timeline.py が、試合結果（schedule.csv）と大会成績（contribution_manual.json）から作る出来事と合わせて 公開先の data/timeline.json にする。kind は league（リーグ全体）・team（チーム）・player（選手の加入・退団）・analyst（アナリスト）・streamer（ストリーマー・タレント）・staff（GM・マネージャーなど）。date は発表日。approx が true のものは日付が発表日と1日ほどずれている可能性がある。source は出典（公式の告知を優先し、無いものは記事やまとめサイト）",
+ "events": [
+  {"team": "ALL", "date": "2026-02-12", "kind": "league", "title": "新リーグ「Shadowverse Premier Series」の設立が発表される", "source": "https://game8.jp/shadowverse-beyond/761602"},
+  {"team": "ALL", "date": "2026-03-05", "kind": "league", "title": "参戦8チームの発表、選手の公募が始まる（3月22日まで）", "source": "https://esports-world.jp/news/59269"},
+  {"team": "ALL", "date": "2026-04-03", "kind": "league", "title": "ドラフト会議", "source": "https://game8.jp/shadowverse-beyond/761602"},
+  {"team": "ALL", "date": "2026-06-21", "kind": "league", "title": "最終ドラフト（Shadowverse Fes 2026）で全チームの選手が決まる", "source": "https://gamebiz.jp/news/428195"},
+  {"team": "ALL", "date": "2026-07-11", "kind": "league", "title": "Shadowverse Premier Series 26-27 開幕（TOKYO NODE）", "source": "https://gamebiz.jp/news/428195"},
+
+  {"team": "CR", "date": "2026-04-01", "kind": "streamer", "title": "元シャドバプロのリグゼがストリーマーとして加入", "people": ["リグゼ"], "source": "https://playerpedia.net/shadowverse/teams/crazyraccoon"},
+  {"team": "CR", "date": "2026-04-10", "kind": "player", "title": "Shadowverse部門を新設し、Atom・ふえた・Winter・空白の4選手が加入", "people": ["Atom", "ふえた", "Winter", "空白"], "source": "https://shadowverse-magazine.com/news/svwb/68314/"},
+  {"team": "CR", "date": "2026-07-09", "kind": "player", "title": "最終ドラフトで指名したふぇぐが加入", "people": ["ふぇぐ"], "source": "https://playerpedia.net/shadowverse/teams/crazyraccoon"},
+
+  {"team": "ZETA", "date": "2026-03-05", "kind": "team", "title": "TCG部門を設立し、Premier Series への参戦を発表", "source": "https://animeanime.jp/release/prtimes/20260306/273515.html"},
+  {"team": "ZETA", "date": "2026-04-03", "kind": "player", "title": "逆指名で CQCQ が加入", "people": ["CQCQ"], "source": "https://playerpedia.net/shadowverse/teams/zeta-division"},
+  {"team": "ZETA", "date": "2026-04-17", "kind": "player", "title": "ヘイム・TBT が加入", "people": ["ヘイム", "TBT"], "source": "https://playerpedia.net/shadowverse/teams/zeta-division"},
+  {"team": "ZETA", "date": "2026-07-10", "kind": "player", "title": "最終ドラフトで指名したねぎまが加入", "people": ["ねぎま"], "source": "https://playerpedia.net/shadowverse/teams/zeta-division"},
+
+  {"team": "DFM", "date": "2026-03-06", "kind": "team", "title": "Premier Series への出場を発表（ミル・ユーリは以前から所属）", "people": ["ミル", "ユーリ"], "source": "https://animeanime.jp/release/prtimes/20260306/273320.html"},
+  {"team": "DFM", "date": "2026-03-31", "kind": "player", "title": "Spicies が退団（2018年から所属）", "people": ["Spicies"], "source": "https://playerpedia.net/shadowverse/teams/dfm"},
+  {"team": "DFM", "date": "2026-04-17", "kind": "player", "title": "かなでが加入", "people": ["かなで"], "source": "https://playerpedia.net/shadowverse/teams/dfm"},
+  {"team": "DFM", "date": "2026-07-11", "kind": "player", "title": "最終ドラフトで指名した MingiGod が加入", "people": ["MingiGod"], "source": "https://playerpedia.net/shadowverse/teams/dfm"},
+
+  {"team": "VRL", "date": "2026-05-01", "kind": "team", "title": "リブランディング「VARREL REBORN」。シャドバWBのプレイを公表している宇野昌磨が GAMER部門に加入", "people": ["宇野昌磨"], "source": "https://shadowverse-magazine.com/news/svwb/68972/"},
+  {"team": "VRL", "date": "2026-06-29", "kind": "player", "title": "Mishadow51・Terarina・monakawan・まっつの4選手が加入", "people": ["Mishadow51", "Terarina", "monakawan", "まっつ"], "source": "https://playerpedia.net/shadowverse/teams/varrel"},
+  {"team": "VRL", "date": "2026-07-10", "kind": "analyst", "title": "アナリストとして Yua が加入", "people": ["Yua"], "approx": true, "source": "https://varrel.jp/team/shadowverse"},
+  {"team": "VRL", "date": "2026-08-11", "kind": "streamer", "title": "STREAMER部門に遠藤つよしが加入", "people": ["遠藤つよし"], "source": "https://shadowverse-magazine.com/news/svwb/74071/"},
+
+  {"team": "MRG", "date": "2026-04-02", "kind": "staff", "title": "もこうが Shadowverse部門の General Manager に就任", "people": ["もこう"], "source": "https://kai-you.net/article/95065"},
+  {"team": "MRG", "date": "2026-05-09", "kind": "player", "title": "マイト・glory・Toby・Spicies の4選手が加入", "people": ["マイト", "glory", "Toby", "Spicies"], "source": "https://shadowverse-magazine.com/news/svwb/69070/"},
+  {"team": "MRG", "date": "2026-05-18", "kind": "staff", "title": "みゃこがマネージャーに就任", "people": ["みゃこ"], "source": "https://playerpedia.net/shadowverse/teams/murash-gaming"},
+  {"team": "MRG", "date": "2026-06-22", "kind": "analyst", "title": "アナリストとして我袖が加入。最終ドラフトで指名したもっちゃまも加入", "people": ["我袖", "もっちゃま"], "source": "https://murashgaming.co.jp/members/wagasode/"},
+
+  {"team": "RC", "date": "2026-03-05", "kind": "team", "title": "Shadowverse部門を設立し、Premier Series への参戦を発表", "source": "https://esports-world.jp/news/59269"},
+  {"team": "RC", "date": "2026-04-30", "kind": "player", "title": "あぐのむ・たばた・ぱらちゃん・拓海の4選手と契約", "people": ["あぐのむ", "たばた", "ぱらちゃん", "拓海"], "source": "https://saiganak.com/ja/news/reject-shadowverse-four-players-contract-announcement/"},
+  {"team": "RC", "date": "2026-05-22", "kind": "staff", "title": "ストリーマーのおにやが Shadowverse部門の担当ヘッドに就任", "people": ["おにや"], "source": "https://shadowverse-magazine.com/news/svwb/69251/"},
+  {"team": "RC", "date": "2026-07-08", "kind": "player", "title": "最終ドラフトで指名したつきあかめんが加入", "people": ["つきあかめん"], "source": "https://playerpedia.net/shadowverse/teams/reject"},
+
+  {"team": "RDL", "date": "2026-04-09", "kind": "player", "title": "逆指名で加入した MURA と契約解除（運営からの出場禁止処分を受けて）", "people": ["MURA"], "source": "https://pc.watch.impress.co.jp/docs/news/streamer_watch/2100863.html"},
+  {"team": "RDL", "date": "2026-04-22", "kind": "player", "title": "折り紙が加入", "people": ["折り紙"], "source": "https://playerpedia.net/shadowverse/teams/riddleorder"},
+  {"team": "RDL", "date": "2026-07-07", "kind": "player", "title": "最終ドラフトで指名した Chappy・Stylish_deko・ぱんさく・山田レクイエムの4選手が加入", "people": ["Chappy", "Stylish_deko", "ぱんさく", "山田レクイエム"], "source": "https://playerpedia.net/shadowverse/teams/riddleorder"},
+  {"team": "RDL", "date": "2026-08-19", "kind": "analyst", "title": "アナリストとしてさわさきが加入", "people": ["さわさき"], "source": "https://playerpedia.net/shadowverse/teams/riddleorder"},
+
+  {"team": "LVH", "date": "2026-03-05", "kind": "team", "title": "Premier Series への参入を発表（Era53・rikka は以前から所属し、契約を継続）", "people": ["Era53", "rikka"], "source": "https://kita-times.com/2026/05/25/culture/game/332/"},
+  {"team": "LVH", "date": "2026-04-13", "kind": "player", "title": "だーよねが加入", "people": ["だーよね"], "source": "https://playerpedia.net/shadowverse/teams/levanga-hokkaido"},
+  {"team": "LVH", "date": "2026-06-26", "kind": "player", "title": "最終ドラフトで指名した Hirobosu・智念せいらが加入", "people": ["Hirobosu", "智念せいら"], "source": "https://playerpedia.net/shadowverse/teams/levanga-hokkaido"}
+ ],
+ "tournament_dates": {
+  "_説明": "大会成績（contribution_manual.json）に日付が書かれていない大会の日付",
+  "wgp_qualifier": {"date": "2026-11-14", "name": "Premier Series WGP Qualifier 2026", "source": "https://gamewith.jp/shadowverse-wb/587765"},
+  "wgp_day1": {"date": "2026-12-10", "name": "Shadowverse World Grand Prix 2026 Day 1", "source": "https://gamebiz.jp/news/436919"},
+  "wgp_finals": {"date": "2026-12-12", "name": "Shadowverse World Grand Prix 2026 Grand Finals", "source": "https://gamebiz.jp/news/436919"}
+ }
+}

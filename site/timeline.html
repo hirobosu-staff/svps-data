@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チームの年表 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="チームごとの年表。選手・アナリスト・ストリーマーの加入、選手の大会成績、公式戦の出来事。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="チームの年表 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="チームごとの年表。選手・アナリスト・ストリーマーの加入、選手の大会成績、公式戦の出来事。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/timeline.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<style>
+/* チームの年表（2026-12-24〜）。このページだけで使う */
+.tl-filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 18px; font-size: 13px; color: var(--text-muted); }
+.tl-filters label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.tl-month { font-size: 15px; font-weight: 700; margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--text); }
+.tl-list { list-style: none; margin: 0; padding: 0; }
+.tl-item { display: grid; grid-template-columns: 64px 104px 1fr; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.tl-item.all { grid-template-columns: 64px 104px 64px 1fr; }
+.tl-date { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-kind { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.tl-kind.league { background: #eef0f3; color: #4b5563; }
+.tl-kind.team { background: #e6f0ec; color: #00463c; }
+.tl-kind.player { background: #e8f0fb; color: #1d4f9a; }
+.tl-kind.analyst { background: #f1eafa; color: #6b3fa8; }
+.tl-kind.streamer { background: #fdecef; color: #a3264a; }
+.tl-kind.staff { background: #fdf3e2; color: #8a5a00; }
+.tl-kind.tournament { background: #fbf4dc; color: #8c6a00; }
+.tl-kind.match { background: #f4f6f5; color: #374151; }
+.tl-team { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
+.tl-title a.tl-src { margin-left: 8px; font-size: 12px; color: var(--text-muted); }
+.tl-note { font-size: 12px; color: var(--text-muted); margin-top: 18px; line-height: 1.7; }
+/* スマホ: 日付の右に種類（とチーム）を並べ、その下に出来事を出す（PC の表示は変えない） */
+@media (max-width: 768px) {
+  .tl-item, .tl-item.all { grid-template-columns: 44px 1fr; gap: 4px 8px; }
+  .tl-item .tl-team, .tl-item .tl-title { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn active" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// チームの年表（2026-12-24〜）。data/timeline.json（scripts/build_timeline.py）を読み、チームごとに日付順に並べる。
+// ?team=CR でそのチーム、?team=all で全チームをまとめて出す。リーグ全体の出来事はどのチームにも出す。
+const KIND_LABEL = { league: "リーグ", team: "チーム", player: "選手", analyst: "アナリスト", streamer: "ストリーマー", staff: "スタッフ", tournament: "大会", match: "公式戦" };
+const FILTERS = [["join", "加入・退団", ["player", "analyst", "streamer", "staff", "team"]], ["tournament", "大会の成績", ["tournament"]], ["match", "公式戦", ["match"]], ["league", "リーグ全体", ["league"]]];
+let TL = null, current = "all";
+const shown = Object.fromEntries(FILTERS.map(f => [f[0], true]));
+
+function md(iso) { return `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`; }
+function chipsHTML() {
+  const chip = (key, label, logo) => `<button class="team-select-btn ${current === key ? "active" : ""}" data-key="${escapeAttr(key)}"
+    style="${current === key ? "background:#00463c;color:#fff;border-color:transparent;" : ""}">${logo}<span>${label}</span></button>`;
+  return chip("all", "全チーム", "") + Object.keys(TL.teams).map(t => chip(t, t, teamLogoHTML(t, 18))).join("");
+}
+function render() {
+  const app = document.getElementById("app");
+  const kinds = new Set(FILTERS.filter(f => shown[f[0]]).flatMap(f => f[2]));
+  const list = TL.events.filter(e => kinds.has(e.kind) && (current === "all" || e.team === current || e.team === "ALL"));
+  const months = [];
+  list.forEach(e => {
+    const m = e.date.slice(0, 7);
+    if (!months.length || months[months.length - 1].m !== m) months.push({ m, items: [] });
+    months[months.length - 1].items.push(e);
+  });
+  const all = current === "all";
+  const title = all ? "全チームの年表" : `${escapeAttr(TL.teams[current] || current)}の年表`;
+  app.innerHTML = `
+    <div class="detail-header"><div class="info"><h2>${title}</h2></div>
+      ${all ? "" : `<a class="team-card-link" href="team.html?team=${encodeURIComponent(current)}">チーム戦績を見る</a>`}</div>
+    <div class="team-select-row" id="chips">${chipsHTML()}</div>
+    <div class="tl-filters">${FILTERS.map(f => `<label><input type="checkbox" data-filter="${f[0]}" ${shown[f[0]] ? "checked" : ""}>${f[1]}</label>`).join("")}</div>
+    ${months.length ? months.map(g => `<div class="tl-month">${g.m.slice(0, 4)}年${Number(g.m.slice(5))}月</div>
+      <ul class="tl-list">${g.items.map(e => `<li class="tl-item ${all ? "all" : ""}">
+        <span class="tl-date">${md(e.date)}${e.approx ? "頃" : ""}</span>
+        <span><span class="tl-kind ${e.kind}">${KIND_LABEL[e.kind] || e.kind}</span></span>
+        ${all ? `<span class="tl-team">${e.team === "ALL" ? "全体" : `${teamLogoHTML(e.team, 16)}${escapeAttr(e.team)}`}</span>` : ""}
+        <span class="tl-title">${escapeAttr(e.title)}${e.source ? `<a class="tl-src" href="${escapeAttr(e.source)}" target="_blank" rel="noopener">出典</a>` : ""}</span>
+      </li>`).join("")}</ul>`).join("") : stateHTML("empty", "この条件の出来事はありません")}
+    <p class="tl-note">選手・アナリスト・ストリーマー・スタッフの加入は、各チームの告知や記事で調べた発表日です（日付の後ろに「頃」があるものは1日ほどずれている可能性があります）。
+      大会の成績は貢献度の大会加点・WGP予選・世界大会と同じ記録から、公式戦は試合結果から作っています。首位は、その節が全部終わった時点の順位です。データの更新: ${escapeAttr(TL.updated || "-")}</p>`;
+  document.querySelectorAll("#chips button").forEach(b => b.addEventListener("click", () => {
+    current = b.dataset.key;
+    history.replaceState(null, "", `?team=${encodeURIComponent(current)}`);
+    render();
+  }));
+  document.querySelectorAll("input[data-filter]").forEach(c => c.addEventListener("change", () => { shown[c.dataset.filter] = c.checked; render(); }));
+}
+
+async function boot() {
+  const app = document.getElementById("app");
+  try {
+    const r = await fetch("data/timeline.json");
+    if (!r.ok) throw new Error(`data/timeline.json: HTTP ${r.status}`);
+    TL = await r.json();
+  } catch (err) {
+    app.innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const param = new URLSearchParams(location.search).get("team");
+  current = param && (param === "all" || TL.teams[param]) ? param : "all";
+  render();
+}
+boot();
+</script>
+</body>
+</html>
