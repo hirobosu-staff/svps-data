@@ -58,6 +58,7 @@
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">TIMELINE</p><p class="page-head__ja">チームの年表</p></div></div>
 <main id="app">
   <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
 </main>
@@ -74,7 +75,7 @@ const shown = Object.fromEntries(FILTERS.map(f => [f[0], true]));
 function md(iso) { return `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`; }
 function chipsHTML() {
   const chip = (key, label, logo) => `<button class="team-select-btn ${current === key ? "active" : ""}" data-key="${escapeAttr(key)}"
-    style="${current === key ? "background:#00463c;color:#fff;border-color:transparent;" : ""}">${logo}<span>${label}</span></button>`;
+    style="${current === key ? "background:#1b215b;color:#fff;border-color:transparent;" : ""}">${logo}<span>${label}</span></button>`;
   return chip("all", "全チーム", "") + Object.keys(TL.teams).map(t => chip(t, t, teamLogoHTML(t, 18))).join("");
 }
 function render() {

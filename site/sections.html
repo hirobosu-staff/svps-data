@@ -31,6 +31,7 @@
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">MATCH RESULTS</p><p class="page-head__ja">節別結果</p></div></div>
 <main id="app">
   <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
 </main>
@@ -128,7 +129,7 @@ function battleRowHTML(b) {
     <tr>
       <td>
         BATTLE${b.battle_no}
-        <div style="font-size:10px;color:var(--text-muted);">${b.team1}側:${b.fise}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${b.team1}側:${b.fise}</div>
       </td>
       <td>
         <div>${playerNameLinkHTML(b.player1)}</div>
