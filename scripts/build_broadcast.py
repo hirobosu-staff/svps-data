@@ -287,12 +287,23 @@ def _standings_by_section(schedule, tags):
 
 def _section_report(schedule, tags, battles, results, standings_by_section):
     """節ごとのまとめ（2026-12-24〜。配信の「節ごとの自動レポート」用）。
-    その節の試合、前の節からの順位の上下、首位、その節で3連勝以上になったチームと選手、その節の個人戦の勝ち負け"""
+    その節の試合、前の節からの順位の上下、首位、その節で3連勝以上になったチームと選手、その節の個人戦の勝ち負け、
+    記録の更新（通算の最多勝・最長連勝で、その節に出た選手が上位3位に入った・1位に立った・並んだ・1位のまま伸ばした）"""
     order = {x["section"]: [t["tag"] for t in x["teams"]] for x in standings_by_section}
     secs = [x["section"] for x in standings_by_section]
     out = []
     team_runs = defaultdict(int)
     player_runs = defaultdict(int)
+    # 記録の更新（2026-12-24〜）: 節が終わった時点の通算の最多勝・最長連勝で、上位3位に新しく入った、1位に立った・並んだ選手
+    REC = (("most_wins", "最多勝"), ("longest_win_streak", "最長連勝"))
+    wins, best_run = defaultdict(int), defaultdict(int)
+    team_of = {}
+    prev_rank = {k: {} for k, _ in REC}
+    prev_val = {k: {} for k, _ in REC}
+
+    def ranks(values):
+        vals = {p: v for p, v in values.items() if v > 0}
+        return {p: 1 + sum(1 for q in vals.values() if q > v) for p, v in vals.items()}, vals
     for i, sec in enumerate(secs):
         after = order[sec]
         before = order[secs[i - 1]] if i > 0 else None
@@ -304,8 +315,34 @@ def _section_report(schedule, tags, battles, results, standings_by_section):
         ind = [b for b in battles if b["section"] == sec and b["kind"] == "individual"]
         for b in sorted(ind, key=lambda b: (b["date"], b["round_no"], b["battle_no"])):
             p = b["player"]
+            team_of[p] = b["team"]
             player_runs[p] = (max(player_runs[p], 0) + 1) if b["win"] else (min(player_runs[p], 0) - 1)
+            if b["win"]:
+                wins[p] += 1
+            best_run[p] = max(best_run[p], player_runs[p])
         played_players = {b["player"] for b in ind}
+        updates = []
+        for key, label in REC:
+            cur = wins if key == "most_wins" else best_run
+            rk, vals = ranks(cur)
+            top = [p for p, r in rk.items() if r == 1]
+            for p, r in sorted(rk.items(), key=lambda kv: (kv[1], kv[0])):
+                pr, pv = prev_rank[key].get(p), prev_val[key].get(p, 0)
+                if r > 3 or p not in played_players or vals[p] == pv:
+                    continue  # その節に出て、値が増えた選手だけ
+                if sum(1 for v in vals.values() if v >= vals[p]) > 3:
+                    continue  # 同じ値の選手が多い（シーズン序盤など）ときは、上位3人に入っていないとみなして出さない
+                if r == 1:
+                    was_alone = sum(1 for q in prev_rank[key].values() if q == 1) == 1
+                    status = (("1位に並んだ" if len(top) > 1 else "1位に立った") if pr != 1
+                              else "1位で並んだまま" if len(top) > 1 else "1位を伸ばした" if was_alone else "単独1位に立った")
+                elif pr is None or pr > 3:
+                    status = "上位3位に入った"
+                else:
+                    continue
+                updates.append({"record": key, "label": label, "player": p, "team": team_of.get(p, ""), "value": vals[p], "rank": r, "status": status})
+            prev_val[key] = dict(cur)
+            prev_rank[key] = rk
         out.append({
             "section": sec,
             "dates": sorted({r["date"] for r in ms}),
@@ -316,6 +353,7 @@ def _section_report(schedule, tags, battles, results, standings_by_section):
                               "move": (before.index(t) - after.index(t)) if before else 0} for t in after],
             "team_streaks": [{"tag": t, "streak": team_runs[t]} for t in tags if abs(team_runs[t]) >= 3],
             "player_streaks": [{"name": p, "streak": player_runs[p]} for p in sorted(played_players) if abs(player_runs[p]) >= 3],
+            "record_updates": updates,
             "individual": [{"player": b["player"], "team": b["team"], "opponent": b["opponent"], "opponent_team": b["opponent_team"],
                             "class": b["class"], "opponent_class": b["opponent_class"], "first": b["first"], "win": b["win"], "battle_no": b["battle_no"]}
                            for b in ind if b["win"]],
