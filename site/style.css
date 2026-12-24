@@ -1,3 +1,5 @@
+/* 数字と英字の見出しは Inter Tight（チーム成績の画像と同じ字体。2026-12-25〜）。日本語はこれまでどおり端末の字体 */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&display=swap");
 :root {
   /* 2026-12-25 にデザインを見直した。スポーツの記録サイトのような、平らで締まった見た目にする。
      角の丸み・影・浮き上がる動きは使わない（ファイル末尾の「デザインの方針」）。強弱は色ではなく字の太さと大きさで付ける */
@@ -7,11 +9,12 @@
   --border: #cfcfcf;
   --row-line: #e3e3e3;
   --row-alt: #f6f6f6;
-  --head-bg: #ececec;
+  --head-bg: #f3f3f3;
   --accent: #0b4a8b;
   --accent-soft: #e8eef6;
   --header-bg: #14161f;
   --header-accent: #ff3b3b;
+  --num-font: "Inter Tight", system-ui, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
 }
 * { box-sizing: border-box; }
 body {
@@ -149,12 +152,11 @@ select {
 canvas { max-height: 420px; }
 .empty-note { color: var(--text-muted); font-size: 13px; padding: 20px 0; }
 
-/* 表は記録サイトの形: 見出しは灰色の帯に太字、下に濃い線。行は1行おきに薄い灰色、数字は桁をそろえる */
+/* 表は記録サイトの形: 見出しは薄い灰色の帯に太字。行は細い線で区切り、数字は桁をそろえる（2026-12-25〜） */
 table.rank-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-table.rank-table th { text-align: left; font-size: 12px; color: var(--text); font-weight: 700; padding: 7px 10px; background: var(--head-bg); border-bottom: 2px solid var(--text); }
-table.rank-table td { padding: 7px 10px; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
-table.rank-table :where(tbody tr:nth-child(even)) > td { background: var(--row-alt); }
-table.rank-table tr:hover td { background: #edf1f6; }
+table.rank-table th { text-align: left; font-size: 12px; color: #333; font-weight: 700; padding: 8px 10px; background: var(--head-bg); border-bottom: 1px solid #b9b9b9; }
+table.rank-table td { padding: 9px 10px; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
+table.rank-table tr:hover td { background: #f3f6fa; }
 .rank-num { font-weight: 700; color: var(--text-muted); width: 28px; display: inline-block; }
 .rank-num.gold { color: #8C6A00; }
 .rank-num.silver { color: #5F656C; }
@@ -526,15 +528,28 @@ table.rank-table.contrib-ladder { max-width: 560px; }
    ============================================================ */
 *, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; }
 .state__spinner { border-radius: 50% !important; }
-/* 見出し: 各ページの区切りの見出しは、下に濃い線を引いて記録サイトの区切りにする */
+/* 見出し: 各ページの区切りの見出しは、ヘッダーと同じ赤の縦の線を左に付ける（このサイトの目印。2026-12-25〜） */
 .contrib-title, .stream-title, .stream-rank__h, .changelog__title, .beyond-full-title, .rv-group {
-  font-size: 17px; font-weight: 800; padding-bottom: 4px; border-bottom: 2px solid var(--text);
+  font-size: 18px; font-weight: 800; line-height: 1.3; padding: 1px 0 1px 10px; border-left: 4px solid var(--header-accent);
 }
 .contrib-sub, .stream-sub, .stream-rank__sub, .team-stats__title { font-size: 14px; font-weight: 800; }
-/* 開閉の印は回転する三角ではなく「＋」「－」にする */
-.team-block summary .chevron, .team-result__chevron { font-size: 0 !important; transform: none !important; }
-.team-block summary .chevron::after, .team-result__chevron::after { content: "+"; font-size: 16px; font-weight: 700; color: var(--text); }
-.team-block[open] summary .chevron::after, details.team-result[open] .team-result__chevron::after { content: "−"; }
+/* 数字の札（順位・勝敗などの要約）は、上に濃い線を引いて大きな数字で見せる */
+.quick-stat { border-top: 3px solid var(--text); }
+.quick-stat .label { font-weight: 700; color: #444; }
+.quick-stat .value { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+/* 個人比較の「強み」「課題」の箱は、上の線の色で見分ける */
+.rv-box.good { border-top: 3px solid #047857; }
+.rv-box.bad { border-top: 3px solid #b91c1c; }
+/* 数字は Inter Tight の太字で、記録サイトの数字らしく大きく締まって見せる */
+header h1 { font-family: var(--num-font); font-weight: 800; letter-spacing: .01em; }
+.team-block summary .col-num, .team-result__score, .quick-stat .value, .rank-medal, .rank-num, .rank-value,
+.next-card__score, .next-day__date, .next-section__title, .stream-rank__views, .changelog__date,
+table.rank-table td.num, table.rank-table td .num, .contrib-calc .num {
+  font-family: var(--num-font); font-variant-numeric: tabular-nums;
+}
+.team-block summary .col-num { font-size: 17px; font-weight: 800; }
+.team-result__score { font-size: 18px; font-weight: 800; }
+.rank-medal { font-weight: 800; }
 /* ページの<style>で影を付けていたモーダル（個人比較）は、影の代わりに枠を付ける */
 .rv-modal .box { border: 2px solid var(--text); }
 /* 順位表は、チームの行を間を空けずに積み、1枚の表に見せる。見出しは表の見出しと同じ灰色の帯 */
@@ -545,8 +560,12 @@ table.rank-table.contrib-ladder { max-width: 560px; }
 /* チーム戦績の節の行も、間を空けずに積んで1枚の表に見せる */
 .team-result { margin-bottom: 0; }
 .team-result + .team-result { border-top-width: 0; }
-/* 勝ち・負けは塗りの札ではなく、色付きの太字だけにする */
-.result-badge { background: none !important; padding: 0; font-size: 12px; font-weight: 800; }
+/* 勝ち・負け: チーム戦績の節の行は、塗りつぶした四角に白い字（記録サイトの勝敗の印の形）。
+   節別結果のように勝ちの札が縦に続く表では、塗りつぶすと重くなるので薄い色の札のまま */
+.result-badge { font-weight: 800; }
+.team-result__badge .result-badge { padding: 2px 8px; font-size: 12px; }
+.team-result__badge .result-badge.win { background: #1b7f3b; color: #fff; }
+.team-result__badge .result-badge.lose { background: #c62828; color: #fff; }
 /* 変更履歴は見出しの線があるので、一覧の上の線は引かない */
 .changelog__list { border-top: none; }
 /* 開いているチームの行と、終わった日・まだの節は、灰色の帯で区別する */
