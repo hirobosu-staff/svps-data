@@ -112,6 +112,15 @@
 以前は「コミットやpushはこちらで行う」だった。今は、利用者の了解を得てから自分で commit と push をしてよい。
 了解が無いときや、push できなかったときは、これまでどおり「コミットとpushをお願いします」で締める。
 
+この作業用の環境（device_bash）で git を使うときの注意（2026-12-24 に確かめた）:
+
+- **push はできない**。Cowork の制限で、GitHub へは clone・fetch・ダウンロードだけが通る（push は 403）。commit までして、push は利用者に頼む（「pushをお願いします」）
+- **必ず `git -c core.autocrlf=true` を付ける**。利用者の Windows の git は autocrlf が有効で、作業ツリーの data/ のファイルは CRLF。
+  付けないと 860件ほどのファイルが「変更あり」に見え、そのまま commit すると改行だけの差分が大量に入る
+- この環境には git の名前・メールの設定が無い。commit するときは利用者の名前で `-c user.name=uthomeless-re -c user.email=uthomeless@gmail.com` を付ける
+  （設定ファイルには書かない）。メッセージの最後に Co-Authored-By と Claude-Session の行を付ける
+- 利用者の手元より先に進んでいないか、`git fetch` のあと `git status -sb` で確かめる。遅れていれば `git merge origin/main` してから commit を積む
+
 ### 1-3. ファイルを提示するのではなく、リポジトリを直接書き換える
 
 > 「毎回ここにファイルをコピーしてるのがめんどくさいという話をしている。理解しろ。」
