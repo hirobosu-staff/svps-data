@@ -88,7 +88,7 @@
       },
       "もっちゃま": {
         "listed": 29,
-        "new": 1
+        "new": 0
       },
       "あぐのむ": {
         "listed": 30,
@@ -100,7 +100,7 @@
       },
       "ぱらちゃん": {
         "listed": 29,
-        "new": 1
+        "new": 0
       },
       "拓海": {
         "listed": 30,
@@ -112,7 +112,7 @@
       },
       "折り紙": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "山田レクイエム": {
         "listed": 4,
@@ -124,7 +124,7 @@
       },
       "Stylish_deko": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "Era53": {
         "listed": 30,
@@ -144,10 +144,10 @@
       },
       "智念せいら": {
         "listed": 26,
-        "new": 1
+        "new": 0
       }
     },
-    "watch_fetched": 13,
+    "watch_fetched": 8,
     "watch_failed": {
       "status_ERROR": 1
     },
