@@ -62,7 +62,9 @@
   全ページに共有用の情報（OGP。画像は `site/images/og.png`、URL は https://hirobosu-staff.github.io/svps-data/）
 - 貢献度に全ビヨンド（プロ入り後4点・前1点）。空白の第10弾前半戦の全ビヨンドは、期間が終わってデータに入るまで足さない（利用者の指示）
 - チームの年表（`timeline.html`・`build_timeline.py`・手入力 `data/team_timeline.json`）、チーム成績の横長（16:9）画像（`team-summary.html?format=wide`）
-- 海外の選手の国内活動（貢献度の項目「国内活動」と個人比較の「国内での活動」。`contribution_manual.json` の `players[].domestic`。2026-12-24〜）。**今季（7月以降）の活動だけを入れる。前作や過去の実績は入れない**（2026-12-24 利用者の指示）
+- 海外の選手の国内活動（貢献度の項目「国内活動」と個人比較の「国内での活動」。`contribution_manual.json` の `players[].domestic`。2026-12-24〜）。**今季（7月以降）の活動だけを入れる。前作や過去の実績は入れない**（2026-12-24 利用者の指示）。
+  利用者の考え: 採点が日本基準に寄りすぎているので、海外の選手は本国での活動で評価する。Mishadow51 の配信は本国基準（Bilibili の投稿動画を日本のライブ配信と同じ枠で採点）、
+  MingiGod は海外の公式大会（International Wildcard Qualifier 2026 準優勝）を大会加点に、韓国での出演を国内活動に入れた
 - PS選手のレートの計算（`scripts/build_rating.py`・設定 `data/rating_settings.json`。Glicko）。**サイトには出さず、配信・動画制作とも共有しない**（2026-12-24 利用者の判断）。build_site_data.py からは呼ばない。手元で見るときは `python scripts/build_rating.py 〈出力先〉`
 - `.gitignore` に `Claude outputs/`。すでに入っている分は利用者が `git rm -r --cached "Claude outputs"` で外す
 - 利用者に削除を頼んでいるもの: `Claude outputs/` の確認用の一時ファイル（`site/stream.html` は 12-24 に削除済み）

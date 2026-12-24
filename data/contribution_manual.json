@@ -678,7 +678,14 @@
    "vision_slug": "mingigod",
    "send": "youtube",
    "awards": [],
-   "tournaments": [],
+   "tournaments": [
+    {
+     "event": "Shadowverse International Wildcard Qualifier 2026（11月8日）",
+     "result": "準優勝",
+     "kind": "second",
+     "url": "https://www.youtube.com/watch?v=Y-VT7_Ddhm0"
+    }
+   ],
    "note": {
     "score": 0,
     "account": "",
@@ -694,10 +701,28 @@
     "platform": "",
     "activities": [
      {
+      "date": "2026-08-06",
+      "kind": "event",
+      "title": "韓国のシャドバイベントに出演（DFM の Vlog「韓国シャドバイベントVlog」）",
+      "url": "https://shadowverse-vision.com/teams/detonation-focusme"
+     },
+     {
+      "date": "2026-10-10",
+      "kind": "tournament",
+      "title": "Shadowverse Korea Open 2026 Season 2 に出場（韓国在住者だけの公式大会。10月18日の本選はミラー配信）",
+      "url": "https://team-detonation.net/news/52528"
+     },
+     {
       "date": "2026-10-26",
       "kind": "program",
       "title": "Cygames の韓国向けドキュメンタリー「Road to WGP」（全12話）にプロ選手として出演",
       "url": "https://www.inven.co.kr/webzine/news/?news=322363"
+     },
+     {
+      "date": "2026-12-07",
+      "kind": "event",
+      "title": "DFM と Shadowverse Korea Open の選手の対戦会を開催・配信",
+      "url": "https://www.youtube.com/watch?v=xHVLioA8ii4"
      }
     ]
    }
