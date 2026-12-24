@@ -62,8 +62,10 @@
   全ページに共有用の情報（OGP。画像は `site/images/og.png`、URL は https://hirobosu-staff.github.io/svps-data/）
 - 貢献度に全ビヨンド（プロ入り後4点・前1点）。空白の第10弾前半戦の全ビヨンドは、期間が終わってデータに入るまで足さない（利用者の指示）
 - チームの年表（`timeline.html`・`build_timeline.py`・手入力 `data/team_timeline.json`）、チーム成績の横長（16:9）画像（`team-summary.html?format=wide`）
+- 海外の選手の国内活動（貢献度の項目「国内活動」と個人比較の「国内での活動」。`contribution_manual.json` の `players[].domestic`。2026-12-24〜）。**今季（7月以降）の活動だけを入れる。前作や過去の実績は入れない**（2026-12-24 利用者の指示）
+- PS選手のレートの計算（`scripts/build_rating.py`・設定 `data/rating_settings.json`。Glicko）。**サイトには出さず、配信・動画制作とも共有しない**（2026-12-24 利用者の判断）。build_site_data.py からは呼ばない。手元で見るときは `python scripts/build_rating.py 〈出力先〉`
 - `.gitignore` に `Claude outputs/`。すでに入っている分は利用者が `git rm -r --cached "Claude outputs"` で外す
-- 利用者に削除を頼んでいるもの: `site/stream.html`（不要になった配信用画面）、`Claude outputs/` の確認用の一時ファイル
+- 利用者に削除を頼んでいるもの: `Claude outputs/` の確認用の一時ファイル（`site/stream.html` は 12-24 に削除済み）
 
 ### push した後に確かめること
 
@@ -77,10 +79,7 @@
   検討して見送った案: 確認コードをXのDMで送る（凍結のリスクがあるので使わない）、自己紹介文に一時的にコードを入れてもらいサーバーで確かめる（不採用）、
   Xでログイン（X の開発者登録が要る）、来シーズンから送信時に確認コードを発行する。静的なページだけで確認すると突破できるので、確認はサーバー側で要る
 
-- monakawan の 9/16 の値の補正（「6. データ補正の運用ルール」の既知の異常）
-- Chappy の 11月29日〜12月4日の Twitch の配信5本（同接の記録が無い。入れるには TwitchTracker の HTML を取り込み直す）
 - `scrape_bilibili.py` が Actions から取れない原因（「Fetch Bilibili videos」のログが要る。Vision で代わりは取れている）
-- BO3リーグ当日（12-09 の昼〜夜）の同接の記録が無い件（手動で取った値で補うかどうか）
 
 ### 次の予定
 
@@ -364,6 +363,7 @@ def battle_is_played(b):
 
 | 日付 | 内容 |
 |---|---|
+| 2026-12-24 | monakawan の 9/16 の `youtube_subscribers` を 479 から前日の 468 に（`468 → 479 → 469` の V字。利用者の指示）。バックアップは `/tmp/history_backup_20261224.csv`（このパソコンの作業用の環境） |
 | 2026-09-20 | `youtube_subscribers` 全36件を 9/19 の値に置換（21件が実変更）。ユーザー指示「9/20のみ全データを修正。値は9/19と同じとする」 |
 | 2026-09-17 | 「9/16と9/18の**両方**から外れている行」だけを 9/16 の値に戻す（8件）。9/17 は正常に伸びている行が混在していたため一律置換はしていない |
 
@@ -386,7 +386,6 @@ def battle_is_played(b):
 
 ### 現在残っている既知の異常
 
-- 2026-09-16 monakawan `468 → 479 → 469`（外れているのは 9/16。未修正、ユーザーの承認待ち）
 - 2026-09-08 かなで `582 → 588 → 587`（1.0%、丸め由来の可能性）
 - 2026-09-18 Hirobosu `1680 → 1700 → 1690`（誤差10、丸め由来）
 
@@ -426,7 +425,8 @@ def battle_is_played(b):
 
 - Twitch API キーは 2026-12-09 から不要（同接は Shadowverse Vision の `/api/live` で Twitch も取れる）。
   Shadowverse Vision の API は GitHub Actions から読めている（2026-12-12 に確認。live-poll.yml は 12-09 夜から5時間45分ずつ
-  途切れずに連鎖している）。切り替えた 12-09 の昼〜夜（BO3リーグ当日）は連鎖が始まる前で、記録が無い
+  途切れずに連鎖している）。切り替えた 12-09 の昼〜夜（BO3リーグ当日）は連鎖が始まる前で、記録が無い。この日の分は手で記録した値を `data/live_sessions_manual/2026-12-09_bo3.json` に入れた（2026-12-24、利用者の判断）。
+  `live_sessions_manual` は Actions が触らないフォルダーで、`build_site_data.py`・`build_monthly.py`・`other_streams.py` が live_sessions と合わせて読む（同じ key は記録率の高い方）
 - Chappy の Twitch は 2026-11-30 から `twitch_streams.json` の換算値で採点している（`send` が `twitch`）。
   `twitch_streams.json` は自動更新されないが、2026-12-17 から、取り込んだ最後の配信より後は同接の記録（`data/live_sessions`）で
   自動で足す（`other_streams.py`）。11月29日〜12月4日の5本は同接の記録が無いので、入れるには TwitchTracker のHTMLを取り込み直す

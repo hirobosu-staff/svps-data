@@ -143,14 +143,12 @@ def load_live_sessions():
     """配信中に記録した同接（data/live_sessions/YYYY-MM.json）を key（yt:動画ID など）ごとに読む。
     選手詳細の配信分析の「配信ごとの平均同接」に使う（2026-12-12〜）。同じ key が複数あれば記録率の高い方。"""
     out = {}
-    folder = os.path.join(DATA_DIR, "live_sessions")
-    if not os.path.isdir(folder):
-        return out
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(".json"):
-            continue
+    # live_sessions_manual は live-poll の記録が無い日を手で記録した分（2026-12-09 の BO3リーグ。2026-12-24〜）
+    paths = [os.path.join(DATA_DIR, d, n) for d in ("live_sessions", "live_sessions_manual")
+             if os.path.isdir(os.path.join(DATA_DIR, d)) for n in sorted(os.listdir(os.path.join(DATA_DIR, d))) if n.endswith(".json")]
+    for path in paths:
         try:
-            with open(os.path.join(folder, name), encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 sessions = json.load(f).get("sessions", [])
         except (OSError, ValueError):
             continue

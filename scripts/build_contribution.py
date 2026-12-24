@@ -15,6 +15,8 @@
                      uploads.json が無い場合は history.csv に残っている shadowverse-reference.com の値（11月4日）を使う
     ランクマッチ   … data/svlabo_leaderboards.csv で、ladder_from_period 以降の各期間・各クラスの100位以内に入った回数
                      contribution_manual.json の players[].ladder_weight がある選手は、回数をその倍率で数える（2026-12-17〜）
+    国内活動       … 海外の選手（Mishadow51・MingiGod）の母国での配信・フォロワー・番組や大会への出演（players[].domestic。2026-12-24〜）。
+                     配信は1時間 DS 点（上限 DSM）、フォロワーは1,000人で DF 点（上限 DFM）、出演は1件 DA 点
     全ビヨンド     … 1つの期間で7クラスすべて100位以内に入った回数（記録のある全期間）。ladder_from_period 以降（プロ入り後）は FBP 点、
                      それより前は FBA 点。期間の途中で確かめた分は players[].full_beyond に期間名で書く（2026-12-24〜）
     配信（Bilibili）… data/bilibili_videos.json（scrape_bilibili.py）の投稿動画の再生数を「投稿動画」に足す。
@@ -87,6 +89,33 @@ def _progress_label(schedule, matches):
         return f"第{last}節"
     halves = {h for s, h in done if s == str(last)}
     return f"第{last}節{'前半' if halves == {'前半'} else ''}"
+
+
+def domestic(manual, vis_doc):
+    """海外の選手の母国での活動（2026-12-24〜）。contribution_manual.json の players[].domestic と
+    Shadowverse Vision の集計（vision_channels.json）からまとめる。
+
+    domestic = {"country": "中国", "platform": "bilibili", "activities": [{"date", "kind", "title", "url"}]}
+    platform を書いた選手は、そのプラットフォームの配信本数・配信時間・フォロワー数を Vision の集計
+    （記録開始 2026-06-21 以降の配信）から読む。activities は母国の番組・大会・解説・イベントへの出演（手入力）。
+    kind は program（番組）・cast（大会の解説・実況）・tournament（大会に出場）・event（イベント）。
+    今季（7月以降）の活動だけを入れる。
+    build_review.py も個人比較に並べるために使う"""
+    ch = {(c.get("player_name"), c.get("platform")): c for c in (vis_doc or {}).get("channels", [])}
+    out = {}
+    for e in manual["players"]:
+        d = e.get("domestic")
+        if not d:
+            continue
+        c = ch.get((e["player"], d.get("platform"))) or {}
+        out[e["player"]] = {
+            "country": d.get("country", ""), "pf": d.get("platform_label") or d.get("platform") or "",
+            "sn": (c.get("stream_counts") or {}).get("all") or 0,
+            "sh": round((c.get("stream_hours") or {}).get("all") or 0, 1),
+            "fo": c.get("followers") or 0,
+            "acts": [[a["date"], a["kind"], a["title"], a.get("url", "")] for a in d.get("activities", [])],
+        }
+    return out
 
 
 def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_reference=False):
@@ -216,6 +245,9 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
         for p in a["players"]:
             acts_of[p]["X" if a["kind"] in ("cross_stream", "cross_event") else "T"].append(i)
 
+    # --- 国内での活動（海外の選手の母国での配信・フォロワー・出演。2026-12-24〜） ---
+    dom_of = domestic(manual, vis_doc)
+
     # --- 選手ごと ---
     order = [e["player"] for e in manual["players"]]
     order += [p["player_name"] for p in players_csv if p["player_name"] not in order]
@@ -290,6 +322,8 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "lad": len(entries) * e.get("ladder_weight", 1), "ladn": len(entries), "ladw": e.get("ladder_weight", 1),
             "ld": [[period_label(x[1]), x[2], x[3], x[4]] for x in entries],
             "fb": fb,
+            # dom: 国内での活動（海外の選手だけ。country 国、pf 配信先、sn 配信本数、sh 配信時間、fo フォロワー数、acts 出演 [[日付, 種類, 内容, 出典URL], ...]）
+            "dom": dom_of.get(name),
             # ta / xa: チーム活動・チーム横断の参加件数。tai / xai は team_activity.activities の番号
             "ta": len(acts_of[name]["T"]), "xa": len(acts_of[name]["X"]),
             # tah: 配信者として開いた件数、tar: チームのチーム活動のうち本人が出た割合（2026-12-24〜）

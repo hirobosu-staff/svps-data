@@ -30,13 +30,19 @@
   "TH": 1,
   "X": 2,
   "FBP": 4,
-  "FBA": 1
+  "FBA": 1,
+  "DS": 0.05,
+  "DSM": 2,
+  "DF": 0.25,
+  "DFM": 1,
+  "DA": 1.5
  },
  "live_from": "2026-08-03",
  "ladder_from_period": "クロニクル・オブ・デスティニー 前半戦",
  "expansion_labels": {
   "クロニクル・オブ・デスティニー": "第8弾",
-  "アズヴォルト・レヴナント": "第9弾", "ニーゲルヘリア神殺事件": "第10弾"
+  "アズヴォルト・レヴナント": "第9弾",
+  "ニーゲルヘリア神殺事件": "第10弾"
  },
  "twitch_estimate": {
   "a": -19.928387946992217,
@@ -682,6 +688,18 @@
     "result": "",
     "swiss": "1勝3敗",
     "detail": ""
+   },
+   "domestic": {
+    "country": "韓国",
+    "platform": "",
+    "activities": [
+     {
+      "date": "2026-10-26",
+      "kind": "program",
+      "title": "Cygames の韓国向けドキュメンタリー「Road to WGP」（全12話）にプロ選手として出演",
+      "url": "https://www.inven.co.kr/webzine/news/?news=322363"
+     }
+    ]
    }
   },
   {
@@ -816,6 +834,12 @@
     "result": "top8",
     "swiss": "4勝2敗",
     "detail": "1回戦 だーよねに勝利、準々決勝 ヘイムに敗退"
+   },
+   "domestic": {
+    "country": "中国",
+    "platform": "bilibili",
+    "platform_label": "Bilibili（一只小吾影）",
+    "activities": []
    }
   }
  ]

@@ -285,6 +285,12 @@ def build(out_dir, contribution=None):
         p["best_rating"] = best[name][0] if name in best else None
         p["best_rating_at"] = f"{best[name][1]} {best[name][2]} {best[name][3]}位" if name in best else ""
         p["achievements"] = (ach.get(name) or {}).get("achievements", [])
+    # 国内での活動（海外の選手の母国での配信・フォロワー・出演。評価の項目には入れず、ページに並べる。2026-12-24〜）
+    from build_contribution import domestic
+    dom = domestic(_read_json(os.path.join(DATA_DIR, "contribution_manual.json")) or {"players": []},
+                   _read_json(os.path.join(DATA_DIR, "vision_channels.json")))
+    for name, p in players.items():
+        p["domestic"] = dom.get(name)
     # フォロワー
     fs = _follow_series()
     for name, p in players.items():

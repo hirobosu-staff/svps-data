@@ -1,0 +1,14 @@
+{
+ "_説明": "PS選手のレート（scripts/build_rating.py。サイトには出さない）の設定。initial は初期のレート、initial_rd は初期の幅（大きいほど最初の試合で大きく動く）、rd_growth_per_day は試合の無い日1日あたりに幅が広がる大きさ。weights は試合の種類ごとの重み（0 にするとその種類を数えない）。external は外の選手と戦った大会の扱い。tiers は大会名に含まれる言葉ごとの相手のレート（固定）、results・wgp は成績を [勝ち, 負け] の数に直したもの。値は選手データ側が決めた仮の値",
+ "initial": 1500,
+ "initial_rd": 200,
+ "rd_growth_per_day": 2,
+ "season_year": 2026,
+ "weights": {"ps": 1.0, "wgpq_bracket": 1.5, "wgpq_swiss": 0.5, "external": 0.75},
+ "dates": {"wgp_qualifier": "2026-11-14", "wgp": "2026-12-12"},
+ "external": {
+  "tiers": {"World Grand Prix": 1700, "ICS": 1650, "RAGE JCS": 1600, "OCS": 1600, "Japan Wildcard Qualifier": 1600, "その他": 1550},
+  "results": {"win": [4, 0], "second": [3, 1], "third": [2, 1], "top8": [1, 1]},
+  "wgp": {"win": [5, 0], "second": [4, 1], "top4": [3, 1], "top8": [2, 1], "day1": [0, 1]}
+ }
+}

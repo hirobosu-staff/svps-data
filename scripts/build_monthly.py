@@ -94,9 +94,11 @@ def build(out_dir):
         data[name][mo]["days"] = len(ds)
 
     # 同接（配信中の記録）
-    folder = os.path.join(DATA_DIR, "live_sessions")
     sessions = {}
-    if os.path.isdir(folder):
+    # live_sessions_manual は live-poll の記録が無い日を手で記録した分（2026-12-09 の BO3リーグ。2026-12-24〜）
+    for folder in (os.path.join(DATA_DIR, "live_sessions"), os.path.join(DATA_DIR, "live_sessions_manual")):
+        if not os.path.isdir(folder):
+            continue
         for fn in sorted(os.listdir(folder)):
             if not fn.endswith(".json"):
                 continue

@@ -57,14 +57,12 @@ MIN_LIVE_COVERAGE = 0.5
 def live_twitch_sessions(channels, last_end):
     """data/live_sessions/*.json の Twitch の配信のうち、channels（twitch_streams.json の channels）のチャンネルで、
     取り込んだ最後の配信（last_end[ログイン名]）より後に始まったものを、twitch_streams.json の配信と同じ形で返す。"""
-    folder = os.path.join(DATA_DIR, "live_sessions")
-    if not os.path.isdir(folder):
-        return []
+    # live_sessions_manual は live-poll の記録が無い日を手で記録した分（2026-12-09 の BO3リーグ。2026-12-24〜）
+    paths = [os.path.join(DATA_DIR, d, n) for d in ("live_sessions", "live_sessions_manual")
+             if os.path.isdir(os.path.join(DATA_DIR, d)) for n in sorted(os.listdir(os.path.join(DATA_DIR, d))) if n.endswith(".json")]
     out = []
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(".json"):
-            continue
-        with open(os.path.join(folder, name), encoding="utf-8") as f:
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
             sessions = json.load(f).get("sessions", [])
         for s in sessions:
             if s.get("platform") != "twitch" or not s.get("key", "").startswith("tw:"):

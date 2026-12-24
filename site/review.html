@@ -240,6 +240,8 @@ function render(name) {
       ${periodGood(me).length ? `<h3 style="margin-top:12px">好調だった時期</h3><ul>${periodGood(me).slice(0, 4).map(x => x.html).join("")}</ul>` : ""}</div>
     <div class="rv-box bad"><h3>課題（${bad.length}項目）</h3><ul>${bad.map(line).join("") || "<li>なし</li>"}</ul></div>
   </div>
+  ${me.domestic ? (() => { const d = me.domestic, KIND = { program: "番組", cast: "解説", tournament: "大会", event: "イベント" };
+    return `<h3 class="rv-group">国内での活動（${esc(d.country)}）</h3><p class="rv-note" style="font-size:13px;color:inherit">${d.pf ? `${esc(d.pf)}の配信 ${d.sn}本・${Math.round(d.sh * 10) / 10}時間、フォロワー ${Number(d.fo).toLocaleString("ja-JP")}人（Shadowverse Vision の集計。6月21日以降）<br>` : ""}${d.acts.map(a => `${esc(a[0])} ${KIND[a[1]] || esc(a[1])}：${a[3] ? `<a href="${esc(a[3])}" target="_blank" rel="noopener">${esc(a[2])}</a>` : esc(a[2])}`).join("<br>")}${!d.pf && !d.acts.length ? "記録なし" : ""}<br>母国の配信先や番組は全選手で比べられないので、上の項目の判定には入れず、貢献度の「国内活動」で点にしています。</p>`; })() : ""}
   ${me.achievements && me.achievements.length || me.best_rating_at || (me.tourney_list && me.tourney_list.length) ? `<h3 class="rv-group">経歴</h3><p class="rv-note" style="font-size:13px;color:inherit">${me.tourney_list && me.tourney_list.length ? `今シーズンの大会: ${me.tourney_list.map(esc).join("、")}<br>` : ""}${me.achievements && me.achievements.length ? `主な実績（Shadowverse Vision）: ${me.achievements.map(esc).join("、")}<br>` : ""}${me.best_rating_at ? `ランクマッチの最高レート: ${esc(me.best_rating)}（${esc(me.best_rating_at)}）、100位以内 ${me.ladder_all}回（記録のある全期間）` : ""}</p>` : ""}
   ${avgHTML(name)}
   ${groups.map(g => `<h3 class="rv-group">${esc(g === "おまけ" ? "おまけ（上位は「個性」として出す。課題と全項目のアベレージには入れない）" : g)}</h3>

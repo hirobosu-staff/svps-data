@@ -18,5 +18,5 @@ console.log(JSON.stringify(rows.map((x, k) => ({
   player: x.p, team: x.t, total: x.total, rank: 1 + rows.filter(y => y.total > x.total).length,
   // lad の列には全ビヨンド（2026-12-24〜）も含める
   comp: r2(x.comp), send: r2(x.send + x.conv), lad: r2(x.lad + (x.fb || 0)), team_act: r2(x.tact), cross: r2(x.xact),
-  bonus: r2(x.bonus + x.wq + x.wg), other: r2(x.note + x.award + x.adj),
+  bonus: r2(x.bonus + x.wq + x.wg), other: r2(x.note + x.award + x.adj + (x.dom || 0)),  // other には国内活動（2026-12-24〜）も含める
 }))));
