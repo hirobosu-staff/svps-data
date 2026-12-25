@@ -35,7 +35,9 @@
   "DSM": 2,
   "DF": 0.25,
   "DFM": 1,
-  "DA": 1.5
+  "DA": 1.5,
+  "TI": 5,
+  "OR": 10
  },
  "live_from": "2026-08-03",
  "ladder_from_period": "クロニクル・オブ・デスティニー 前半戦",
@@ -114,7 +116,14 @@
     "result": "",
     "swiss": "2勝3敗",
     "detail": ""
-   }
+   },
+   "organized": [
+    {
+     "date": "2026-12-09",
+     "title": "Bo3リーグ5回目（PremierSeries特別版。PS選手28人が4ブロックの総当たりと決勝トーナメントで対戦）を主催",
+     "url": "https://x.com/garbage_er/status/2129777240221380766"
+    }
+   ]
   },
   {
    "player": "rikka",

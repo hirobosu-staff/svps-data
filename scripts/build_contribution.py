@@ -15,6 +15,8 @@
                      uploads.json が無い場合は history.csv に残っている shadowverse-reference.com の値（11月4日）を使う
     ランクマッチ   … data/svlabo_leaderboards.csv で、ladder_from_period 以降の各期間・各クラスの100位以内に入った回数
                      contribution_manual.json の players[].ladder_weight がある選手は、回数をその倍率で数える（2026-12-17〜）
+    主催           … PS選手を集めた大会・企画の主催（players[].organized。1件 OR 点。2026-12-25〜）
+    チーム活動（個人） … 2026-12-25 から、参加件数を最多の選手を満点にして対数で比べる式（配点 TI）に戻した
     国内活動       … 海外の選手（Mishadow51・MingiGod）の母国での配信・フォロワー・番組や大会への出演（players[].domestic。2026-12-24〜）。
                      配信は1時間 DS 点（上限 DSM）、フォロワーは1,000人で DF 点（上限 DFM）、出演は1件 DA 点
     全ビヨンド     … 1つの期間で7クラスすべて100位以内に入った回数（記録のある全期間）。ladder_from_period 以降（プロ入り後）は FBP 点、
@@ -333,6 +335,8 @@ def build(live_to=None, max_section=None, ladder_to_period=None, uploads_from_re
             "fb": fb,
             # dom: 国内での活動（海外の選手だけ。country 国、pf 配信先、sn 配信本数、sh 配信時間、fo フォロワー数、acts 出演 [[日付, 種類, 内容, 出典URL], ...]）
             "dom": dom_of.get(name),
+            # org: PS選手を集めた大会・企画の主催 [[日付, 内容, 出典URL], ...]（players[].organized。1件 OR 点。2026-12-25〜）
+            "org": [[a["date"], a["title"], a.get("url", "")] for a in e.get("organized", [])],
             # ta / xa: チーム活動・チーム横断の参加件数。tai / xai は team_activity.activities の番号
             "ta": len(acts_of[name]["T"]), "xa": len(acts_of[name]["X"]),
             # tah: 配信者として開いた件数、tar: チームのチーム活動のうち本人が出た割合（2026-12-24〜）

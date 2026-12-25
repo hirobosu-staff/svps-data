@@ -32,7 +32,7 @@
   // 項目ごとの点は、選手ごとの「点数の計算」の表で分けて出す
   // 色合いは分類をまとめる前の色を使う（2026-12-25 利用者の指示。各分類の中心の項目の色: PS・配信・大会加点・ランクマッチ・チーム活動・note）
   const COL = { comp: "#2A78D6", send: "#EB6834", tour: "#0D366B", lad: "#D55181", act: "#2BA3B8", etc: "#8B5CC9", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
-  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["大会", COL.tour], ["ランクマッチ", COL.lad], ["活動", COL.act], ["その他（note・表彰・補正）", COL.etc]];
+  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["大会", COL.tour], ["ランクマッチ", COL.lad], ["活動（主催を含む）", COL.act], ["その他（note・表彰・補正）", COL.etc]];
   // チーム活動・チーム横断の点数（参加件数を、最多の選手を満点にして対数で比べる。2026-12-08〜）
   const actPts = (n, max, w) => n > 0 && max > 0 ? w * Math.log(1 + n) / Math.log(1 + max) : 0;
 
@@ -100,11 +100,14 @@
     }
     // チーム活動（個人の点。2026-12-24〜）: チームのチーム活動のうち本人が出た割合 × TP ＋ 配信者として開いた件数（対数）× TH。
     // チームとしての活動の量・続き方・広さは、チームの貢献度の方で採点する（teamScores）
-    const tact = W.TP !== undefined ? (r.tar || 0) * W.TP + actPts(r.tah || 0, K.tahmax || 1, W.TH || 0) : actPts(r.ta || 0, K.tamax, W.T || 0);
+    // 2026-12-25 から、個人のチーム活動は参加件数を対数で比べる元の式（配点 TI）に戻した（利用者の指示。出た割合の式では、多く開いている選手が低く出た）
+    const tact = W.TI !== undefined ? actPts(r.ta || 0, K.tamax, W.TI) : W.TP !== undefined ? (r.tar || 0) * W.TP + actPts(r.tah || 0, K.tahmax || 1, W.TH || 0) : actPts(r.ta || 0, K.tamax, W.T || 0);
+    // 主催（PS選手を集めた大会・企画。1件 OR 点。2026-12-25〜）
+    const org = (r.org || []).length * (W.OR || 0);
     const xact = actPts(r.xa || 0, K.xamax, W.X || 0);
     // 手入力の個人の補正（contribution_manual.json の players[].adjustments。マイナスもある）
     const adj = (r.adj || []).reduce((a, x) => a + Number(x[1] || 0), 0);
-    return { comp, send, note, award, bonus, wq, wg, lad, fb, dom, domS, domF, domA, tact, xact, adj, conv, sp, total: r1(r1(base) + bonus + wq + wg + lad + fb + dom + tact + xact + adj) };
+    return { comp, send, note, award, bonus, wq, wg, lad, fb, dom, domS, domF, domA, tact, xact, org, adj, conv, sp, total: r1(r1(base) + bonus + wq + wg + lad + fb + dom + tact + xact + org + adj) };
   }
   let cache = null;
   function ranking() {
@@ -141,7 +144,7 @@
       if (x.conv > 0) { const ww = sx(x.conv); s += `<rect x="${cx.toFixed(2)}" y="${y + 0.5}" width="${ww.toFixed(2)}" height="13" fill="none" stroke="${COL.muted}" stroke-dasharray="3 2"/>`; cx += ww; }
       s += seg(x.bonus + (x.wq || 0) + (x.wg || 0), COL.tour);
       s += seg(x.lad + (x.fb || 0), COL.lad);
-      s += seg(x.tact + x.xact + (x.dom || 0), COL.act);
+      s += seg(x.tact + x.xact + (x.dom || 0) + (x.org || 0), COL.act);
       s += seg(x.note + x.award + Math.max(x.adj, 0), COL.etc);
       if (x.adj < 0) s += minusSeg(cx, sx(-x.adj), y, 14);
       const end = Math.max(x0 + sx(x.total), cx);  // マイナスの補正がある行は、薄く塗った部分の右に数字を出す
@@ -355,17 +358,20 @@
       return `<details><summary style="cursor:pointer">${head}（一覧を開く）</summary>${list.map(a => `${md(a.date)} ${KIND_LABEL[a.kind] || a.kind}：${activityItemsHTML(a)}`).join("<br>")}</details>`;
     };
     if (TA) {
-      if (W.TP !== undefined) {
+      if (W.TI !== undefined) {
+        rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件（うち配信者として開いたもの ${r.tah || 0}件）${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.TI} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
+      } else if (W.TP !== undefined) {
         const tn = ((META.team_activity.teams[Object.keys(META.team_activity.teams).find(k => META.team_activity.teams[k].name === r.t)] || {}).n) || 0;
         const pPart = (r.tar || 0) * W.TP, pHost = actPts(r.tah || 0, K.tahmax || 1, W.TH || 0);
         rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降に出たチームの活動 ${r.ta}件。出た選手が2人以上分かっているチームの活動${tn}件のうち、出た割合 ${Math.round((r.tar || 0) * 100)}%。配信者として開いたもの ${r.tah || 0}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">出た割合 ${W.TP} × ${fmt(r.tar || 0, 3)} = ${fmt(pPart, 2)}<br>開いた件数 ${r.tah ? `${W.TH} × log(1 ＋ ${r.tah}) ÷ log(1 ＋ ${K.tahmax}（最多件数））= ${fmt(pHost, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
       } else {
         rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.T} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
       }
+      if ((r.org || []).length) rows.push(`<tr><td class="item">主催</td><td>PS選手を集めた大会・企画の主催<br>${r.org.map(a => `${md(a[0])} ${a[2] ? `<a href="${a[2]}" target="_blank" rel="noopener">${esc(a[1])}</a>` : esc(a[1])}`).join("<br>")}</td><td class="f">${W.OR} × ${r.org.length}件 = ${fmt(x.org, 1)}</td><td class="num">${fmt(x.org, 1)}</td></tr>`);
       rows.push(`<tr><td class="item">チーム横断</td><td>${md(TA.from)}以降、他チームのPS選手との配信や、外部大会のコーチ・解説、公式の場への出演 ${r.xa}件${r.xa ? `<br>${actList(r.xai)}` : ""}</td><td class="f">${r.xa ? `${W.X} × log(1 ＋ ${r.xa}) ÷ log(1 ＋ ${K.xamax}（最多件数）) = ${fmt(x.xact, 2)}` : "0点"}</td><td class="num">${fmt(x.xact, 2)}</td></tr>`);
     }
     (r.adj || []).forEach(a => rows.push(`<tr><td class="item">${esc(a[0])}</td><td>${esc(a[2] || "")}${a[3] ? `<br><a href="${esc(a[3])}" target="_blank" rel="noopener">出典</a>` : ""}</td><td class="f">手入力の補正</td><td class="num">${Number(a[1]) > 0 ? "＋" : ""}${fmt(Number(a[1]), 2)}</td></tr>`));
-    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、世界大会、ランクマッチ補正、全ビヨンド、${r.dom ? "国内活動、" : ""}チーム活動、チーム横断${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
+    rows.push(`<tr class="total"><td>合計</td><td colspan="2">PS・配信・note・表彰の合計を小数第1位で丸め、大会加点、WGP予選、世界大会、ランクマッチ補正、全ビヨンド、${r.dom ? "国内活動、" : ""}チーム活動、チーム横断${(r.org || []).length ? "、主催" : ""}${(r.adj || []).length ? "、その他の補正" : ""}を足しています。</td><td class="num">${x.total.toFixed(1)}</td></tr>`);
 
     const ladderRows = r.ld.length ? r.ld.map(e => `<tr><td>${esc(e[0])}</td><td>${esc(e[1])}</td><td class="num">${e[2]}位</td><td class="num">${e[3]}</td></tr>`).join("") : `<tr><td colspan="4">記録なし</td></tr>`;
     const srcs = [SRC.comp()];

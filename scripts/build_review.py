@@ -67,7 +67,7 @@ ITEMS = [
     ("per_week", "配信のやり方", "1週間あたりの配信回数", "回", 1),
     ("active_weeks", "配信のやり方", "配信した週の割合", "%", 1),
     ("prime_share", "配信のやり方", "夜（19時〜24時）に始めた配信の割合（参考。良し悪しの判定とアベレージには入れない）", "%", 0),
-    ("team_act", "活動", "チーム活動（出た割合と、配信者として開いた件数）", "点", 1),
+    ("team_act", "活動", "チーム活動（参加件数。貢献度と同じ点）", "点", 1),
     ("cross_team", "活動", "他チームの選手との配信の件数", "件", 1),
     ("amateur", "活動", "アマチュアチーム・PS志望選手との対抗戦の回数", "回", 1),
     ("cross_events", "活動", "番組・大会・ゲスト出演・公開スクリムの回数", "回", 1),
@@ -388,8 +388,13 @@ def build(out_dir, contribution=None):
         p["days_season"] = len(sdays.get(name, ()))
         p["video_total"] = (p.get("video_views") or 0) + (p.get("shorts_views") or 0)
         tar, tah = cp.get("tar", 0) or 0, cp.get("tah", 0) or 0
-        p["team_act"] = round(W.get("TP", 2) * tar + (W.get("TH", 1) * math.log(1 + tah) / math.log(1 + tahmax) if tah else 0), 2)
-        p["team_act_text"] = f"出た割合 {round(tar * 100)}%、開いた{tah}件"
+        ta, tamax = cp.get("ta", 0) or 0, (contribution.get("K") or {}).get("tamax") or 1
+        if "TI" in W:  # 2026-12-25〜: 参加件数を対数で比べる元の式（貢献度と同じ）
+            p["team_act"] = round(W["TI"] * math.log(1 + ta) / math.log(1 + tamax), 2) if ta else 0
+            p["team_act_text"] = f"{ta}件（うち開いた{tah}件）"
+        else:
+            p["team_act"] = round(W.get("TP", 2) * tar + (W.get("TH", 1) * math.log(1 + tah) / math.log(1 + tahmax) if tah else 0), 2)
+            p["team_act_text"] = f"出た割合 {round(tar * 100)}%、開いた{tah}件"
         p["cross_team"] = cross_streams.get(name, 0)
         lm = p.get("live_median")
         p["retention"] = round(lm / p["followers_total"] * 100, 2) if lm and p.get("followers_total") else None
