@@ -30,7 +30,8 @@
   // グラフの色は6つの分類にまとめる（2026-12-25 利用者の指示。全ビヨンドなどを細かく分けない）。
   // PS／配信／大会（大会加点・WGP予選・世界大会）／ランクマッチ（全ビヨンドを含む）／活動（チーム活動・チーム横断・国内活動）／その他（note・表彰・手入力の補正）。
   // 項目ごとの点は、選手ごとの「点数の計算」の表で分けて出す
-  const COL = { comp: "#2A4FA0", send: "#E07B39", tour: "#C99A3E", lad: "#B23A48", act: "#3A8A6E", etc: "#9AA0AC", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
+  // 色合いは分類をまとめる前の色を使う（2026-12-25 利用者の指示。各分類の中心の項目の色: PS・配信・大会加点・ランクマッチ・チーム活動・note）
+  const COL = { comp: "#2A78D6", send: "#EB6834", tour: "#0D366B", lad: "#D55181", act: "#2BA3B8", etc: "#8B5CC9", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
   const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["大会", COL.tour], ["ランクマッチ", COL.lad], ["活動", COL.act], ["その他（note・表彰・補正）", COL.etc]];
   // チーム活動・チーム横断の点数（参加件数を、最多の選手を満点にして対数で比べる。2026-12-08〜）
   const actPts = (n, max, w) => n > 0 && max > 0 ? w * Math.log(1 + n) / Math.log(1 + max) : 0;
@@ -181,7 +182,7 @@
     s += `<text x="40" y="32" font-size="17" fill="${COL.ink}">チームの貢献度は ${esc(teams[0].t)} が最高</text>`;
     s += `<text x="40" y="56" fill="${COL.sub}">所属選手の合計点の平均に、チームの補正を足した点。${esc(META.progress)}終了時点</text>`;
     s += `<text x="40" y="78" fill="${COL.sub}" font-size="12">全選手の平均は ${all.toFixed(1)} 点</text>`;
-    const legend = [["所属選手の平均", COL.comp], ["チームの活動（チーム活動・チーム横断）", COL.act]].concat(teams.some(t => t.mp) ? [["その他の補正", COL.etc]] : []);
+    const legend = [["所属選手の平均", COL.comp], ["チームの活動（チーム活動・チーム横断）", COL.act]].concat(teams.some(t => t.mp) ? [["その他の補正", COL.adj]] : []);
     let lx = 40;
     legend.forEach(([t, c]) => { s += `<rect x="${lx}" y="90" width="12" height="12" fill="${c}"/><text x="${lx + 18}" y="100" fill="${COL.sub}" font-size="12">${t}</text>`; lx += 18 + t.length * 12 + 18; });
     teams.forEach((t, i) => {
@@ -189,7 +190,7 @@
       let cx = x0;
       const seg = (v, c) => { const ww = sx(v); const out = ww > 0 ? `<rect x="${cx.toFixed(2)}" y="${y}" width="${ww.toFixed(2)}" height="20" fill="${c}"/>` : ""; cx += ww; return out; };
       s += `<text x="40" y="${y + 15}" fill="${COL.ink}">${esc(t.t)}</text><text x="${x0 - 12}" y="${y + 15}" text-anchor="end" fill="${COL.sub}" font-size="11">${t.n}名</text>`;
-      s += seg(t.avg, COL.comp) + seg(t.tp + t.xp, COL.act) + seg(Math.max(t.mp, 0), COL.etc);
+      s += seg(t.avg, COL.comp) + seg(t.tp + t.xp, COL.act) + seg(Math.max(t.mp, 0), COL.adj);
       if (t.mp < 0) s += minusSeg(cx, sx(-t.mp), y, 20);
       s += `<text x="${(cx + 8).toFixed(2)}" y="${y + 15}" fill="${COL.ink}">${t.total.toFixed(1)}</text>`;
     });
