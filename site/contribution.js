@@ -200,6 +200,27 @@
     return s + `</svg>`;
   }
 
+  // 評価の基準（どの活動をどう点にするか。配点は weights から読むので、配点を変えても文はそのまま。2026-12-25〜）
+  // 配信用のスライドの1枚目にも同じ内容を使う（共有フォルダーの 評価基準_スライド用.md）
+  function criteriaHTML() {
+    const n = v => fmt(v, v % 1 ? 1 : 0);
+    const rowsC = [
+      [COL.comp, "PS", "公式戦の個人戦（バトル1〜3）の勝敗", `勝ち数と、試合数で補正した勝率から出す。一番高い選手が${n(W.C)}点`],
+      [COL.send, "配信", "ライブ配信、投稿動画、ショート動画の再生数", `ライブの合計${n(W.LT)}点、ライブ1本あたり（中央値）${n(W.LM)}点、投稿動画${n(W.V)}点、ショート${n(VS())}点。Twitch・Bilibili も換算して入れる`],
+      [COL.tour, "大会", "公式戦以外の大会、WGP予選、世界大会の成績", `大会は優勝${n(W.win)}点・準優勝${n(W.second)}点・3位${n(W.third)}点・ベスト8 ${n(W.top8)}点。WGP予選は優勝${n(W.Q1)}点から。世界大会は優勝${n(W.G1)}点から`],
+      [COL.lad, "ランクマッチ", "各クラスの100位以内に入った回数、全ビヨンド", `7月以降の回数で、一番多い選手が${n(W.L)}点。全ビヨンド（1つの期間で7クラスすべて100位以内）は1回${n(W.FBP)}点`],
+      [COL.act, "活動", "チームの活動、他チームとの活動、大会の主催、海外の選手の母国での活動", `チーム活動は最大${n(W.TI)}点、他チームとの配信や外部大会のコーチ・解説は最大${n(W.X)}点、自分で開いた大会・リーグは1件${n(W.OR)}点。海外の選手は母国での配信と出演も入れる`],
+      [COL.etc, "その他", "公式の表彰、note の記事", `プロモーションスター賞${n(W.P)}点、ベストバウト賞${n(W.B)}点、note は最大${n(W.N)}点`],
+    ];
+    return `
+      <h2 class="contrib-title">評価の基準</h2>
+      <p class="contrib-note">試合の強さに加えて、配信や大会、チームの活動など、シャドバPSを盛り上げた活動を点にしています。再生数や回数は、一番多い選手を満点にして比べます。差が開きすぎないよう対数で比べるので、少ない数でも点が入ります。毎日計算し直すため、ほかの選手が伸びると点が下がることがあります。</p>
+      <div class="table-scroll"><table class="rank-table contrib-criteria">
+        <thead><tr><th>分類</th><th>評価する活動</th><th>点の付け方</th></tr></thead>
+        <tbody>${rowsC.map(([c, k, what, how]) => `<tr><td class="item"><span class="contrib-criteria__sw" style="background:${c}"></span>${k}</td><td>${what}</td><td>${how}</td></tr>`).join("")}</tbody>
+      </table></div>`;
+  }
+
   async function renderPage(el) {
     try { await load(); } catch (err) { el.innerHTML = loadErrorHTML(err); return; }
     const { rows } = ranking();
@@ -207,6 +228,7 @@
       <h2 class="contrib-title">貢献度ランキング</h2>
       <div class="contrib-chart">${rankSVG(rows)}</div>
       <p class="contrib-note">チーム名は略称です。CRはCrazy Raccoon、ZETAはZETA DIVISION、DFMはDetonatioN FocusMe、VRLはVARREL、MRGはMURASH GAMING、RCはREJECT、RDLはRIDDLE ORDER、LVHはレバンガ北海道です。選手名を押すと、その選手のページで点数の計算内訳を確認できます。${esc(META.progress)}終了時点の成績と${md(META.live_to)}までの配信データで、毎日自動で計算し直しています。表彰・大会結果・noteは手入力です。</p>
+      ${criteriaHTML()}
       <h2 class="contrib-title">チーム別の貢献度</h2>
       <div class="contrib-chart">${teamSVG(rows)}</div>
       ${teamActivityHTML()}`;

@@ -384,6 +384,11 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 .beyond-full-periods span { display: inline-block; margin-right: 10px; }
 table.rank-table.beyond-count-table th { white-space: nowrap; }
 
+/* 貢献度ページ「評価の基準」（2026-12-25〜） */
+table.rank-table.contrib-criteria td { vertical-align: top; }
+table.rank-table.contrib-criteria td.item { font-weight: 700; white-space: nowrap; }
+.contrib-criteria__sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: 0; }
+
 /* player.html「自分で起こした企画」（2026-12-25〜） */
 .initiatives { margin-top: 32px; scroll-margin-top: 84px; }
 .initiatives-detail { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-top: 2px; }
@@ -786,6 +791,13 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   .table-scroll table.rank-table.initiatives-table td { white-space: normal; }
   table.rank-table.initiatives-table td:nth-child(3) { min-width: 200px; }
   table.rank-table.initiatives-table td:nth-child(4) { white-space: normal; min-width: 92px; }
+  /* 評価の基準（貢献度ページ）は、スマホでは行ごとに縦に並べる */
+  table.rank-table.contrib-criteria thead { display: none; }
+  table.rank-table.contrib-criteria tr, table.rank-table.contrib-criteria td { display: block; }
+  .table-scroll table.rank-table.contrib-criteria td { white-space: normal; border-bottom: 0; padding: 2px 4px; }
+  table.rank-table.contrib-criteria tr { padding: 8px 0; border-bottom: 1px solid var(--row-line); }
+  table.rank-table.contrib-criteria td:nth-child(2) { font-weight: 700; }
+  table.rank-table.contrib-criteria td:nth-child(3) { color: var(--text-muted); }
   /* 配信ランキングはタイトルが長いので折り返す（順位・選手・数値の列は折り返さない） */
   .table-scroll table.rank-table.stream-rank td:not(.num):not(.stream-rank__player) { white-space: normal; }
   table.rank-table.stream-rank th:nth-child(2), table.rank-table.stream-rank td.stream-rank__player,
