@@ -143,16 +143,16 @@
         "new": 0
       },
       "智念せいら": {
-        "listed": 26,
-        "new": 0
+        "listed": 27,
+        "new": 1
       }
     },
-    "watch_fetched": 183,
+    "watch_fetched": 9,
     "watch_failed": {
       "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6476
+    "total": 6477
   }
 ]
