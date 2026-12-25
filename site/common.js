@@ -864,3 +864,61 @@ function bindEventHover(c, wrap) {
   c.canvas.addEventListener("pointerdown", show);
   c.canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; if (c.$hoverEvent) { c.$hoverEvent = null; c.draw(); } });
 }
+
+// ===== チームを脱退した選手（2026-12-25〜） =====
+// 選手は消さずに残し、名前の横に「脱退」を付けて行を薄くする（利用者の指示）。
+// 選手名のリンク（player.html?name=...）を見つけて印を付けるので、各ページの描画のしかたは変えなくてよい。
+// 選手が1人だけの行（ランキングの行など）は行ごと薄くし、対戦の行のように2人以上いる行は名前の横の印だけにする
+const DEPARTED_PLAYERS = {
+  Winter: { team: "CR", team_name: "Crazy Raccoon", date: "2026-12-25", url: "https://x.com/crazyraccoon406/status/2136295897013334300" },
+};
+function isDeparted(name) { return Object.prototype.hasOwnProperty.call(DEPARTED_PLAYERS, name); }
+function departedNoticeHTML(name) {
+  const d = DEPARTED_PLAYERS[name];
+  if (!d) return "";
+  const [y, m, day] = d.date.split("-").map(Number);
+  return `<p class="departed-notice">${y}年${m}月${day}日に ${d.team_name} を脱退しました。記録はそのまま残しています。<a href="${d.url}" target="_blank" rel="noopener">チームの発表</a></p>`;
+}
+function markDeparted(root) {
+  if (!Object.keys(DEPARTED_PLAYERS).length) return;
+  const nameOf = a => {
+    const h = a.getAttribute("href") || "";
+    const i = h.indexOf("player.html?name=");
+    if (i < 0) return null;
+    try { return decodeURIComponent(h.slice(i + 17).split(/[#&]/)[0]); } catch (e) { return null; }
+  };
+  (root || document).querySelectorAll('a[href*="player.html?name="]').forEach(a => {
+    if (a.dataset.departedChecked || a instanceof SVGElement) return;
+    a.dataset.departedChecked = "1";
+    const name = nameOf(a);
+    if (!name || !isDeparted(name)) return;
+    a.classList.add("departed-name");
+    // 名前のリンクにだけ印を付ける（「〇〇の選手詳細」のような文のリンクには付けない）
+    if (a.textContent.trim().endsWith(name)) a.insertAdjacentHTML("beforeend", '<span class="departed-tag">脱退</span>');
+    if (a.classList.contains("player-card") || a.classList.contains("roster__item")) {
+      a.classList.add("departed");
+      const nm = a.querySelector(".name");  // 選手一覧のカードは、名前の欄の横に印を付ける
+      if (nm && !nm.querySelector(".departed-tag")) nm.insertAdjacentHTML("beforeend", '<span class="departed-tag">脱退</span>');
+      return;
+    }
+    const tr = a.closest("tr");
+    if (tr && new Set([...tr.querySelectorAll('a[href*="player.html?name="]')].map(nameOf)).size === 1) tr.classList.add("departed-row");
+  });
+  (root || document).querySelectorAll("option").forEach(o => {
+    if (o.dataset.departedChecked || !isDeparted(o.value)) return;
+    o.dataset.departedChecked = "1";
+    const tx = o.textContent.trim();
+    // 「Winter（Crazy Raccoon）」のような選択肢は「Winter（Crazy Raccoon・脱退）」にする
+    if (tx === o.value) o.textContent = `${tx}（脱退）`;
+    else if (tx.startsWith(o.value) && tx.endsWith("）")) o.textContent = `${tx.slice(0, -1)}・脱退）`;
+  });
+}
+if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
+  let queued = false;
+  const run = () => { queued = false; markDeparted(document); };
+  const start = () => {
+    run();
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+}

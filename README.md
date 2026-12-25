@@ -408,6 +408,15 @@ python scrape_svlabo_battle_details.py \
 （バグではなく、単にその節のsvlabo.jp記事がまだ公開されていない/未実施として除外されているだけです。
 記事が公開されて結果が埋まれば、翌日の巡回で自動的に取り込まれます）。
 
+## チームを脱退した選手（site/common.js の DEPARTED_PLAYERS）
+
+選手のデータは消さずに残し、どのページでも名前の横に「脱退」を付けて薄く表示する（2026-12-25〜。Winter が Crazy Raccoon を脱退）。
+
+- `DEPARTED_PLAYERS` に `{選手名: {team, team_name, date, url}}` を足すと、選手名のリンク（`player.html?name=...`）を見て自動で印を付ける。選手が1人だけの行は行ごと薄くし、対戦の行のように2人以上いる行は名前の横の印だけにする
+- 選手詳細ページと個人比較ページには、脱退した日とチームの発表へのリンクを出す。貢献度のグラフはその選手の行を薄くする
+- 年表には `data/team_timeline.json` に脱退の出来事（kind は player）を足す
+- 貢献度の計算やチームの平均はそのまま（記録として残す）
+
 ## 自分で起こした企画（data/player_initiatives.json）
 
 選手詳細ページ（`player.html`）の「自分で起こした企画」の元データ。手で調べて書く。公開時に `build_site_data.py` が `data/initiatives.json` に出す。

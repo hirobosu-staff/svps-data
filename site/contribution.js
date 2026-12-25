@@ -136,8 +136,11 @@
     rows.forEach((x, i) => {
       const y = y0 + i * rh, r = x.r; let cx = x0;
       const seg = (v, c, extra = "") => { const ww = sx(v); const out = ww > 0 ? `<rect x="${cx.toFixed(2)}" y="${y}" width="${ww.toFixed(2)}" height="14" fill="${c}" ${extra}/>` : ""; cx += ww; return out; };
+      // チームを脱退した選手（common.js の DEPARTED_PLAYERS）は、行を薄くして名前に「（脱退）」を付ける（2026-12-25〜）
+      const dep = typeof isDeparted === "function" && isDeparted(r.p);
+      if (dep) s += `<g opacity="0.4">`;
       s += `<text x="58" y="${y + 11}" text-anchor="end" fill="${COL.sub}">${i + 1}</text>`;
-      s += `<a href="${playerHref(r.p)}"><text x="70" y="${y + 11}" fill="${COL.ink}">${esc(r.p)}</text></a>`;
+      s += `<a href="${playerHref(r.p)}"><text x="70" y="${y + 11}" fill="${COL.ink}">${esc(r.p)}${dep ? "（脱退）" : ""}</text></a>`;
       s += `<text x="188" y="${y + 11}" fill="${COL.sub}" font-size="11">${ABBR[r.t] || esc(r.t)}</text>`;
       s += seg(x.comp, COL.comp);
       s += seg(x.send, COL.send, r.est ? 'fill-opacity="0.45"' : "");
@@ -149,6 +152,7 @@
       if (x.adj < 0) s += minusSeg(cx, sx(-x.adj), y, 14);
       const end = Math.max(x0 + sx(x.total), cx);  // マイナスの補正がある行は、薄く塗った部分の右に数字を出す
       s += `<text x="${(end + 6).toFixed(2)}" y="${y + 11}" fill="${COL.ink}">${x.total.toFixed(1)}${r.s === null || r.lconv ? "（換算）" : ""}</text>`;
+      if (dep) s += `</g>`;
     });
     return s + `</svg>`;
   }

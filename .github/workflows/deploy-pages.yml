@@ -33,6 +33,7 @@ on:
       - "scripts/team_activity.py"
       - "data/contribution_manual.json"
       - "data/player_initiatives.json"
+      - "data/team_timeline.json"
       - "scripts/build_site_data.py"
       - "scripts/build_contribution.py"
       - "scripts/other_streams.py"

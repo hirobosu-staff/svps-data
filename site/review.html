@@ -254,6 +254,7 @@ function render(name) {
     <a href="player.html?name=${encodeURIComponent(name)}">選手詳細を開く</a>
     <span class="rv-note">データの日付 ${esc(RV.updated)}</span>
   </div>
+  ${typeof departedNoticeHTML === "function" ? departedNoticeHTML(name) : ""}
   <div class="rv-sum">
     <div class="rv-box good"><h3>強み（${good.length}項目）</h3><ul>${good.map(line).join("") || "<li>なし</li>"}</ul>
       ${quirks.length ? `<h3 style="margin-top:12px">個性（おまけの指標の上位）</h3><ul>${quirks.map(line).join("")}</ul>` : ""}

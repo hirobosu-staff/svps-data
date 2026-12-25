@@ -384,6 +384,14 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 .beyond-full-periods span { display: inline-block; margin-right: 10px; }
 table.rank-table.beyond-count-table th { white-space: nowrap; }
 
+/* チームを脱退した選手（common.js の DEPARTED_PLAYERS。2026-12-25〜）: 消さずに、名前に「脱退」を付けて薄くする */
+.departed-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 1.6; color: #fff; background: #6b7080; vertical-align: 1px; white-space: nowrap; text-decoration: none; }
+tr.departed-row > td { opacity: .45; }
+tr.departed-row:hover > td { opacity: .8; }
+a.player-card.departed, a.roster__item.departed { opacity: .45; }
+a.player-card.departed:hover, a.roster__item.departed:hover { opacity: .8; }
+.departed-notice { margin: 8px 0 14px; padding: 8px 12px; font-size: 13px; color: var(--text); background: #eef0f4; border-left: 4px solid #6b7080; }
+
 /* 貢献度ページ「評価の基準」（2026-12-25〜） */
 table.rank-table.contrib-criteria td { vertical-align: top; }
 table.rank-table.contrib-criteria td.item { font-weight: 700; white-space: nowrap; }
