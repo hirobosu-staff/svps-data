@@ -548,6 +548,9 @@ main { padding-top: 20px; }
 header { border-bottom-color: var(--gold); }
 header h1 { font-family: var(--num-font); font-weight: 800; letter-spacing: .01em; }
 nav a.nav-btn.active { border-bottom-color: var(--gold); }
+/* 画面幅が 769〜1150px くらいのとき、ナビの項目名が「順位/表」のように1字ずつ折れていたので、項目名は折らずに行ごと折り返す */
+nav { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+nav a.nav-btn { white-space: nowrap; }
 
 /* 区切りの見出し: 金の縦の線と紺の太字（どのページも同じ形） */
 .contrib-title, .stream-title, .stream-rank__h, .changelog__title, .beyond-full-title, .rv-group, .team-stats__title, .mr-group {
