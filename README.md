@@ -408,6 +408,16 @@ python scrape_svlabo_battle_details.py \
 （バグではなく、単にその節のsvlabo.jp記事がまだ公開されていない/未実施として除外されているだけです。
 記事が公開されて結果が埋まれば、翌日の巡回で自動的に取り込まれます）。
 
+## 自分で起こした企画（data/player_initiatives.json）
+
+選手詳細ページ（`player.html`）の「自分で起こした企画」の元データ。手で調べて書く。公開時に `build_site_data.py` が `data/initiatives.json` に出す。
+
+- 入れるもの: 選手が自分で主催・企画した大会、リーグ、トーク番組、対戦企画、合同視聴、視聴者参加の企画、配信シリーズ、公開練習
+- 入れないもの: 公式の番組や大会への出演、ほかの人の企画への参加、チームとして受けた対抗戦（どちらが持ちかけたか分からないもの）
+- 調べた範囲: 各選手の配信のタイトルと概要欄（2026年6月20日以降）、X、Web（2026-12-25 時点。20件）
+- 1件の形: `player`・`date`（期間なら `date_to`）・`kind`・`title`・`detail`・`scale`・`url`
+- 貢献度の点（「主催」`players[].organized`）とは別。こちらに足しても点は変わらない。主催の点に入れるのは、自分で開いた大会・リーグだけ（今は Era53 の Bo3リーグ5回目と Spicies の海賊杯）
+
 ## 貢献度について（build_contribution.py / contribution_manual.json / scrape_uploads.py）
 
 貢献度は、公開時（Pages のビルド）に `scripts/build_contribution.py` が毎日計算し直し、`data/contribution.json`
@@ -422,7 +432,7 @@ python scrape_svlabo_battle_details.py \
 | 配信（ショート） | `uploads.json` のショート動画（180秒以下で縦長）の合計再生数。満点の基準もショートだけの最高値。配点1（`weights` の `VS`） | 自動 |
 | ランクマッチ補正 | `svlabo_leaderboards.csv` の第8弾前半戦以降・各クラス100位以内の回数。点数は 8 × log(1＋回数) ÷ log(1＋最多回数)（2026-12-23〜。それまでは満点5点で回数に比例。2026-12-24 に満点を8点に）。`players` に `"ladder_weight": 3` がある選手は回数を3倍で数える（智念せいら、2026-12-17〜） | 自動（新しい期間も自動で入る） |
 | 全ビヨンド | 1つの期間で7クラスすべて100位以内に入った回数（記録のある全期間）。第8弾前半戦以降（7月以降。プロ入り後）は1回4点（`FBP`）、それより前は1回1点（`FBA`）（2026-12-24〜）。期間の途中のデータには期間の最後までの記録が入らないので、確かめた分は `players` の `"full_beyond": ["期間名"]` で足せる（2026-12-24 時点では使っていない。期間が終わってデータで数える）。データで7クラスそろえば二重には数えない | 自動＋手入力 |
-| 主催 | PS選手を集めた大会・企画の主催（`players[].organized` に `date`・`title`・`url`）。1件 10点（`OR`）。Era53 の Bo3リーグ5回目（2026-12-09、PS選手28人）（2026-12-25〜） | 手入力 |
+| 主催 | 選手が自分で開いた大会・リーグの主催（`players[].organized` に `date`・`title`・`url`）。1件 8点（`OR`。2026-12-25 に10点から下げた）。Era53 の Bo3リーグ5回目（2026-12-09、PS選手28人）、Spicies の MRG Spicies 海賊杯（2026-12-19、32チーム）（2026-12-25〜） | 手入力 |
 | 国内活動 | 海外の選手（Mishadow51・MingiGod）の母国での活動。`players[].domestic` の `country`（国）、`platform`（母国の配信先。Shadowverse Vision の集計 `vision_channels.json` から配信時間とフォロワー数を読む）、`activities`（母国の番組・大会・解説・イベントへの出演。`date`・`kind`〔program / cast / tournament / event〕・`title`・`url`）。配信1時間 0.05点（上限2点、`DS`・`DSM`）、フォロワー1,000人 0.25点（上限1点、`DF`・`DFM`）、出演1件 1.5点（`DA`）（2026-12-24〜）。今季（7月以降）の活動だけを入れる | 自動＋手入力 |
 | 表彰・大会加点・note・WGP予選 | `data/contribution_manual.json` | 手入力 |
 | 世界大会（Shadowverse World Grand Prix 2026） | `players[].wgp` の結果。優勝10.5・準優勝8.4・3位6.3・ベスト8 3.5・Day 1 出場（Grand Finals 進出ならず）1.4（2026-12-23 に見直し。それまでは優勝7・準優勝5.6・3位4.2・ベスト8 3.5・Day 1 出場2.8。`weights` の G1・G2・G4・G8・GD）。大会加点とは別の枠 | 手入力（2026-12-17〜） |

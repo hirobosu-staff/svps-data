@@ -102,7 +102,7 @@
     // チームとしての活動の量・続き方・広さは、チームの貢献度の方で採点する（teamScores）
     // 2026-12-25 から、個人のチーム活動は参加件数を対数で比べる元の式（配点 TI）に戻した（利用者の指示。出た割合の式では、多く開いている選手が低く出た）
     const tact = W.TI !== undefined ? actPts(r.ta || 0, K.tamax, W.TI) : W.TP !== undefined ? (r.tar || 0) * W.TP + actPts(r.tah || 0, K.tahmax || 1, W.TH || 0) : actPts(r.ta || 0, K.tamax, W.T || 0);
-    // 主催（PS選手を集めた大会・企画。1件 OR 点。2026-12-25〜）
+    // 主催（自分で開いた大会・リーグ。1件 OR 点。2026-12-25〜）
     const org = (r.org || []).length * (W.OR || 0);
     const xact = actPts(r.xa || 0, K.xamax, W.X || 0);
     // 手入力の個人の補正（contribution_manual.json の players[].adjustments。マイナスもある）
@@ -367,7 +367,7 @@
       } else {
         rows.push(`<tr><td class="item">チーム活動</td><td>${md(TA.from)}以降、同じチームの選手が2人以上出た配信や、チームアカウント・チームのイベントへの参加 ${r.ta}件${r.ta ? `<br>${actList(r.tai)}` : ""}</td><td class="f">${r.ta ? `${W.T} × log(1 ＋ ${r.ta}) ÷ log(1 ＋ ${K.tamax}（最多件数）) = ${fmt(x.tact, 2)}` : "0点"}</td><td class="num">${fmt(x.tact, 2)}</td></tr>`);
       }
-      if ((r.org || []).length) rows.push(`<tr><td class="item">主催</td><td>PS選手を集めた大会・企画の主催<br>${r.org.map(a => `${md(a[0])} ${a[2] ? `<a href="${a[2]}" target="_blank" rel="noopener">${esc(a[1])}</a>` : esc(a[1])}`).join("<br>")}</td><td class="f">${W.OR} × ${r.org.length}件 = ${fmt(x.org, 1)}</td><td class="num">${fmt(x.org, 1)}</td></tr>`);
+      if ((r.org || []).length) rows.push(`<tr><td class="item">主催</td><td>自分で開いた大会・リーグの主催<br>${r.org.map(a => `${md(a[0])} ${a[2] ? `<a href="${a[2]}" target="_blank" rel="noopener">${esc(a[1])}</a>` : esc(a[1])}`).join("<br>")}</td><td class="f">${W.OR} × ${r.org.length}件 = ${fmt(x.org, 1)}</td><td class="num">${fmt(x.org, 1)}</td></tr>`);
       rows.push(`<tr><td class="item">チーム横断</td><td>${md(TA.from)}以降、他チームのPS選手との配信や、外部大会のコーチ・解説、公式の場への出演 ${r.xa}件${r.xa ? `<br>${actList(r.xai)}` : ""}</td><td class="f">${r.xa ? `${W.X} × log(1 ＋ ${r.xa}) ÷ log(1 ＋ ${K.xamax}（最多件数）) = ${fmt(x.xact, 2)}` : "0点"}</td><td class="num">${fmt(x.xact, 2)}</td></tr>`);
     }
     (r.adj || []).forEach(a => rows.push(`<tr><td class="item">${esc(a[0])}</td><td>${esc(a[2] || "")}${a[3] ? `<br><a href="${esc(a[3])}" target="_blank" rel="noopener">出典</a>` : ""}</td><td class="f">手入力の補正</td><td class="num">${Number(a[1]) > 0 ? "＋" : ""}${fmt(Number(a[1]), 2)}</td></tr>`));

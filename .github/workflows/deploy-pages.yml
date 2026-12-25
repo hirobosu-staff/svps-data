@@ -32,6 +32,7 @@ on:
       - "data/live_sessions/**"
       - "scripts/team_activity.py"
       - "data/contribution_manual.json"
+      - "data/player_initiatives.json"
       - "scripts/build_site_data.py"
       - "scripts/build_contribution.py"
       - "scripts/other_streams.py"

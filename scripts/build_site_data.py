@@ -498,6 +498,17 @@ def build_chart_events(out_dir):
     return len(events)
 
 
+def build_initiatives(out_dir):
+    """選手が自分で起こした企画（data/player_initiatives.json、手で調べて書く）を選手詳細ページ用に出す（2026-12-25〜）"""
+    path = os.path.join(DATA_DIR, "player_initiatives.json")
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8") as f:
+        src = json.load(f)
+    write_json(os.path.join(out_dir, "initiatives.json"), src)
+    return len(src.get("items", []))
+
+
 def main():
     if len(sys.argv) != 2:
         print("usage: python build_site_data.py <output dir>", file=sys.stderr)
@@ -511,6 +522,7 @@ def main():
     from build_contribution import write as write_contribution  # 同じ scripts/ にある
     contrib_players = write_contribution(out_dir)
     n_events = build_chart_events(out_dir)
+    build_initiatives(out_dir)
     build_contribution_history(out_dir)
     from build_review import build as build_review  # 同じ scripts/ にある（個人比較 review.html の元データ）
     build_review(out_dir)

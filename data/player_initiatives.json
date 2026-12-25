@@ -1,0 +1,190 @@
+{
+ "updated": "2026-12-25",
+ "from": "2026-06-20",
+ "note": "選手が自分で主催・企画したものだけ。公式の番組や大会への出演、ほかの人の企画への参加、チームとして受けた対抗戦は入れない。調べたのは、各選手の配信のタイトルと概要欄（2026年6月20日以降）、X、Web",
+ "items": [
+  {
+   "player": "Atom",
+   "date": "2026-11-03",
+   "kind": "視聴者参加",
+   "title": "スペルキマイラのルムマ募集",
+   "detail": "視聴者からルームマッチの相手を募った",
+   "scale": "配信 20,621回再生",
+   "url": "https://www.youtube.com/watch?v=MhA1R3-r3bY"
+  },
+  {
+   "player": "Atom",
+   "date": "2026-12-02",
+   "kind": "視聴者参加",
+   "title": "2デッキBO1ルームマッチ会",
+   "detail": "大会に向けて、視聴者と2デッキBO1のルームマッチをした",
+   "scale": "配信 11,613回再生",
+   "url": "https://www.youtube.com/watch?v=3Gxoa3dOd_A"
+  },
+  {
+   "player": "Era53",
+   "date": "2026-09-11",
+   "kind": "トーク",
+   "title": "ビヨトーーク#4 PS特番",
+   "detail": "自分の対談番組。Atom・ユーリ・Toby を呼んで、PSの折り返しについて話した",
+   "scale": "配信 61,468回再生",
+   "url": "https://www.youtube.com/watch?v=5BI8ZnjIMOA"
+  },
+  {
+   "player": "Era53",
+   "date": "2026-11-08",
+   "date_to": "2026-11-10",
+   "kind": "公開練習",
+   "title": "レバンガ北海道のチーム公開練習（3回）",
+   "detail": "PS第11節の前に、チームの練習試合を配信で公開した",
+   "scale": "配信 3回",
+   "url": "https://www.youtube.com/watch?v=Wrb7szq5qQU"
+  },
+  {
+   "player": "Era53",
+   "date": "2026-12-09",
+   "kind": "大会・リーグ",
+   "title": "Bo3リーグ5回目（PremierSeries特別版）を主催",
+   "detail": "急に声をかけて集めた28人が4ブロックの総当たり6回戦と決勝トーナメントで戦った。試合は各選手の個人配信で見る形",
+   "scale": "28人",
+   "url": "https://x.com/garbage_er/status/2129777240221380766"
+  },
+  {
+   "player": "Hirobosu",
+   "date": "2026-09-26",
+   "date_to": "2026-09-27",
+   "kind": "合同視聴",
+   "title": "シンガポール大会をPS選手達と観る（2日）",
+   "detail": "ほかのPS選手を集めて、シンガポール大会をいっしょに見る配信をした",
+   "scale": "配信 48,177回・37,598回再生",
+   "url": "https://www.youtube.com/watch?v=_JkmOzrUPaw"
+  },
+  {
+   "player": "Hirobosu",
+   "date": "2026-10-24",
+   "kind": "合同視聴",
+   "title": "PS選手達と観る しゃどばすチャンネル ビヨンドミラー",
+   "detail": "公式の情報番組を、ほかのPS選手（主にZETAの選手）といっしょに見た",
+   "scale": "配信 5,890回再生",
+   "url": "https://www.youtube.com/watch?v=MAgnQ0rxKB0"
+  },
+  {
+   "player": "Spicies",
+   "date": "2026-09-30",
+   "kind": "対戦企画",
+   "title": "Toby とのルムマ10本勝負（エルフの神 vs カッティスの神）",
+   "detail": "突発で組んだ先5後5の10戦。後日、編集した動画も出した",
+   "scale": "配信 40,273回再生",
+   "url": "https://www.youtube.com/watch?v=PWGuCMBNoX8"
+  },
+  {
+   "player": "Spicies",
+   "date": "2026-12-19",
+   "kind": "大会・リーグ",
+   "title": "MRG Spicies 海賊杯を主催",
+   "detail": "PSルールの3人チーム戦。約150チームの応募から32チーム（96人）を選び、自分のチャンネルで大会を配信した。優勝チームには12/21にMRGとのエキシビションマッチ",
+   "scale": "32チーム・配信 95,668回再生",
+   "url": "https://www.youtube.com/watch?v=NoK1fA8irfY"
+  },
+  {
+   "player": "Stylish_deko",
+   "date": "2026-08-14",
+   "kind": "視聴者参加",
+   "title": "プライベートロビーで2BO1交流会（ぱんさくと）",
+   "detail": "ぱんさくとプライベートロビーを開き、視聴者と2デッキBO1で対戦した",
+   "scale": "配信 852回再生",
+   "url": "https://www.youtube.com/watch?v=jPNnifkMgDY"
+  },
+  {
+   "player": "TBT",
+   "date": "2026-10-09",
+   "date_to": "2026-12-07",
+   "kind": "配信シリーズ",
+   "title": "短時間配信「30シャド」（全22回）",
+   "detail": "競技と発信を両立するために、30分から始める短い配信の形を試した企画。メタ調査、リプレイ検討、カード考察などを扱った",
+   "scale": "22回",
+   "url": "https://www.youtube.com/watch?v=i3YYamqCPvs"
+  },
+  {
+   "player": "TBT",
+   "date": "2026-11-12",
+   "kind": "視聴者参加",
+   "title": "BO3練習ルムマ企画",
+   "detail": "プライベートロビーを使い、PSQやOCS Day2に出る人向けにBO3の練習相手を募った",
+   "scale": "配信 3,302回再生",
+   "url": "https://www.youtube.com/watch?v=7D-KvIdfcvU"
+  },
+  {
+   "player": "Terarina",
+   "date": "2026-10-11",
+   "kind": "対抗戦",
+   "title": "PS志望選手とのPSルール対抗戦",
+   "detail": "PSを目指す3人（シロエ・ぼーいん・クリフと）とPSルールで対戦した",
+   "scale": "配信 2,642回再生",
+   "url": "https://www.youtube.com/watch?v=DHxL1zvozYU"
+  },
+  {
+   "player": "Toby",
+   "date": "2026-09-24",
+   "kind": "トーク",
+   "title": "PS選手座談会（PSぶっちゃけトーク）",
+   "detail": "Era53 のビヨトーークに出たのをきっかけに自分で企画し、司会をした。ヘイム・たばた・折り紙・テラリーナを呼んだ",
+   "scale": "配信 61,448回再生",
+   "url": "https://www.youtube.com/watch?v=6nzKji3TeNU"
+  },
+  {
+   "player": "Toby",
+   "date": "2026-10-22",
+   "kind": "トーク",
+   "title": "シャドバPSを目指す選手達と1対1で本音トーク",
+   "detail": "PSの選手公募の時期に、PSを目指す選手と1人ずつ話した",
+   "scale": "配信 79,082回再生",
+   "url": "https://www.youtube.com/watch?v=EyAZQMiBqOI"
+  },
+  {
+   "player": "つきあかめん",
+   "date": "2026-10-24",
+   "kind": "大会・リーグ",
+   "title": "オメガオテプ40枚の大会を開催",
+   "detail": "メンバー向けの配信でルールと賞品を決めてから（10/9・10/23）、自分のチャンネルで大会を開いた",
+   "scale": "配信 13,378回再生",
+   "url": "https://www.youtube.com/watch?v=sBb2bWxa9s4"
+  },
+  {
+   "player": "ねぎま",
+   "date": "2026-09-12",
+   "kind": "視聴者参加",
+   "title": "なりきり自慢大会",
+   "detail": "公式の写真投稿キャンペーンに合わせて、プライベートロビーを開いて視聴者を集めた",
+   "scale": "配信 4,149回再生",
+   "url": "https://www.youtube.com/watch?v=gyku0pilg3g"
+  },
+  {
+   "player": "もっちゃま",
+   "date": "2026-08-07",
+   "kind": "コーチング企画",
+   "title": "コーチング企画 第一弾（Toby からビショップを教わる）",
+   "detail": "自分で立てた企画。チームの選手に1人ずつ教わる",
+   "scale": "配信 41,111回再生",
+   "url": "https://www.youtube.com/watch?v=sKD0oBAjyoI"
+  },
+  {
+   "player": "もっちゃま",
+   "date": "2026-08-12",
+   "kind": "コーチング企画",
+   "title": "コーチング企画 第二弾（glory から連携ロイヤルを教わる）",
+   "detail": "第一弾の続き",
+   "scale": "配信 17,375回再生",
+   "url": "https://www.youtube.com/watch?v=GrQjfKPaulk"
+  },
+  {
+   "player": "もっちゃま",
+   "date": "2026-12-04",
+   "kind": "視聴者参加",
+   "title": "大会に向けた2デッキBO1の練習ルムマ募集",
+   "detail": "視聴者と2デッキBO1のルームマッチをした",
+   "scale": "配信 11,745回再生",
+   "url": "https://www.youtube.com/watch?v=zBufZVWvjgE"
+  }
+ ]
+}

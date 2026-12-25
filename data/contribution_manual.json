@@ -37,7 +37,7 @@
   "DFM": 1,
   "DA": 1.5,
   "TI": 5,
-  "OR": 10
+  "OR": 8
  },
  "live_from": "2026-08-03",
  "ladder_from_period": "クロニクル・オブ・デスティニー 前半戦",
@@ -254,7 +254,14 @@
     "result": "top8",
     "swiss": "4勝2敗",
     "detail": "1回戦 ぱらちゃんに勝利、準々決勝 ユーリに敗退"
-   }
+   },
+   "organized": [
+    {
+     "date": "2026-12-19",
+     "title": "MRG Spicies 海賊杯（PSルールの3人チーム戦。約150チームの応募から32チームが出場）を主催",
+     "url": "https://x.com/Spicies_/status/2129780467994137034"
+    }
+   ]
   },
   {
    "player": "CQCQ",

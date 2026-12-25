@@ -180,6 +180,7 @@ async function boot() {
       </div>
       <div class="chart-box"><canvas id="chart"></canvas></div>
     ` : stateHTML("empty", "この選手の推移データはまだありません")}
+    <section class="initiatives" id="initiatives"></section>
     <section class="contrib-player" id="contribution"></section>
     <section class="stream-analysis" id="streamAnalysis"></section>
   `;
@@ -193,11 +194,43 @@ async function boot() {
     drawChart(history, name, sel.value, color);
   }
   renderStreamAnalysis(document.getElementById("streamAnalysis"), player, streams, color);
+  renderInitiatives(document.getElementById("initiatives"), name);
   // 貢献度（contribution.js が data/contribution.json を読んで描く）
   Contribution.renderPlayer(document.getElementById("contribution"), name).then(() => {
     // 貢献度ページから player.html?name=...#contribution で来たとき、描画が後になるので自分でスクロールする
     if (location.hash === "#contribution") document.getElementById("contribution").scrollIntoView();
   });
+}
+
+// 自分で起こした企画（data/initiatives.json。build_site_data.py が data/player_initiatives.json から作る。2026-12-25〜）
+async function renderInitiatives(el, name) {
+  let src;
+  try {
+    const r = await fetch("data/initiatives.json");
+    if (!r.ok) throw new Error(r.status);
+    src = await r.json();
+  } catch (e) {
+    el.innerHTML = "";
+    return;
+  }
+  const items = (src.items || []).filter(x => x.player === name).sort((a, b) => a.date < b.date ? -1 : 1);
+  const md = d => { const [, m, day] = d.split("-"); return `${+m}/${+day}`; };
+  const when = x => x.date_to && x.date_to !== x.date ? `${md(x.date)}〜${md(x.date_to)}` : md(x.date);
+  const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  el.innerHTML = `
+    <h2 class="stream-title">自分で起こした企画</h2>
+    <p class="stream-note">${esc(src.note)}</p>
+    ${items.length ? `
+      <div class="table-scroll"><table class="rank-table initiatives-table">
+        <thead><tr><th>日付</th><th>種類</th><th>内容</th><th>規模</th></tr></thead>
+        <tbody>${items.map(x => `<tr>
+          <td class="num" style="white-space:nowrap">${when(x)}</td>
+          <td style="white-space:nowrap">${esc(x.kind)}</td>
+          <td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<div class="initiatives-detail">${esc(x.detail)}</div></td>
+          <td>${esc(x.scale)}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>` : stateHTML("empty", "見つかった企画はありません", "調べた範囲で、この選手が自分で主催・企画したものは見つかっていません")}
+  `;
 }
 
 boot();

@@ -384,6 +384,12 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 .beyond-full-periods span { display: inline-block; margin-right: 10px; }
 table.rank-table.beyond-count-table th { white-space: nowrap; }
 
+/* player.html「自分で起こした企画」（2026-12-25〜） */
+.initiatives { margin-top: 32px; scroll-margin-top: 84px; }
+.initiatives-detail { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-top: 2px; }
+table.rank-table.initiatives-table td { vertical-align: top; }
+table.rank-table.initiatives-table td:nth-child(4) { white-space: nowrap; }
+
 /* player.html「配信分析」（stream-analysis.js） */
 .stream-analysis { margin-top: 32px; }
 .stream-title { font-size: 18px; margin: 0 0 12px; }
@@ -776,6 +782,10 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
      1文字ずつ折り返されて読めなくなるので、折り返さず横スクロールさせる。 */
   .table-scroll table.rank-table th,
   .table-scroll table.rank-table td { white-space: nowrap; }
+  /* 自分で起こした企画（player.html）は内容が長いので折り返す */
+  .table-scroll table.rank-table.initiatives-table td { white-space: normal; }
+  table.rank-table.initiatives-table td:nth-child(3) { min-width: 200px; }
+  table.rank-table.initiatives-table td:nth-child(4) { white-space: normal; min-width: 92px; }
   /* 配信ランキングはタイトルが長いので折り返す（順位・選手・数値の列は折り返さない） */
   .table-scroll table.rank-table.stream-rank td:not(.num):not(.stream-rank__player) { white-space: normal; }
   table.rank-table.stream-rank th:nth-child(2), table.rank-table.stream-rank td.stream-rank__player,
