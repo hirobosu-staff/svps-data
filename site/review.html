@@ -16,6 +16,19 @@
 /* このページだけの見た目（他のページには影響しない） */
 .rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
 .rv-head select { font-size: 15px; padding: 6px 10px; }
+/* 選手の選び方: チームを押して、その中の選手を押す（セレクトボックスと並べて置く。2026-12-25〜） */
+.rv-pick { border: 1px solid var(--border); padding: 12px 14px 10px; margin: -6px 0 20px; background: #fff; }
+.rv-pick__label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin: 0 0 6px; }
+.rv-pick .team-select-row { margin-bottom: 8px; }
+.rv-pick .team-select-btn { font-size: 13px; padding: 7px 12px; }
+.rv-pick .team-select-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.rv-pick__players { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-pick__group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.rv-pick__group + .rv-pick__group { margin-top: 4px; }
+.rv-pick__team { font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 42px; display: inline-flex; align-items: center; gap: 4px; }
+.rv-pick .player-chip { font-size: 14px; padding: 7px 14px; }
+.rv-pick .player-chip.departed { opacity: .5; }
+.rv-pick .player-chip .departed-tag { margin-left: 2px; }
 .rv-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
 .rv-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
 .rv-box h3 { font-size: 15px; margin: 0 0 8px; }
@@ -97,6 +110,47 @@ function periodGood(me) {
   return out.sort((a, b) => a.score - b.score);
 }
 let RV = null;
+// 選手の選び方で開いているチーム（"" はすべて）。選手を切り替えても、押したチームのままにする
+let pickTeam = null;
+const TEAM_TAG = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VRL", "MURASH GAMING": "MRG", "REJECT": "RC", "RIDDLE ORDER": "RDL", "レバンガ北海道": "LVH" };
+const TEAM_ORDER = ["CR", "ZETA", "DFM", "VRL", "MRG", "RC", "RDL", "LVH"];
+function pickTeams() {
+  const tags = [...new Set(Object.values(RV.players).map(p => TEAM_TAG[p.team] || p.team))];
+  return tags.sort((a, b) => (TEAM_ORDER.indexOf(a) + 99) % 99 - (TEAM_ORDER.indexOf(b) + 99) % 99 || a.localeCompare(b));
+}
+function pickChip(n, name) {
+  const dep = typeof isDeparted === "function" && isDeparted(n);
+  return `<button type="button" class="player-chip${n === name ? " active" : ""}${dep ? " departed" : ""}" data-name="${esc(n)}">${esc(n)}${dep ? '<span class="departed-tag">脱退</span>' : ""}</button>`;
+}
+function pickPlayersHTML(name) {
+  const byTeam = tag => Object.keys(RV.players).filter(n => (TEAM_TAG[RV.players[n].team] || RV.players[n].team) === tag).sort((a, b) => a.localeCompare(b));
+  if (pickTeam) return byTeam(pickTeam).map(n => pickChip(n, name)).join("");
+  return pickTeams().map(tag => `<div class="rv-pick__group"><span class="rv-pick__team">${typeof teamLogoHTML === "function" ? teamLogoHTML(tag, 16) : ""}${esc(tag)}</span>${byTeam(tag).map(n => pickChip(n, name)).join("")}</div>`).join("");
+}
+function pickHTML(name) {
+  if (pickTeam === null) pickTeam = TEAM_TAG[RV.players[name].team] || RV.players[name].team;
+  const btn = (tag, label) => `<button type="button" class="team-select-btn${pickTeam === tag ? " active" : ""}" data-team="${esc(tag)}">${tag && typeof teamLogoHTML === "function" ? teamLogoHTML(tag, 18) : ""}<span>${esc(label)}</span></button>`;
+  return `<div class="rv-pick" id="rvPick">
+    <p class="rv-pick__label">チームを選んで、選手を押してください</p>
+    <div class="team-select-row" id="rvPickTeams">${btn("", "すべて")}${pickTeams().map(t => btn(t, t)).join("")}</div>
+    <div class="rv-pick__players" id="rvPickPlayers">${pickPlayersHTML(name)}</div>
+  </div>`;
+}
+function bindPick(name) {
+  const box = document.getElementById("rvPick");
+  if (!box) return;
+  box.querySelectorAll("#rvPickTeams button").forEach(b => b.onclick = () => {
+    pickTeam = b.dataset.team;
+    box.querySelectorAll("#rvPickTeams button").forEach(x => x.classList.toggle("active", x === b));
+    document.getElementById("rvPickPlayers").innerHTML = pickPlayersHTML(name);
+  });
+  box.addEventListener("click", ev => {
+    const c = ev.target.closest(".player-chip");
+    if (!c || c.dataset.name === name) return;
+    history.replaceState(null, "", `?name=${encodeURIComponent(c.dataset.name)}`);
+    render(c.dataset.name);
+  });
+}
 
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -113,8 +167,8 @@ function median(a) {
   const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
   return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null;
 }
-// 0 が「その活動をしていない」を意味する項目（2026-12-25〜）。0 の選手は順位を付けずに「していない」と出し、
-// 順位はしている選手の中だけで付ける。している選手が半分を超える項目では、していないことを課題に出す
+// 0 が「その活動をしていない」を意味する項目（2026-12-25〜）。0 の選手は順位を付けずに「記録なし」と出し、
+// 順位は記録のある選手の中だけで付ける。記録のある選手が半分を超える項目では、記録がないことを課題に出す
 const NONE_KEYS = new Set(["tourney", "ladder", "hours_season", "days_season", "live_total", "live_median", "views_per_hour", "videos_all", "video_views", "shorts_views",
   "team_act", "cross_team", "amateur", "cross_events", "corp_events", "hours30", "days30", "views30"]);
 // 項目ごとの順位など
@@ -207,9 +261,9 @@ function valText(name, it, v) {
   return t ? `<span class="rv-nw">${esc(t)}</span><span class="rv-nw">（${fmtVal(v, it.unit)}）</span>` : fmtVal(v, it.unit);
 }
 function line(r) {
-  const medLabel = r.zeros ? "している選手の中央値" : "全体の中央値";
-  if (r.zero) return `<li><b>${esc(r.it.label)}</b> していない（${r.n}人中${r.zeros}人がしていない）<div class="sub">している${r.doingN}人の中央値 ${fmtVal(r.med, r.it.unit)}、1位 ${esc(r.best[0])} ${fmtVal(r.best[1] * (r.it.dir || 1), r.it.unit)}</div></li>`;
-  return `<li><b>${esc(r.it.label)}</b> ${valText(r.name, r.it, r.v)}（${r.zeros ? "している" : ""}${r.n}人中${r.same > 1 ? "同率" : ""}${r.rank}位）<div class="sub">${medLabel} ${fmtVal(r.med, r.it.unit)}、1位 ${esc(r.best[0])} ${fmtVal(r.best[1] * (r.it.dir || 1), r.it.unit)}、チーム内 ${r.teamN}人中${r.teamRank}位</div></li>`;
+  const medLabel = r.zeros ? "記録のある選手の中央値" : "全体の中央値";
+  if (r.zero) return `<li><b>${esc(r.it.label)}</b> 記録なし（全${r.n}人のうち${r.zeros}人が記録なし）<div class="sub">記録のある${r.doingN}人の中央値 ${fmtVal(r.med, r.it.unit)}、1位 ${esc(r.best[0])} ${fmtVal(r.best[1] * (r.it.dir || 1), r.it.unit)}</div></li>`;
+  return `<li><b>${esc(r.it.label)}</b> ${valText(r.name, r.it, r.v)}、${r.n}人中${r.rank}位${r.same > 1 ? "タイ" : ""}${r.zeros ? `（記録のない${r.zeros}人を除く）` : ""}<div class="sub">${medLabel} ${fmtVal(r.med, r.it.unit)}、1位 ${esc(r.best[0])} ${fmtVal(r.best[1] * (r.it.dir || 1), r.it.unit)}、チーム内 ${r.teamN}人中${r.teamRank}位</div></li>`;
 }
 // 項目のランキング。値のある選手を順位順に並べ、値の無い選手は下に「データなし」でまとめる。選手名から、その選手の個人比較に移れる
 function showRanking(key, current) {
@@ -224,7 +278,7 @@ function showRanking(key, current) {
   wrap.className = "rv-modal";
   wrap.innerHTML = `<div class="box" role="dialog" aria-label="${esc(it.label)}のランキング"><h3><span>${esc(it.label)}</span><button type="button">閉じる</button></h3>
     <table><tbody>${rows.map(r => `<tr class="${r.n === current ? "me" : ""}"><td class="n" style="width:36px">${r.rank}</td><td><a href="?name=${encodeURIComponent(r.n)}">${esc(r.n)}</a></td><td style="color:var(--text-muted);font-size:12px">${esc(r.team)}</td><td class="n">${valText(r.n, it, r.v)}</td></tr>`).join("")}
-    ${zeroNames.length ? `<tr><td></td><td colspan="3" style="color:var(--text-muted);font-size:12px">していない: ${zeroNames.map(esc).join("、")}</td></tr>` : ""}
+    ${zeroNames.length ? `<tr><td></td><td colspan="3" style="color:var(--text-muted);font-size:12px">記録なし: ${zeroNames.map(esc).join("、")}</td></tr>` : ""}
     ${none.length ? `<tr><td></td><td colspan="3" style="color:var(--text-muted);font-size:12px">データなし: ${none.map(esc).join("、")}</td></tr>` : ""}</tbody></table></div>`;
   const close = () => wrap.remove();
   wrap.onclick = e => { if (e.target === wrap) close(); };
@@ -254,6 +308,7 @@ function render(name) {
     <a href="player.html?name=${encodeURIComponent(name)}">選手詳細を開く</a>
     <span class="rv-note">データの日付 ${esc(RV.updated)}</span>
   </div>
+  ${pickHTML(name)}
   ${typeof departedNoticeHTML === "function" ? departedNoticeHTML(name) : ""}
   <div class="rv-sum">
     <div class="rv-box good"><h3>強み（${good.length}項目）</h3><ul>${good.map(line).join("") || "<li>なし</li>"}</ul>
@@ -272,7 +327,7 @@ function render(name) {
   ${groups.map(g => `<h3 class="rv-group">${esc(g === "おまけ" ? "おまけ（上位は「個性」として出す。課題と全項目のアベレージには入れない）" : g === "直近30日" ? "直近30日（今の調子。通算の強み・課題とは別に出し、全項目のアベレージには入れない）" : g)}</h3>
   <div style="overflow-x:auto"><table class="rv-table metrics"><thead><tr><th>項目</th><th class="n">${esc(name)}</th><th class="n">順位</th><th>全体の中の位置</th><th class="n">全体の中央値</th><th>1位</th><th class="n">チーム内</th><th></th></tr></thead><tbody>
   ${rs.filter(r => r.it.group === g).map(r => r.v === null ? `<tr><td><a href="#" class="rv-item" data-key="${r.it.key}">${esc(r.it.label)}</a></td><td class="n">-</td><td class="n" colspan="6" style="text-align:left;color:var(--text-muted)">データなし</td></tr>` : `
-    <tr><td><a href="#" class="rv-item" data-key="${r.it.key}">${esc(r.it.label)}</a></td><td class="n"><b>${valText(name, r.it, r.v)}</b></td><td class="n">${r.zero ? "していない" : `${r.same > 1 ? "同率" : ""}${r.rank} / ${r.n}`}</td>
+    <tr><td><a href="#" class="rv-item" data-key="${r.it.key}">${esc(r.it.label)}</a></td><td class="n"><b>${valText(name, r.it, r.v)}</b></td><td class="n">${r.zero ? "記録なし" : `${r.rank}位${r.same > 1 ? "タイ" : ""} / ${r.n}人`}</td>
     <td>${r.zero ? "" : `<div class="rv-bar"><i style="left:calc(${(r.pos * 100).toFixed(1)}% - 2px)"></i></div>`}</td>
     <td class="n">${fmtVal(r.med, r.it.unit)}</td><td>${esc(r.best[0])} ${fmtVal(r.best[1] * (r.it.dir || 1), r.it.unit)}</td><td class="n">${r.teamRank} / ${r.teamN}</td>
     <td>${r.mark ? `<span class="rv-mark ${r.mark}">${r.mark === "good" ? "強み" : "課題"}</span>` : ""}</td></tr>`).join("")}
@@ -286,7 +341,7 @@ function render(name) {
   <h3 class="rv-group">出演の記録（Shadowverse Vision の出演カレンダー）</h3>
   ${me.events.length ? `<table class="rv-table events"><thead><tr><th>日付</th><th>種類</th><th>内容</th><th>役割</th></tr></thead><tbody>${me.events.sort((a, b) => a.date < b.date ? -1 : 1).map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.kind)}</td><td>${esc(e.name)}</td><td>${esc(e.role)}</td></tr>`).join("")}</tbody></table>` : `<p class="rv-note">記録なし</p>`}
   <p class="rv-note">
-    判定は、値のある選手の中で上位4分の1を「強み」、下位4分の1を「課題」としています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目では、0 の選手は順位を付けずに「していない」と出し、順位はしている選手の中で付けます。している選手が半分を超える項目では、していないことを課題に出します。同じ値の選手は同率の順位です。8人未満の項目は判定しません。直近30日の項目は、通算の強み・課題とは別に出します。強み・課題は、当てはまる項目を全部出します。全体の中の位置の線は、左が最下位、右が1位です。項目名を押すと、その項目の全選手のランキングが開きます。<br>
+    判定は、値のある選手の中で上位4分の1を「強み」、下位4分の1を「課題」としています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目では、0 の選手は順位を付けずに「記録なし」と出し、順位は記録のある選手の中で付けます。記録のある選手が半分を超える項目では、記録がないことを課題に出します。同じ値の選手は同じ順位で「タイ」と付けます。夜に始めた配信の割合は参考で、強み・課題とアベレージには入れません。8人未満の項目は判定しません。直近30日の項目は、通算の強み・課題とは別に出します。強み・課題は、当てはまる項目を全部出します。全体の中の位置の線は、左が最下位、右が1位です。項目名を押すと、その項目の全選手のランキングが開きます。<br>
     PS個人戦は、個人戦（バトル1〜3）の勝ち数と勝率です。勝率は、少ない試合数で極端な値にならないよう、3試合以上出た選手だけで比べます。起用率は、チームの試合のうち個人戦（バトル1〜3）に出た試合の割合です。大会は、貢献度と同じ配点（大会加点・WGP予選・世界大会。手入力で記録した大会）の合計です。ランクマッチは、7月以降にクラス別の100位以内に入った回数です。<br>
     フォロワー数は、X・YouTubeの今の人数と、Twitch・Bilibiliのフォロワー数（Shadowverse Vision の集計）です。フォロワーの増加と増加率は、7月26日からの増加です（Twitch・Bilibiliは記録が12月17日からのため出していません）。フォロワーの定着は、ライブ配信1本あたりの再生数（中央値）をフォロワーの合計で割ったもので、フォロワーのうちどれだけが実際に配信を見に来ているかの目安です。最高レートは、記録のある全期間（第3弾から）のクラス別100位以内の記録の中の最高です。<br>
     配信時間・配信した日数・配信のやり方は、PS開幕（7月11日）以降の10分以上の配信（YouTube・Twitch・Bilibili）から出しています。夜の割合は、日本時間の19時台から23時台に始めた配信の割合です。ライブ配信の再生数と投稿動画・ショートの再生数は貢献度と同じ数字（Twitchは換算値）、1時間あたりの再生数と投稿本数は Shadowverse Vision の集計です。<br>
@@ -294,6 +349,7 @@ function render(name) {
     チーム活動は、チームの活動のうち本人が出た割合と、配信者として開いた件数から出した貢献度の点です。他チームの選手との配信は、貢献度のチーム横断のうち配信だけの件数です。番組・大会・ゲスト出演・公開スクリムと、企業・店舗のイベント・パブリックビューイングは、Shadowverse Vision の出演カレンダーの回数です。出演の記録は、Shadowverse Vision の選手ページに出ている予定です（公開スクリムなどチーム単位の予定は、チームの選手全員）。
   </p>`;
   document.querySelectorAll(".rv-item").forEach(a => a.onclick = ev => { ev.preventDefault(); showRanking(a.dataset.key, name); });
+  bindPick(name);
   document.getElementById("rvPlayer").onchange = e => {
     const n = e.target.value;
     history.replaceState(null, "", `?name=${encodeURIComponent(n)}`);
