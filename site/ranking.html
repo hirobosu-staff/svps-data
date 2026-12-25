@@ -2,16 +2,200 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<!-- 旧「ランキング」ページ。1指標ずつ順位を出すページだったが、比較の「表で比較」が
-     同じ項目を全部まとめたソート可能な一覧として持っており、役割が完全に重複していたため廃止した。
-     ここにしか無かった「期間ごとに見る」機能は compare.html の表に期間セレクタとして移設済み。
-     「CR順位 TOP N入り回数」のしきい値切り替えは beyond.html の「TOP N入り回数」タブにある。
-     旧URLを共有・ブックマークしている場合のために、compare.html へ転送するだけのスタブを残す。 -->
-<meta http-equiv="refresh" content="0; url=compare.html">
-<script>location.replace("compare.html");</script>
-<title>比較へ移動します | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ランキング | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="PS成績・人気・配信・活動から、深夜の配信や一番長い配信のような変わった記録まで、全項目の選手ランキング。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ランキング | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="PS成績・人気・配信・活動から、深夜の配信や一番長い配信のような変わった記録まで、全項目の選手ランキング。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/ranking.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<style>
+/* このページだけの見た目（他のページには影響しない）。札の形は月間指標ランキング（monthly.html）と同じにする */
+.rk-controls { margin-bottom: 6px; }
+.rk-controls .rk-label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin: 0 0 6px; }
+.rk-controls .team-select-row { margin-bottom: 12px; }
+.rk-controls .team-select-btn { font-size: 13px; padding: 7px 12px; }
+.rk-controls .team-select-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.rk-search { width: min(320px, 100%); font-size: 14px; padding: 7px 10px; }
+.mr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.mr-card { border: 1px solid var(--border); padding: 12px 14px; }
+.mr-card h3 { font-size: 15px; margin: 0 0 8px; color: var(--navy); }
+.mr-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mr-card td { padding: 5px 4px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
+.mr-card td.r { width: 34px; color: var(--text-muted); text-align: right; padding-right: 8px; white-space: nowrap; }
+.mr-card tr.top td.r { color: var(--text); font-weight: 700; }
+.mr-card td.v { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--num-font); }
+.mr-card td.nm a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.mr-card td.nm a:hover { text-decoration: underline; }
+.mr-card details summary { cursor: pointer; font-size: 13px; color: var(--accent); padding: 6px 0 0; list-style: none; }
+.mr-card details summary::-webkit-details-marker { display: none; }
+.mr-card details summary::before { content: "▼"; display: inline-block; font-size: 10px; margin-right: 6px; transform: rotate(-90deg); transition: transform .15s; }
+.mr-card details[open] summary::before { transform: rotate(0); }
+.mr-card .rk-sub { font-size: 13px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.6; }
+.mr-group { font-size: 18px; margin: 26px 0 12px; }
+.rk-note { color: var(--text-muted); font-size: 13px; line-height: 1.75; margin-top: 22px; }
+.rk-firsts td.v { font-family: var(--num-font); }
+@media (max-width: 768px) {
+  .mr-grid { grid-template-columns: 1fr; }
+  .rk-controls .team-select-btn { padding: 6px 9px; }
+}
+</style>
 </head>
 <body>
-<p><a href="compare.html">比較ページはこちら</a></p>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn active" href="ranking.html">ランキング</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">RANKINGS</p><p class="page-head__ja">ランキング</p></div></div>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// 全項目のランキング（2026-12-25〜。以前の ranking.html は compare.html へ転送するだけだった）。
+// 元データは個人比較と同じ data/review.json（scripts/build_review.py）。項目・分類・単位・向きもそこから読むので、
+// 個人比較に項目を足すとこのページにも出る。0 が「していない」を表す項目（items[].none）は、0 の選手を順位から外して「記録なし」にする。
+const REVIEW_URL = "data/review.json";
+const TOP_N = 5;
+const TOP_MAX_ROWS = 8;
+const GROUP_LABEL = { "おまけ": "変わった記録（おまけ）" };
+const TEAM_TAG = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VRL", "MURASH GAMING": "MRG", "REJECT": "RC", "RIDDLE ORDER": "RDL", "レバンガ北海道": "LVH" };
+const TEAM_ORDER = ["CR", "ZETA", "DFM", "VRL", "MRG", "RC", "RDL", "LVH"];
+let RV = null;
+const state = { group: "", team: "", q: "" };
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+// 値の書き方は個人比較（review.html の fmtVal）と同じ
+const INT_UNITS = new Set(["回", "人", "日", "本", "件", "勝", "クラス", ""]);
+function fmtVal(v, unit) {
+  if (v === null || v === undefined) return "-";
+  const n = Number(v);
+  const s = unit === "%" || unit === "時間" ? n.toFixed(1) : INT_UNITS.has(unit) ? Math.round(n).toLocaleString() : Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${s}${unit}`;
+}
+function valText(name, it, v) {
+  const t = RV.players[name][it.key + "_text"];
+  if (t && it.key === "ps_wins") return esc(t);
+  return t ? `${esc(t)}（${fmtVal(v, it.unit)}）` : fmtVal(v, it.unit);
+}
+const tagOf = name => TEAM_TAG[RV.players[name].team] || RV.players[name].team;
+
+// 1項目の順位。チームを選んでいるときは、そのチームの中の順位
+function rankItem(it) {
+  const d = it.dir || 1;
+  const names = Object.keys(RV.players).filter(n => !state.team || tagOf(n) === state.team);
+  const has = names.filter(n => RV.players[n][it.key] !== null && RV.players[n][it.key] !== undefined);
+  const zero = it.none ? has.filter(n => Number(RV.players[n][it.key]) === 0) : [];
+  const rows = has.filter(n => !zero.includes(n)).map(n => ({ n, v: Number(RV.players[n][it.key]) })).sort((a, b) => (b.v - a.v) * d || a.n.localeCompare(b.n));
+  rows.forEach(r => { r.rank = 1 + rows.filter(x => (x.v - r.v) * d > 0).length; r.tie = rows.filter(x => x.v === r.v).length > 1; });
+  return { rows, zero, none: names.filter(n => !has.includes(n)) };
+}
+function rowHTML(it, r) {
+  return `<tr class="${r.rank === 1 ? "top" : ""}"><td class="r">${r.rank}位${r.tie ? "タイ" : ""}</td>
+    <td class="nm"><a href="player.html?name=${encodeURIComponent(r.n)}">${teamLogoHTML(tagOf(r.n), 18)}<span>${esc(r.n)}</span></a></td>
+    <td class="v">${valText(r.n, it, r.v)}</td></tr>`;
+}
+function cardHTML(it) {
+  const { rows, zero, none } = rankItem(it);
+  if (!rows.length) return "";
+  // 上位は5位まで。同じ順位の選手が多くて長くなるときは8人で切り、残りは「全員を見る」に入れる
+  const top = rows.filter(r => r.rank <= TOP_N).slice(0, TOP_MAX_ROWS);
+  const rest = rows.slice(top.length);
+  const sub = [zero.length ? `記録なし ${zero.length}人` : "", none.length ? `データなし ${none.length}人` : ""].filter(Boolean).join("、");
+  return `<div class="mr-card" data-key="${esc(it.key)}">
+    <h3>${esc(it.label)}</h3>
+    <table><tbody>${top.map(r => rowHTML(it, r)).join("")}</tbody></table>
+    ${rest.length || zero.length ? `<details><summary>全員を見る（${rows.length}人${zero.length ? `、記録なし${zero.length}人` : ""}）</summary>
+      <table><tbody>${rest.map(r => rowHTML(it, r)).join("")}</tbody></table>
+      ${zero.length ? `<p class="rk-sub">記録なし: ${zero.map(esc).join("、")}</p>` : ""}
+    </details>` : ""}
+    ${sub && !(rest.length || zero.length) ? `<p class="rk-sub">${sub}</p>` : ""}
+  </div>`;
+}
+// 1位の数（今選んでいる分類の中で、1位〔タイを含む〕になった項目の数）
+function firstsHTML(items) {
+  const cnt = {};
+  items.forEach(it => rankItem(it).rows.filter(r => r.rank === 1).forEach(r => { (cnt[r.n] = cnt[r.n] || []).push(it.label); }));
+  const list = Object.entries(cnt).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 10);
+  if (!list.length) return "";
+  return `<h2 class="mr-group">1位の数</h2>
+    <div class="mr-grid"><div class="mr-card rk-firsts"><h3>${esc(state.group ? (GROUP_LABEL[state.group] || state.group) : "全項目")}で1位になった項目の数</h3>
+    <table><tbody>${list.map(([n, ls], i) => `<tr class="${i === 0 ? "top" : ""}"><td class="nm"><a href="player.html?name=${encodeURIComponent(n)}">${teamLogoHTML(tagOf(n), 18)}<span>${esc(n)}</span></a><div class="rk-sub">${ls.map(esc).join("、")}</div></td><td class="v">${ls.length}項目</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const groups = [...new Set(RV.items.map(it => it.group))];
+  const teams = [...new Set(Object.keys(RV.players).map(tagOf))].sort((a, b) => TEAM_ORDER.indexOf(a) - TEAM_ORDER.indexOf(b));
+  const q = state.q.trim();
+  const items = RV.items.filter(it => (!state.group || it.group === state.group) && (!q || it.label.includes(q)));
+  const gbtn = (g, label) => `<button type="button" class="team-select-btn${state.group === g ? " active" : ""}" data-group="${esc(g)}">${esc(label)}</button>`;
+  const tbtn = (t, label) => `<button type="button" class="team-select-btn${state.team === t ? " active" : ""}" data-team="${esc(t)}">${t ? teamLogoHTML(t, 18) : ""}<span>${esc(label)}</span></button>`;
+  const shown = (state.group ? [state.group] : groups).map(g => {
+    const its = items.filter(it => it.group === g);
+    const cards = its.map(cardHTML).join("");
+    return cards ? `<h2 class="mr-group">${esc(GROUP_LABEL[g] || g)}</h2><div class="mr-grid">${cards}</div>` : "";
+  }).join("");
+  app.innerHTML = `
+    <div class="rk-controls">
+      <p class="rk-label">分類</p>
+      <div class="team-select-row" id="rkGroups">${gbtn("", "すべて")}${groups.map(g => gbtn(g, GROUP_LABEL[g] || g)).join("")}</div>
+      <p class="rk-label">チーム（選ぶと、そのチームの中の順位になります）</p>
+      <div class="team-select-row" id="rkTeams">${tbtn("", "すべて")}${teams.map(t => tbtn(t, t)).join("")}</div>
+      <input type="search" class="rk-search" id="rkSearch" placeholder="項目の名前で絞り込み" value="${esc(state.q)}">
+    </div>
+    ${firstsHTML(items)}
+    ${shown || stateHTML("empty", "当てはまる項目がありません", "分類や絞り込みの言葉を変えてください")}
+    <p class="rk-note">データの日付 ${esc(RV.updated)}。項目と数字は個人比較と同じです。同じ値の選手は同じ順位で「タイ」と付けています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目は、0 の選手を順位から外し「記録なし」としています。選手名を押すと選手詳細が開きます。月ごとの順位は<a href="monthly.html">月間指標ランキング</a>、配信1本ごとの順位は<a href="streams.html">配信ランキング</a>にあります。</p>`;
+  app.querySelectorAll("#rkGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
+  app.querySelectorAll("#rkTeams button").forEach(b => b.onclick = () => { state.team = b.dataset.team; save(); render(); });
+  const s = document.getElementById("rkSearch");
+  s.oninput = () => { state.q = s.value; save(); render(); const n = document.getElementById("rkSearch"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+}
+// 分類・チームは URL に残す（?group=おまけ&team=CR）。共有したときに同じ表示になるように
+function save() {
+  const p = new URLSearchParams();
+  if (state.group) p.set("group", state.group);
+  if (state.team) p.set("team", state.team);
+  if (state.q) p.set("q", state.q);
+  history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+}
+async function boot() {
+  try {
+    const r = await fetch(REVIEW_URL);
+    if (!r.ok) throw new Error(`review.json fetch failed: ${r.status}`);
+    RV = await r.json();
+  } catch (err) {
+    document.getElementById("app").innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const p = new URLSearchParams(location.search);
+  if (RV.items.some(it => it.group === p.get("group"))) state.group = p.get("group");
+  if (p.get("team")) state.team = p.get("team");
+  state.q = p.get("q") || "";
+  render();
+}
+boot();
+</script>
 </body>
 </html>

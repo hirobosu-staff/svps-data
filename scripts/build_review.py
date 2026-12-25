@@ -54,7 +54,7 @@ ITEMS = [
     # 増加の人数と増加率は別のものを測る（フォロワーの少ない選手の伸びは率で出る）ので両方出す（2026-12-25〜）
     ("x_growall_p", "人気", "Xフォロワーの増加率", "%", 1),
     ("yt_growall_p", "人気", "YouTube登録者の増加率", "%", 1),
-    ("retention", "人気", "フォロワーの定着", "%", 1),
+    ("retention", "人気", "フォロワー100人あたりの配信1本の再生数", "回", 1),
     ("hours_season", "配信", "配信時間", "時間", 1),
     ("days_season", "配信", "配信した日数", "日", 1),
     ("live_total", "配信", "ライブ配信の合計再生数", "回", 1),
@@ -86,7 +86,7 @@ ITEMS = [
     ("fun_streak", "おまけ", "毎日配信した最長の連続日数", "日", 1),
     ("fun_late", "おまけ", "深夜（0時台〜4時台）に始めた配信の割合", "%", 1),
     ("fun_weekend", "おまけ", "土日に始めた配信の割合", "%", 1),
-    ("fun_hit", "おまけ", "大当たり度", "倍", 1),
+    ("fun_hit", "おまけ", "一番再生された配信がふだんの何倍か", "倍", 1),
     ("fun_bestday", "おまけ", "Xフォロワーが1日で一番増えた人数", "人", 1),
     ("fun_psday", "おまけ", "自分のチームのPSの試合の日にも配信した割合", "%", 1),
     ("fun_ladder_classes", "おまけ", "ランクマッチ100位以内に入ったクラスの数", "クラス", 1),
@@ -196,6 +196,10 @@ def _streams_by_player():
 # おまけの指標のための配信の一覧（_streams_by_player が一緒に作る）
 FUN_STREAMS = defaultdict(list)
 
+
+# 0 が「その活動をしていない」を表す項目（site/review.html の NONE_KEYS と同じものにする。2026-12-25〜）
+NONE_KEYS = {"tourney", "ladder", "hours_season", "days_season", "live_total", "live_median", "views_per_hour", "videos_all", "video_views", "shorts_views",
+             "team_act", "cross_team", "amateur", "cross_events", "corp_events", "hours30", "days30", "views30"}
 
 def build(out_dir, contribution=None):
     if contribution is None:
@@ -445,7 +449,9 @@ def build(out_dir, contribution=None):
                 p[k] = round(p[k], 2)
     out = {
         "updated": contribution.get("updated", ""),
-        "items": [{"key": k, "group": g, "label": lb, "unit": u, "dir": d} for k, g, lb, u, d in ITEMS],
+        # none: 0 が「その活動をしていない」を表す項目（0 の選手は順位を付けず「記録なし」）。review.html の NONE_KEYS と同じ。
+        # ランキングのページ（ranking.html）はこの印を見る（2026-12-25〜）
+        "items": [{"key": k, "group": g, "label": lb, "unit": u, "dir": d, **({"none": True} if k in NONE_KEYS else {})} for k, g, lb, u, d in ITEMS],
         "players": players,
     }
     with open(os.path.join(out_dir, "review.json"), "w", encoding="utf-8", newline="\n") as f:
