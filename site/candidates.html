@@ -79,8 +79,10 @@ const COLS = [
   { key: "vv", label: "動画の再生数", get: p => num(p.latest.yt_video_30d_views), unit: "回" },
   { key: "lad", label: "100位以内", get: p => p.ladder.recent, unit: "回" },
   { key: "best", label: "最高レート", get: p => p.ladder.best, unit: "" },
+  { key: "tour", label: "大会の最高成績", get: p => p.tournament && p.tournament.best_rank != null ? -p.tournament.best_rank : null, text: p => p.tournament ? p.tournament.best.replace(/^(\d+)-(\d+)$/, "$1勝$2敗") : "" },
 ];
-function fmt(c, v) {
+function fmt(c, v, p) {
+  if (c.text) return p && c.text(p) ? esc(c.text(p)) : "-";
   if (v === null || v === undefined || Number.isNaN(v)) return "-";
   const s = c.dec ? v.toFixed(c.dec) : Math.round(v).toLocaleString("ja-JP");
   if (c.delta) return `<span class="${v > 0 ? "cd-up" : v < 0 ? "cd-down" : ""}">${v > 0 ? "+" : ""}${s}</span>`;
@@ -112,7 +114,7 @@ function render() {
         <td class="nm"><a href="candidate.html?name=${encodeURIComponent(p.name)}"><b>${esc(p.name)}</b></a>${linksHTML(p)}</td>
         <td class="cd-sub">${esc(GROUP_LABEL[p.group] || p.group)}</td>
         <td class="cd-sub">${esc(STAGE_SHORT[p.stage] || p.stage)}</td>
-        ${COLS.slice(3).map(c => `<td class="num">${fmt(c, c.get(p))}</td>`).join("")}
+        ${COLS.slice(3).map(c => `<td class="${c.text ? "cd-sub" : "num"}">${fmt(c, c.get(p), p)}</td>`).join("")}
       </tr>`).join("");
   const sections = [...GENDERS.map(g => [g, list.filter(p => p.group !== "VTuber" && p.gender === g)]), ["VTuber", list.filter(p => p.group === "VTuber")]].filter(([, ps]) => ps.length);
   const tableHTML = ps => `<div class="table-scroll"><table class="rank-table cd-table">
@@ -132,7 +134,7 @@ function render() {
     </div>
     <p class="stream-note" style="margin-top:14px">名前を押すと、その候補生のページに移ります。増加・配信回数・配信時間・配信と動画の再生数は、直近30日です。配信と動画は YouTube の分です。100位以内は、ランクマッチのクラス別100位以内に入った回数（直近4期間）です。データの日付 ${esc(CD.updated || "-")}</p>
     ${sections.map(([g, ps]) => `<h2 class="stream-title cd-gender">${esc(g)} ${ps.length}人</h2>${tableHTML(ps)}`).join("")}
-    <p class="stream-note" style="margin-top:14px">候補生の名簿は、公式の発表・番組、本人の投稿、有志のまとめから作っています。X と YouTube の数字は毎日自動で取っています。Twitch の数字はまだ取っていません。最高レートは、記録のある全期間のクラス別100位以内の記録の中の最高です。</p>`;
+    <p class="stream-note" style="margin-top:14px">候補生の名簿は、公式の発表・番組、本人の投稿、有志のまとめから作っています。X と YouTube の数字は毎日自動で取っています。Twitch の数字はまだ取っていません。最高レートは、記録のある全期間のクラス別100位以内の記録の中の最高です。大会の最高成績は、公式の発表や本人の投稿で確かめた大会の結果の中で一番よいものです。</p>`;
   app.querySelectorAll("#cdGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
   app.querySelectorAll("th.sortable").forEach(h => h.onclick = () => {
     const k = h.dataset.sort;

@@ -566,7 +566,6 @@ def build_candidates(out_dir):
                        "best": int(best["rating"]) if best else None,
                        "best_at": f"{best['period']} {best['class']} {best['rank']}位" if best else ""},
         })
-    write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
     # 個人ページ（site/candidate.html）用: 数字の推移、YouTube の投稿すべて、ランクマッチの記録（2026-12-27〜）。
     # 投稿が多いので候補生ごとに data/candidates/<id>.json に分ける（id は名前の sha1 の先頭12文字。candidates.json にも入れる）
     videos = {}
@@ -583,6 +582,18 @@ def build_candidates(out_dir):
             for r in csv.DictReader(f):
                 if (r.get("player_name") or "").strip() and (r.get("date") or "").strip():
                     events[r["player_name"].strip()].append({k: (r.get(k) or "").strip() for k in ("date", "kind", "title", "result", "url")})
+    # 一覧に出す大会の最高成績（2026-12-27〜）。優勝 > 準優勝 > 3位 > 決勝進出 > そのほかの出場
+    def result_rank(r):
+        for i, k in enumerate(("優勝", "準優勝", "3位", "4位", "ベスト8", "決勝進出")):
+            if r.startswith(k):
+                return i
+        return 9
+    for c, pl in zip(cands, players):
+        ts = [e for e in events.get(pl["name"], []) if e["kind"] == "大会"]
+        best = min(ts, key=lambda e: (result_rank(e["result"]), e["date"]), default=None)
+        pl["tournament"] = {"count": len(ts), "best": best["result"] if best else "", "best_rank": result_rank(best["result"]) if best else None,
+                            "best_title": best["title"] if best else ""}
+    write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
     for c, pl in zip(cands, players):
         name = pl["name"]
         h = hist.get(name, {})
