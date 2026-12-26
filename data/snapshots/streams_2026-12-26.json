@@ -143,7 +143,7 @@
         "new": 0
       },
       "智念せいら": {
-        "listed": 27,
+        "listed": 28,
         "new": 1
       }
     },
@@ -153,6 +153,6 @@
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6477
+    "total": 6478
   }
 ]
