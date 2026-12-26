@@ -427,7 +427,7 @@ PS 27-28 の候補生の X・YouTube・ランクマッチの記録を毎日集�
 - 毎日の取得: `scripts/scrape_candidates.py`（daily-update.yml の「Scrape PS candidates」）。X のフォロワー（FxTwitter）、YouTube の登録者と直近30日のライブ配信の回数・時間・再生数、投稿動画の本数・再生数（YouTube Data API。1人1日3〜4ユニット）。`data/candidates_history.csv`（date, player_name, metric, value）に書き、同じ日の行は置き換える。@ の URL のチャンネルIDは `data/candidates_state.json` に覚える
 - ページの元データ: `build_site_data.py` の `build_candidates` が `candidates.json` を作る（最新の値、30日の増加、svlabo.jp の記録から直近4期間の100位以内の回数と最高レート）
 - 個人ページ: `candidate.html?name=`。X・YouTube の推移、YouTube の配信と動画のすべて、ランクマッチの記録。元データは `build_candidates` が候補生ごとに作る `candidates/<id>.json`（id は名前の sha1 の先頭12文字）
-- 配信と動画の記録: `data/candidates_videos.json`（`scrape_candidates.py` が書く）。初めての候補生は投稿をすべてさかのぼって読み（1チャンネル最大2,000本、1回の実行で最大3,000ユニット。超えた分は次の実行）、その後は新しい50本を足す
+- 配信と動画の記録: `data/candidates_videos.json`（`scrape_candidates.py` が書く）。初めての候補生は投稿をすべてさかのぼって読み（1チャンネル最大2,000本、1回の実行で最大3,000ユニット。超えた分は次の実行）、その後は新しい50本を足す。YouTube Data API の1日の上限は10,000ユニットで、PS選手の取得（scrape_streams・scrape_uploads・scrape_team_channels など）は1日数百ユニット。候補生のさかのぼりは最初の1回だけ最大3,000ユニット、その後は1回100ユニットほど（2026-12-27 に確かめた）
 - 出来事: `data/candidate_events.csv`（date, player_name, kind〔大会・番組・課題・選考〕, title, result, url, note）。PS候補生のチャットが `PS候補生/candidate_events.csv` を作り、こちらで写す。個人ページの「出来事」の表に出す。note は出さない
 - 一覧のページは男性・女性・VTuber の表に分けて出す。VTuber は名簿の group で分け、性別は見ない。男性と女性は名簿の gender
 - 入口: 選手一覧のページの上の「PS候補生」。ナビには入れていない
