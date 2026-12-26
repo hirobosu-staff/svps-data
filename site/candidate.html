@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>候補生の詳細 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="Shadowverse Premier Series 27-28 の候補生ごとの X・YouTube の推移、配信、ランクマッチの記録。毎日更新。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="候補生の詳細 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="Shadowverse Premier Series 27-28 の候補生ごとの X・YouTube の推移、配信、ランクマッチの記録。毎日更新。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/candidate.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn active" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn" href="ranking.html">ランキング</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">CANDIDATE</p><p class="page-head__ja">候補生の詳細</p></div></div>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<style>
+/* このページだけの見た目 */
+.cdp-meta { font-size: 13px; color: var(--text-muted); }
+.cdp-meta a { margin-left: 10px; }
+.cdp-section { margin-top: 30px; }
+table.rank-table.cdp-table td.num, table.rank-table.cdp-table th.num { text-align: right; white-space: nowrap; }
+table.rank-table.cdp-table td.nw, table.rank-table.cdp-table th { white-space: nowrap; }
+.cdp-kind { font-size: 12px; font-weight: 700; color: var(--navy); }
+</style>
+<script src="common.js"></script>
+<script>
+// PS候補生の個人ページ（2026-12-27〜）。data/candidates.json（一覧と同じ）と data/candidates_detail.json
+// （数字の推移、YouTube の新しい投稿50本、ランクマッチの記録。build_site_data.py の build_candidates が作る）を読む。
+const GROUP_LABEL = { "通常": "通常選考", "女性": "女性選考", "VTuber": "VTuber" };
+const esc = s => escapeAttr(s ?? "");
+const n0 = v => v === undefined || v === null ? "-" : Math.round(v).toLocaleString("ja-JP");
+const METRICS = { x_followers: "Xフォロワー数", youtube_subscribers: "YouTube登録者数" };
+let chart = null;
+
+function hm(sec) {
+  const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return h ? `${h}時間${m ? m + "分" : ""}` : `${m}分`;
+}
+function ymd(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+function drawChart(series) {
+  const box = document.querySelector(".chart-box");
+  if (typeof Chart === "undefined") { box.innerHTML = stateHTML("error", "グラフを表示できませんでした", "時間をおいて再読み込みしてください"); return; }
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: { labels: series.map(r => r[0]), datasets: [{ data: series.map(r => r[1]), borderColor: "#1b215b", backgroundColor: "#1b215b", tension: 0.25, pointRadius: 3 }] },
+    options: { responsive: true, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: "#6b7280" }, grid: { color: "#f0f1f3" } }, y: { ticks: { color: "#6b7280" }, grid: { color: "#f0f1f3" } } } },
+  });
+}
+async function boot() {
+  const app = document.getElementById("app");
+  const name = new URLSearchParams(location.search).get("name");
+  let list, detail;
+  try {
+    const [a, b] = await Promise.all([fetch("data/candidates.json"), fetch("data/candidates_detail.json")]);
+    if (!a.ok || !b.ok) throw new Error(`candidates fetch failed: ${a.status} ${b.status}`);
+    list = await a.json(); detail = await b.json();
+  } catch (err) { app.innerHTML = loadErrorHTML(err); return; }
+  const p = list.players.find(x => x.name === name);
+  const back = `<a class="back-link" href="candidates.html">PS候補生の一覧に戻る</a>`;
+  if (!p) { app.innerHTML = back + stateHTML("empty", "候補生が見つかりません", "一覧から選び直してください"); return; }
+  document.title = `${p.name} | 候補生の詳細 | Shadowverse Premier Series 26-27 選手データ`;
+  const d = detail.players[p.name] || { series: {}, videos: [], ladder: [] };
+  const L = p.latest, links = [];
+  if (p.x_handle) links.push(`<a href="https://x.com/${encodeURIComponent(p.x_handle)}" target="_blank" rel="noopener">X</a>`);
+  if (p.youtube_url) links.push(`<a href="${esc(p.youtube_url)}" target="_blank" rel="noopener">YouTube</a>`);
+  if (p.twitch_url) links.push(`<a href="${esc(p.twitch_url)}" target="_blank" rel="noopener">Twitch</a>`);
+  if (p.source_url) links.push(`<a href="${esc(p.source_url)}" target="_blank" rel="noopener">名簿の出典</a>`);
+  const delta = m => p.delta30[m] ? `<div class="cdp-meta">${p.delta30[m].from.slice(5).replace("-", "/")}から ${p.delta30[m].value >= 0 ? "+" : ""}${n0(p.delta30[m].value)}人</div>` : "";
+  const metrics = Object.keys(METRICS).filter(m => (d.series[m] || []).length);
+  const vids = d.videos || [];
+  app.innerHTML = `${back}
+    <div class="detail-header"><div class="info">
+      <h2>${esc(p.name)}</h2>
+      <div class="cdp-meta">${esc(p.gender || "性別を確かめている途中")}・${esc(GROUP_LABEL[p.group] || p.group)}・${esc(p.stage)}${links.join("")}</div>
+    </div></div>
+    <div class="quick-stats">
+      <div class="quick-stat"><div class="label">Xフォロワー数</div><div class="value">${n0(L.x_followers)}</div>${delta("x_followers")}</div>
+      <div class="quick-stat"><div class="label">YouTube登録者数</div><div class="value">${n0(L.youtube_subscribers)}</div>${delta("youtube_subscribers")}</div>
+      <div class="quick-stat"><div class="label">直近30日の配信</div><div class="value">${L.yt_live_30d_count != null ? n0(L.yt_live_30d_count) + "回" : "-"}</div>${L.yt_live_30d_hours != null ? `<div class="cdp-meta">${L.yt_live_30d_hours.toFixed(1)}時間・${n0(L.yt_live_30d_views)}回再生</div>` : ""}</div>
+      <div class="quick-stat"><div class="label">直近30日の動画</div><div class="value">${L.yt_video_30d_count != null ? n0(L.yt_video_30d_count) + "本" : "-"}</div>${L.yt_video_30d_views != null ? `<div class="cdp-meta">${n0(L.yt_video_30d_views)}回再生</div>` : ""}</div>
+      <div class="quick-stat"><div class="label">ランクマッチの最高レート</div><div class="value">${p.ladder.best ?? "-"}</div>${p.ladder.best_at ? `<div class="cdp-meta">${esc(p.ladder.best_at)}</div>` : ""}</div>
+    </div>
+    <section class="cdp-section">
+      <h2 class="stream-title">フォロワー数と登録者数の推移</h2>
+      ${metrics.length ? `<div class="control-row"><div class="control-group"><label>指標</label>
+        <select id="metricSelect">${metrics.map(m => `<option value="${m}">${METRICS[m]}</option>`).join("")}</select></div></div>
+        <div class="chart-box"><canvas id="chart"></canvas></div>
+        <p class="stream-note">毎日の取得で1日に1点ずつ増えます。記録は 2026年12月27日から始めました。</p>`
+        : stateHTML("empty", "記録はまだありません", "毎日の取得で記録がたまります")}
+    </section>
+    <section class="cdp-section">
+      <h2 class="stream-title">YouTube の新しい配信と動画</h2>
+      ${vids.length ? `<div class="table-scroll"><table class="rank-table cdp-table">
+        <thead><tr><th>日付</th><th>種類</th><th>タイトル</th><th class="num">長さ</th><th class="num">再生数</th></tr></thead>
+        <tbody>${vids.map(v => `<tr>
+          <td class="nw">${ymd(v.at)}</td>
+          <td class="nw"><span class="cdp-kind">${v.live ? "配信" : "動画"}</span></td>
+          <td><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a></td>
+          <td class="num">${hm(v.sec)}</td>
+          <td class="num">${n0(v.views)}回</td>
+        </tr>`).join("")}</tbody></table></div>
+        <p class="stream-note">新しいものから最大50本です。再生数は取得した日の数字です。</p>`
+        : stateHTML("empty", "配信と動画の記録はありません", p.youtube_url ? "毎日の取得で記録がたまります" : "YouTube のチャンネルがわかっていません")}
+    </section>
+    <section class="cdp-section">
+      <h2 class="stream-title">ランクマッチの記録</h2>
+      ${d.ladder.length ? `<div class="table-scroll"><table class="rank-table cdp-table">
+        <thead><tr><th>期間</th><th>クラス</th><th class="num">順位</th><th class="num">レート</th></tr></thead>
+        <tbody>${d.ladder.map(r => `<tr><td class="nw">${esc(r.period)}</td><td class="nw">${esc(r.class)}</td><td class="num">${r.rank}位</td><td class="num">${r.rating}</td></tr>`).join("")}</tbody>
+        </table></div>
+        <p class="stream-note">svlabo.jp のクラス別100位以内の記録です。名前で突き合わせているため、同じ名前の別の人が入っていることがあります。</p>`
+        : stateHTML("empty", "100位以内の記録はありません", "svlabo.jp のクラス別100位以内に、この名前の記録はありません")}
+    </section>`;
+  if (metrics.length) {
+    const sel = document.getElementById("metricSelect");
+    sel.onchange = () => drawChart(d.series[sel.value]);
+    drawChart(d.series[sel.value]);
+  }
+}
+boot();
+</script>
+</body>
+</html>

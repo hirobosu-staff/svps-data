@@ -48,6 +48,7 @@ table.rank-table.cd-table td.nm { white-space: nowrap; }
 .cd-down { color: #b91c1c; }
 .cd-controls .team-select-row { margin-bottom: 10px; }
 .cd-controls input { width: min(320px, 100%); }
+.cd-gender { margin-top: 26px; }
 .cd-controls .team-select-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
 table.rank-table.cd-table td.cd-sub { white-space: nowrap; }
 </style>
@@ -57,6 +58,10 @@ table.rank-table.cd-table td.cd-sub { white-space: nowrap; }
 // 毎日の数字は scripts/scrape_candidates.py が data/candidates_history.csv に書き、build_site_data.py が data/candidates.json にまとめる。
 // 配信の列は直近30日。ランクマッチは svlabo.jp の記録（直近4期間の100位以内の回数と、記録のある全期間の最高レート）。
 const state = { group: "", q: "", sort: "x", desc: true };
+// 区分は名簿の group。ページでは選考の名前で出す。段階は短くして出す（名簿の表記はそのまま）
+const GROUP_LABEL = { "通常": "通常選考", "女性": "女性選考", "VTuber": "VTuber" };
+const STAGE_SHORT = { "前期一次選考通過": "一次通過", "書類選考通過・ドラフト候補生": "書類通過・候補生", "前期一次選考通過・ドラフト候補生": "一次通過・候補生" };
+const GENDERS = ["男性", "女性"];
 let CD = null;
 const esc = s => escapeAttr(s ?? "");
 const num = v => v === undefined || v === null ? null : Number(v);
@@ -90,7 +95,7 @@ function linksHTML(p) {
 }
 function render() {
   const app = document.getElementById("app");
-  const groups = [...new Set(CD.players.map(p => p.group).filter(Boolean))];
+  const groups = [...new Set(CD.players.map(p => p.group).filter(Boolean))].sort((a, b) => Object.keys(GROUP_LABEL).indexOf(a) - Object.keys(GROUP_LABEL).indexOf(b));
   const q = state.q.trim().toLowerCase();
   const list = CD.players.filter(p => (!state.group || p.group === state.group) && (!q || p.name.toLowerCase().includes(q) || (p.x_handle || "").toLowerCase().includes(q)));
   const col = COLS.find(c => c.key === state.sort) || COLS[3];
@@ -101,7 +106,19 @@ function render() {
     if (vb === null || vb === undefined) return -1;
     return state.desc ? vb - va : va - vb;
   });
-  const gbtn = (g, label) => `<button type="button" class="team-select-btn${state.group === g ? " active" : ""}" data-group="${esc(g)}">${esc(label)}</button>`;
+  const cnt = g => CD.players.filter(p => !g || p.group === g).length;
+  const gbtn = (g, label) => `<button type="button" class="team-select-btn${state.group === g ? " active" : ""}" data-group="${esc(g)}">${esc(label)} ${cnt(g)}人</button>`;
+  const body = ps => ps.map(p => `<tr>
+        <td class="nm"><a href="candidate.html?name=${encodeURIComponent(p.name)}"><b>${esc(p.name)}</b></a>${linksHTML(p)}</td>
+        <td class="cd-sub">${esc(GROUP_LABEL[p.group] || p.group)}</td>
+        <td class="cd-sub">${esc(STAGE_SHORT[p.stage] || p.stage)}</td>
+        ${COLS.slice(3).map(c => `<td class="num">${fmt(c, c.get(p))}</td>`).join("")}
+      </tr>`).join("");
+  const sections = [...GENDERS.map(g => [g, list.filter(p => p.gender === g)]), ["性別を確かめている途中", list.filter(p => !GENDERS.includes(p.gender))]].filter(([, ps]) => ps.length);
+  const tableHTML = ps => `<div class="table-scroll"><table class="rank-table cd-table">
+      <thead><tr>${COLS.map(th).join("")}</tr></thead>
+      <tbody>${body(ps)}</tbody>
+    </table></div>`;
   const th = c => `<th class="${c.str ? "" : "num "}sortable${state.sort === c.key ? " active" : ""}" data-sort="${c.key}">${c.label}<span class="sort-arrow">${state.sort === c.key ? (state.desc ? "▼" : "▲") : "▼"}</span></th>`;
   app.innerHTML = `
     <div class="team-select-row" style="margin-bottom:14px;">
@@ -109,21 +126,12 @@ function render() {
       <a class="team-select-btn active" href="candidates.html">PS候補生</a>
     </div>
     <div class="cd-controls">
-      <div class="team-select-row" id="cdGroups">${gbtn("", "すべて")}${groups.map(g => gbtn(g, g)).join("")}</div>
+      <div class="team-select-row" id="cdGroups">${gbtn("", "すべて")}${groups.map(g => gbtn(g, GROUP_LABEL[g] || g)).join("")}</div>
       <input type="search" id="cdSearch" placeholder="名前・X の ID で絞り込み" value="${esc(state.q)}">
       <span class="player-filter__count">${list.length}人</span>
     </div>
-    <h2 class="stream-title" style="margin-top:18px">候補生の一覧</h2>
-    <p class="stream-note">増加・配信回数・配信時間・配信と動画の再生数は、直近30日です。配信と動画は YouTube の分です。100位以内は、ランクマッチのクラス別100位以内に入った回数（直近4期間）です。データの日付 ${esc(CD.updated || "-")}</p>
-    <div class="table-scroll"><table class="rank-table cd-table">
-      <thead><tr>${COLS.map(th).join("")}</tr></thead>
-      <tbody>${list.map(p => `<tr>
-        <td class="nm"><b>${esc(p.name)}</b>${linksHTML(p)}</td>
-        <td>${esc(p.group)}</td>
-        <td class="cd-sub">${esc(p.stage)}</td>
-        ${COLS.slice(3).map(c => `<td class="num">${fmt(c, c.get(p))}</td>`).join("")}
-      </tr>`).join("")}</tbody>
-    </table></div>
+    <p class="stream-note" style="margin-top:14px">名前を押すと、その候補生のページに移ります。増加・配信回数・配信時間・配信と動画の再生数は、直近30日です。配信と動画は YouTube の分です。100位以内は、ランクマッチのクラス別100位以内に入った回数（直近4期間）です。データの日付 ${esc(CD.updated || "-")}</p>
+    ${sections.map(([g, ps]) => `<h2 class="stream-title cd-gender">${esc(g)} ${ps.length}人</h2>${tableHTML(ps)}`).join("")}
     <p class="stream-note" style="margin-top:14px">候補生の名簿は、公式の発表・番組、本人の投稿、有志のまとめから作っています。X と YouTube の数字は毎日自動で取っています。Twitch の数字はまだ取っていません。最高レートは、記録のある全期間のクラス別100位以内の記録の中の最高です。</p>`;
   app.querySelectorAll("#cdGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
   app.querySelectorAll("th.sortable").forEach(h => h.onclick = () => {

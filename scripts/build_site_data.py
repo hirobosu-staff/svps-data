@@ -555,7 +555,7 @@ def build_candidates(out_dir):
         rows = ladder.get((c.get("svlabo_name") or "").strip() or name, [])
         best = max(rows, key=lambda r: int(r["rating"]), default=None)
         players.append({
-            "name": name, "group": c.get("group", ""), "stage": c.get("stage", ""),
+            "name": name, "group": c.get("group", ""), "gender": (c.get("gender") or "").strip(), "stage": c.get("stage", ""),
             "x_handle": (c.get("x_handle") or "").strip().lstrip("@"),
             "youtube_url": c.get("youtube_url", ""), "twitch_url": c.get("twitch_url", ""),
             "source_url": c.get("source_url", ""),
@@ -565,6 +565,25 @@ def build_candidates(out_dir):
                        "best_at": f"{best['period']} {best['class']} {best['rank']}位" if best else ""},
         })
     write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
+    # 個人ページ（site/candidate.html）用: 数字の推移、新しい投稿、ランクマッチの記録（2026-12-27〜）
+    videos = {}
+    vpath = os.path.join(DATA_DIR, "candidates_videos.json")
+    if os.path.exists(vpath):
+        with open(vpath, encoding="utf-8") as f:
+            videos = json.load(f).get("players", {})
+    order = {p_: i for i, p_ in enumerate(periods)}
+    detail = {}
+    for c in cands:
+        name = c["player_name"].strip()
+        h = hist.get(name, {})
+        rows = ladder.get((c.get("svlabo_name") or "").strip() or name, [])
+        detail[name] = {
+            "series": {m: [[d, h[m][d]] for d in sorted(h[m])] for m in ("x_followers", "youtube_subscribers") if m in h},
+            "videos": videos.get(name, []),
+            "ladder": [{"period": r["period"], "class": r["class"], "rank": int(r["rank"]), "rating": int(r["rating"])}
+                       for r in sorted(rows, key=lambda r: (order.get(r["period"], 99), int(r["rank"])))],
+        }
+    write_json(os.path.join(out_dir, "candidates_detail.json"), {"updated": updated, "players": detail})
     return len(players)
 
 

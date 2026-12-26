@@ -423,9 +423,11 @@ python scrape_svlabo_battle_details.py \
 
 PS 27-28 の候補生の X・YouTube・ランクマッチの記録を毎日集めて1ページに出す。PS選手のデータとは別のファイルにする。
 
-- 名簿: `data/candidates.csv`（player_name, group〔通常・女性・VTuber〕, stage, x_handle, youtube_url, twitch_url, svlabo_name, source_url, note）。PS候補生のチャットが `Claude outputs/共有_PS候補生/PS候補生/candidates.csv` を作り、こちらで写す
+- 名簿: `data/candidates.csv`（player_name, group〔通常・女性・VTuber〕, gender〔男性・女性〕, stage, x_handle, youtube_url, twitch_url, svlabo_name, source_url, note）。PS候補生のチャットが `Claude outputs/共有_PS候補生/PS候補生/candidates.csv` を作り、こちらで写す
 - 毎日の取得: `scripts/scrape_candidates.py`（daily-update.yml の「Scrape PS candidates」）。X のフォロワー（FxTwitter）、YouTube の登録者と直近30日のライブ配信の回数・時間・再生数、投稿動画の本数・再生数（YouTube Data API。1人1日3〜4ユニット）。`data/candidates_history.csv`（date, player_name, metric, value）に書き、同じ日の行は置き換える。@ の URL のチャンネルIDは `data/candidates_state.json` に覚える
 - ページの元データ: `build_site_data.py` の `build_candidates` が `candidates.json` を作る（最新の値、30日の増加、svlabo.jp の記録から直近4期間の100位以内の回数と最高レート）
+- 個人ページ: `candidate.html?name=`。X・YouTube の推移、YouTube の新しい配信と動画（`data/candidates_videos.json`、候補生ごとに新しい50本。`scrape_candidates.py` が書く）、ランクマッチの記録。元データは `build_candidates` が作る `candidates_detail.json`
+- 一覧のページは男性と女性の表を分けて出す（名簿の gender。空の人は「性別を確かめている途中」の表に出る）
 - 入口: 選手一覧のページの上の「PS候補生」。ナビには入れていない
 - Twitch はまだ取らない（TwitchTracker は Actions から読めない）。評価（点）は付けない
 

@@ -19,6 +19,8 @@ data/candidates_state.json に覚えておく（2回目からは問い合わせ�
 
 出力: data/candidates_history.csv（date, player_name, metric, value）。同じ日に何度動かしても、その日の行を置き換える。
 取れなかった項目は書かない（前の日の値はそのまま残る）。
+data/candidates_videos.json: 候補生ごとの新しい投稿（ライブ配信のアーカイブと動画）最大50本。候補生の個人ページ
+（site/candidate.html）の配信の一覧に使う。取れた候補生の分だけ置き換え、取れなかった候補生は前回の分を残す（2026-12-27〜）。
 """
 import csv
 import json
@@ -36,6 +38,7 @@ from scrape_x import fetch_followers
 CANDIDATES_CSV = os.path.join(DATA_DIR, "candidates.csv")
 HISTORY_CSV = os.path.join(DATA_DIR, "candidates_history.csv")
 STATE_JSON = os.path.join(DATA_DIR, "candidates_state.json")
+VIDEOS_JSON = os.path.join(DATA_DIR, "candidates_videos.json")
 FIELDS = ["date", "player_name", "metric", "value"]
 YT = "https://www.googleapis.com/youtube/v3/"
 X_INTERVAL_SEC = 1.0
@@ -95,8 +98,8 @@ def parse_duration(iso):
     return d * 86400 + h * 3600 + mi * 60 + s
 
 
-def youtube_metrics(cands, state, key):
-    """{player_name: {metric: value}} を返す。"""
+def youtube_metrics(cands, state, key, videos_out):
+    """{player_name: {metric: value}} を返す。videos_out に {player_name: [新しい投稿]} を入れる。"""
     out = {}
     ids = {}
     for c in cands:
@@ -128,32 +131,42 @@ def youtube_metrics(cands, state, key):
             if not uploads:
                 continue
             try:
+                # 新しい50本を読む（個人ページの一覧用）。直近30日の集計はそのうちの30日以内の分で出す
                 pl = yt_get("playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 50}, key)
-                vids = [x["contentDetails"]["videoId"] for x in pl.get("items") or []
-                        if (x.get("contentDetails") or {}).get("videoPublishedAt", "") >= since.strftime("%Y-%m-%dT%H:%M:%SZ")]
+                vids = [x["contentDetails"]["videoId"] for x in pl.get("items") or [] if (x.get("contentDetails") or {}).get("videoId")]
                 live = {"count": 0, "sec": 0, "views": 0}
                 video = {"count": 0, "views": 0}
+                listed = []
                 for j in range(0, len(vids), 50):
                     vd = yt_get("videos", {"part": "contentDetails,statistics,liveStreamingDetails,snippet",
                                            "id": ",".join(vids[j:j + 50])}, key)
                     for v in vd.get("items") or []:
                         views = int((v.get("statistics") or {}).get("viewCount") or 0)
                         lsd = v.get("liveStreamingDetails") or {}
-                        if (v.get("snippet") or {}).get("liveBroadcastContent") in ("live", "upcoming"):
+                        sn = v.get("snippet") or {}
+                        if sn.get("liveBroadcastContent") in ("live", "upcoming"):
                             continue  # 配信中・予約中はまだ数えない
+                        dur = parse_duration((v.get("contentDetails") or {}).get("duration"))
                         if lsd.get("actualStartTime"):
                             st_ = datetime.fromisoformat(lsd["actualStartTime"].replace("Z", "+00:00"))
+                            en = lsd.get("actualEndTime")
+                            sec = (datetime.fromisoformat(en.replace("Z", "+00:00")) - st_).total_seconds() if en else dur
+                            listed.append({"id": v["id"], "title": sn.get("title", ""), "at": lsd["actualStartTime"],
+                                           "sec": int(max(0, sec)), "views": views, "live": True})
                             if st_ < since:
                                 continue
-                            en = lsd.get("actualEndTime")
-                            sec = (datetime.fromisoformat(en.replace("Z", "+00:00")) - st_).total_seconds() if en else \
-                                parse_duration((v.get("contentDetails") or {}).get("duration"))
                             live["count"] += 1
                             live["sec"] += max(0, sec)
                             live["views"] += views
                         else:
+                            at = sn.get("publishedAt", "")
+                            listed.append({"id": v["id"], "title": sn.get("title", ""), "at": at,
+                                           "sec": dur, "views": views, "live": False})
+                            if at < since.strftime("%Y-%m-%dT%H:%M:%SZ"):
+                                continue
                             video["count"] += 1
                             video["views"] += views
+                videos_out[name] = sorted(listed, key=lambda x: x["at"], reverse=True)
                 m.update({"yt_live_30d_count": live["count"], "yt_live_30d_hours": round(live["sec"] / 3600, 1),
                           "yt_live_30d_views": live["views"], "yt_video_30d_count": video["count"],
                           "yt_video_30d_views": video["views"]})
@@ -208,7 +221,17 @@ def main():
         rows.append({"date": date_str, "player_name": name, "metric": "x_followers", "value": v})
     key = os.environ.get("YOUTUBE_API_KEY")
     if key:
-        yt = youtube_metrics(cands, state, key)
+        videos = {}
+        yt = youtube_metrics(cands, state, key, videos)
+        old = {}
+        if os.path.exists(VIDEOS_JSON):
+            with open(VIDEOS_JSON, encoding="utf-8") as f:
+                old = json.load(f).get("players", {})
+        names = {c["player_name"] for c in cands}
+        merged = {n: v for n, v in old.items() if n in names}
+        merged.update(videos)
+        with open(VIDEOS_JSON, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"updated": date_str, "players": merged}, f, ensure_ascii=False, separators=(",", ":"))
         for name, ms in yt.items():
             for k, v in ms.items():
                 rows.append({"date": date_str, "player_name": name, "metric": k, "value": v})
