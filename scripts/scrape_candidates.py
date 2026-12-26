@@ -19,7 +19,7 @@ data/candidates_state.json に覚えておく（2回目からは問い合わせ�
 
 出力: data/candidates_history.csv（date, player_name, metric, value）。同じ日に何度動かしても、その日の行を置き換える。
 取れなかった項目は書かない（前の日の値はそのまま残る）。
-data/candidates_videos.json: 候補生ごとの新しい投稿（ライブ配信のアーカイブと動画）最大50本。候補生の個人ページ
+data/candidates_videos.json: 候補生ごとの投稿（ライブ配信のアーカイブと動画）。初回はすべてさかのぼり、その後は新しい50本を足す。候補生の個人ページ
 （site/candidate.html）の配信の一覧に使う。取れた候補生の分だけ置き換え、取れなかった候補生は前回の分を残す（2026-12-27〜）。
 """
 import csv
@@ -98,8 +98,34 @@ def parse_duration(iso):
     return d * 86400 + h * 3600 + mi * 60 + s
 
 
-def youtube_metrics(cands, state, key, videos_out):
-    """{player_name: {metric: value}} を返す。videos_out に {player_name: [新しい投稿]} を入れる。"""
+# 初めての候補生（とチャンネルが変わった候補生）は、投稿をすべてさかのぼって読む（2026-12-27 利用者「配信の記録とかも初回は全部取れよ」）。
+# 2回目からは新しい50本だけ読み、前の記録に足す（再生数はその50本だけ新しくなる）。
+# さかのぼるのは1チャンネル最大 FULL_MAX_PAGES ページ（50本ずつ）。1回の実行でさかのぼりに使うのは最大 FULL_BUDGET ユニットで、
+# 超えた分の候補生は次の実行でさかのぼる（YouTube Data API の1日の上限 10,000 ユニットを PS選手の取得と分け合うため）。
+FULL_MAX_PAGES = 40
+FULL_BUDGET = 3000
+
+
+def video_row(v):
+    """videos.list の1件を記録の形にする。配信中・予約中は None。"""
+    sn = v.get("snippet") or {}
+    if sn.get("liveBroadcastContent") in ("live", "upcoming"):
+        return None
+    views = int((v.get("statistics") or {}).get("viewCount") or 0)
+    lsd = v.get("liveStreamingDetails") or {}
+    dur = parse_duration((v.get("contentDetails") or {}).get("duration"))
+    if lsd.get("actualStartTime"):
+        st_ = datetime.fromisoformat(lsd["actualStartTime"].replace("Z", "+00:00"))
+        en = lsd.get("actualEndTime")
+        sec = (datetime.fromisoformat(en.replace("Z", "+00:00")) - st_).total_seconds() if en else dur
+        return {"id": v["id"], "title": sn.get("title", ""), "at": lsd["actualStartTime"], "sec": int(max(0, sec)),
+                "views": views, "live": True}
+    return {"id": v["id"], "title": sn.get("title", ""), "at": sn.get("publishedAt", ""), "sec": dur,
+            "views": views, "live": False}
+
+
+def youtube_metrics(cands, state, key, old_videos, videos_out):
+    """{player_name: {metric: value}} を返す。videos_out に {player_name: {channel, full, items}} を入れる。"""
     out = {}
     ids = {}
     for c in cands:
@@ -110,7 +136,8 @@ def youtube_metrics(cands, state, key, videos_out):
             cid = None
         if cid:
             ids[cid] = c["player_name"]
-    since = datetime.now(timezone.utc) - timedelta(days=DAYS)
+    since = (datetime.now(timezone.utc) - timedelta(days=DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    used = 0  # さかのぼりに使ったユニット
     cid_list = list(ids)
     for i in range(0, len(cid_list), 50):
         batch = cid_list[i:i + 50]
@@ -120,7 +147,8 @@ def youtube_metrics(cands, state, key, videos_out):
             print(f"[candidates] channels.list: {e!r}", file=sys.stderr)
             continue
         for item in data.get("items") or []:
-            name = ids.get(item["id"])
+            cid = item["id"]
+            name = ids.get(cid)
             if not name:
                 continue
             m = out.setdefault(name, {})
@@ -130,48 +158,43 @@ def youtube_metrics(cands, state, key, videos_out):
             uploads = ((item.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
             if not uploads:
                 continue
+            prev = old_videos.get(name)
+            if not isinstance(prev, dict) or prev.get("channel") != cid:
+                prev = None
+            full = not (prev and prev.get("full")) and used < FULL_BUDGET
             try:
-                # 新しい50本を読む（個人ページの一覧用）。直近30日の集計はそのうちの30日以内の分で出す
-                pl = yt_get("playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 50}, key)
-                vids = [x["contentDetails"]["videoId"] for x in pl.get("items") or [] if (x.get("contentDetails") or {}).get("videoId")]
-                live = {"count": 0, "sec": 0, "views": 0}
-                video = {"count": 0, "views": 0}
-                listed = []
+                vids, token, pages = [], None, 0
+                while True:
+                    params = {"part": "contentDetails", "playlistId": uploads, "maxResults": 50}
+                    if token:
+                        params["pageToken"] = token
+                    pl = yt_get("playlistItems", params, key)
+                    pages += 1
+                    vids += [x["contentDetails"]["videoId"] for x in pl.get("items") or [] if (x.get("contentDetails") or {}).get("videoId")]
+                    token = pl.get("nextPageToken")
+                    if not full or not token or pages >= FULL_MAX_PAGES:
+                        break
+                fetched = []
                 for j in range(0, len(vids), 50):
                     vd = yt_get("videos", {"part": "contentDetails,statistics,liveStreamingDetails,snippet",
                                            "id": ",".join(vids[j:j + 50])}, key)
-                    for v in vd.get("items") or []:
-                        views = int((v.get("statistics") or {}).get("viewCount") or 0)
-                        lsd = v.get("liveStreamingDetails") or {}
-                        sn = v.get("snippet") or {}
-                        if sn.get("liveBroadcastContent") in ("live", "upcoming"):
-                            continue  # 配信中・予約中はまだ数えない
-                        dur = parse_duration((v.get("contentDetails") or {}).get("duration"))
-                        if lsd.get("actualStartTime"):
-                            st_ = datetime.fromisoformat(lsd["actualStartTime"].replace("Z", "+00:00"))
-                            en = lsd.get("actualEndTime")
-                            sec = (datetime.fromisoformat(en.replace("Z", "+00:00")) - st_).total_seconds() if en else dur
-                            listed.append({"id": v["id"], "title": sn.get("title", ""), "at": lsd["actualStartTime"],
-                                           "sec": int(max(0, sec)), "views": views, "live": True})
-                            if st_ < since:
-                                continue
-                            live["count"] += 1
-                            live["sec"] += max(0, sec)
-                            live["views"] += views
-                        else:
-                            at = sn.get("publishedAt", "")
-                            listed.append({"id": v["id"], "title": sn.get("title", ""), "at": at,
-                                           "sec": dur, "views": views, "live": False})
-                            if at < since.strftime("%Y-%m-%dT%H:%M:%SZ"):
-                                continue
-                            video["count"] += 1
-                            video["views"] += views
-                videos_out[name] = sorted(listed, key=lambda x: x["at"], reverse=True)
-                m.update({"yt_live_30d_count": live["count"], "yt_live_30d_hours": round(live["sec"] / 3600, 1),
-                          "yt_live_30d_views": live["views"], "yt_video_30d_count": video["count"],
-                          "yt_video_30d_views": video["views"]})
+                    fetched += [r for r in (video_row(v) for v in vd.get("items") or []) if r]
+                if full:
+                    used += pages * 2
+                    items = {r["id"]: r for r in fetched}
+                else:
+                    items = {r["id"]: r for r in (prev["items"] if prev else [])}
+                    items.update({r["id"]: r for r in fetched})
+                rows = sorted(items.values(), key=lambda x: x["at"], reverse=True)
+                videos_out[name] = {"channel": cid, "full": bool(full or (prev and prev.get("full"))), "items": rows}
+                live = [r for r in rows if r["live"] and r["at"] >= since]
+                video = [r for r in rows if not r["live"] and r["at"] >= since]
+                m.update({"yt_live_30d_count": len(live), "yt_live_30d_hours": round(sum(r["sec"] for r in live) / 3600, 1),
+                          "yt_live_30d_views": sum(r["views"] for r in live), "yt_video_30d_count": len(video),
+                          "yt_video_30d_views": sum(r["views"] for r in video)})
             except Exception as e:
                 print(f"[candidates] videos {name}: {e!r}", file=sys.stderr)
+    print(f"[candidates] youtube full backfill units: {used}")
     return out
 
 
@@ -222,11 +245,11 @@ def main():
     key = os.environ.get("YOUTUBE_API_KEY")
     if key:
         videos = {}
-        yt = youtube_metrics(cands, state, key, videos)
         old = {}
         if os.path.exists(VIDEOS_JSON):
             with open(VIDEOS_JSON, encoding="utf-8") as f:
                 old = json.load(f).get("players", {})
+        yt = youtube_metrics(cands, state, key, old, videos)
         names = {c["player_name"] for c in cands}
         merged = {n: v for n, v in old.items() if n in names}
         merged.update(videos)

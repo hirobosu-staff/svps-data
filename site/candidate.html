@@ -45,12 +45,16 @@
 .cdp-section { margin-top: 30px; }
 table.rank-table.cdp-table td.num, table.rank-table.cdp-table th.num { text-align: right; white-space: nowrap; }
 table.rank-table.cdp-table td.nw, table.rank-table.cdp-table th { white-space: nowrap; }
+#vidKinds { margin-bottom: 10px; }
+#vidKinds .team-select-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+table.rank-table.cdp-table td.wrap { white-space: normal; }
 .cdp-kind { font-size: 12px; font-weight: 700; color: var(--navy); }
 </style>
 <script src="common.js"></script>
 <script>
-// PS候補生の個人ページ（2026-12-27〜）。data/candidates.json（一覧と同じ）と data/candidates_detail.json
-// （数字の推移、YouTube の新しい投稿50本、ランクマッチの記録。build_site_data.py の build_candidates が作る）を読む。
+// PS候補生の個人ページ（2026-12-27〜）。data/candidates.json（一覧と同じ）と data/candidates/<id>.json
+// （数字の推移、YouTube の投稿すべて、ランクマッチの記録。build_site_data.py の build_candidates が
+// data/candidates/<id>.json に候補生ごとに作る）を読む。
 const GROUP_LABEL = { "通常": "通常選考", "女性": "女性選考", "VTuber": "VTuber" };
 const esc = s => escapeAttr(s ?? "");
 const n0 = v => v === undefined || v === null ? "-" : Math.round(v).toLocaleString("ja-JP");
@@ -81,15 +85,20 @@ async function boot() {
   const name = new URLSearchParams(location.search).get("name");
   let list, detail;
   try {
-    const [a, b] = await Promise.all([fetch("data/candidates.json"), fetch("data/candidates_detail.json")]);
-    if (!a.ok || !b.ok) throw new Error(`candidates fetch failed: ${a.status} ${b.status}`);
-    list = await a.json(); detail = await b.json();
+    const a = await fetch("data/candidates.json");
+    if (!a.ok) throw new Error(`candidates.json fetch failed: ${a.status}`);
+    list = await a.json();
   } catch (err) { app.innerHTML = loadErrorHTML(err); return; }
   const p = list.players.find(x => x.name === name);
   const back = `<a class="back-link" href="candidates.html">PS候補生の一覧に戻る</a>`;
   if (!p) { app.innerHTML = back + stateHTML("empty", "候補生が見つかりません", "一覧から選び直してください"); return; }
+  try {
+    const b = await fetch(`data/candidates/${p.id}.json`);
+    detail = b.ok ? await b.json() : null;
+  } catch (err) { detail = null; }
   document.title = `${p.name} | 候補生の詳細 | Shadowverse Premier Series 26-27 選手データ`;
-  const d = detail.players[p.name] || { series: {}, videos: [], ladder: [] };
+  const d = detail || { series: {}, videos: [], ladder: [], totals: {} };
+  const T = d.totals || {};
   const L = p.latest, links = [];
   if (p.x_handle) links.push(`<a href="https://x.com/${encodeURIComponent(p.x_handle)}" target="_blank" rel="noopener">X</a>`);
   if (p.youtube_url) links.push(`<a href="${esc(p.youtube_url)}" target="_blank" rel="noopener">YouTube</a>`);
@@ -101,15 +110,28 @@ async function boot() {
   app.innerHTML = `${back}
     <div class="detail-header"><div class="info">
       <h2>${esc(p.name)}</h2>
-      <div class="cdp-meta">${esc(p.gender || "性別を確かめている途中")}・${esc(GROUP_LABEL[p.group] || p.group)}・${esc(p.stage)}${links.join("")}</div>
+      <div class="cdp-meta">${[p.group === "VTuber" ? "" : p.gender, GROUP_LABEL[p.group] || p.group, p.stage].filter(Boolean).map(esc).join("・")}${links.join("")}</div>
     </div></div>
     <div class="quick-stats">
       <div class="quick-stat"><div class="label">Xフォロワー数</div><div class="value">${n0(L.x_followers)}</div>${delta("x_followers")}</div>
       <div class="quick-stat"><div class="label">YouTube登録者数</div><div class="value">${n0(L.youtube_subscribers)}</div>${delta("youtube_subscribers")}</div>
       <div class="quick-stat"><div class="label">直近30日の配信</div><div class="value">${L.yt_live_30d_count != null ? n0(L.yt_live_30d_count) + "回" : "-"}</div>${L.yt_live_30d_hours != null ? `<div class="cdp-meta">${L.yt_live_30d_hours.toFixed(1)}時間・${n0(L.yt_live_30d_views)}回再生</div>` : ""}</div>
       <div class="quick-stat"><div class="label">直近30日の動画</div><div class="value">${L.yt_video_30d_count != null ? n0(L.yt_video_30d_count) + "本" : "-"}</div>${L.yt_video_30d_views != null ? `<div class="cdp-meta">${n0(L.yt_video_30d_views)}回再生</div>` : ""}</div>
+      <div class="quick-stat"><div class="label">YouTube の配信の合計</div><div class="value">${T.live_count != null && vids.length ? n0(T.live_count) + "回" : "-"}</div>${vids.length ? `<div class="cdp-meta">${(T.live_hours || 0).toFixed(1)}時間・${ymd(T.first)}から</div>` : ""}</div>
       <div class="quick-stat"><div class="label">ランクマッチの最高レート</div><div class="value">${p.ladder.best ?? "-"}</div>${p.ladder.best_at ? `<div class="cdp-meta">${esc(p.ladder.best_at)}</div>` : ""}</div>
     </div>
+    ${(d.events || []).length ? `<section class="cdp-section">
+      <h2 class="stream-title">出来事</h2>
+      <div class="table-scroll"><table class="rank-table cdp-table">
+        <thead><tr><th>日付</th><th>種類</th><th>内容</th>${d.events.some(e => e.result) ? "<th>結果</th>" : ""}</tr></thead>
+        <tbody>${d.events.map(e => `<tr>
+          <td class="nw">${ymd(e.date + "T00:00:00+09:00")}</td>
+          <td class="nw"><span class="cdp-kind">${esc(e.kind)}</span></td>
+          <td class="wrap">${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}</td>
+          ${d.events.some(x => x.result) ? `<td class="nw">${esc(e.result)}</td>` : ""}
+        </tr>`).join("")}</tbody></table></div>
+      <p class="stream-note">大会の成績、番組への出演、運営からの課題、選考の結果です。本人の投稿か公式の発表で確かめたものを、手で入れています。</p>
+    </section>` : ""}
     <section class="cdp-section">
       <h2 class="stream-title">フォロワー数と登録者数の推移</h2>
       ${metrics.length ? `<div class="control-row"><div class="control-group"><label>指標</label>
@@ -119,17 +141,14 @@ async function boot() {
         : stateHTML("empty", "記録はまだありません", "毎日の取得で記録がたまります")}
     </section>
     <section class="cdp-section">
-      <h2 class="stream-title">YouTube の新しい配信と動画</h2>
-      ${vids.length ? `<div class="table-scroll"><table class="rank-table cdp-table">
-        <thead><tr><th>日付</th><th>種類</th><th>タイトル</th><th class="num">長さ</th><th class="num">再生数</th></tr></thead>
-        <tbody>${vids.map(v => `<tr>
-          <td class="nw">${ymd(v.at)}</td>
-          <td class="nw"><span class="cdp-kind">${v.live ? "配信" : "動画"}</span></td>
-          <td><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a></td>
-          <td class="num">${hm(v.sec)}</td>
-          <td class="num">${n0(v.views)}回</td>
-        </tr>`).join("")}</tbody></table></div>
-        <p class="stream-note">新しいものから最大50本です。再生数は取得した日の数字です。</p>`
+      <h2 class="stream-title">YouTube の配信と動画</h2>
+      ${vids.length ? `<div class="team-select-row" id="vidKinds">
+          <button type="button" class="team-select-btn active" data-kind="">すべて ${vids.length}本</button>
+          <button type="button" class="team-select-btn" data-kind="live">配信 ${T.live_count || 0}本</button>
+          <button type="button" class="team-select-btn" data-kind="video">動画 ${T.video_count || 0}本</button>
+        </div>
+        <div id="vidTable"></div>
+        <p class="stream-note">${d.videos_full ? "チャンネルの公開されている投稿をすべて載せています。" : "まだ新しい投稿だけです。次の取得で、さかのぼってすべて載せます。"}再生数は、その投稿を最後に取得した日の数字です。</p>`
         : stateHTML("empty", "配信と動画の記録はありません", p.youtube_url ? "毎日の取得で記録がたまります" : "YouTube のチャンネルがわかっていません")}
     </section>
     <section class="cdp-section">
@@ -141,6 +160,31 @@ async function boot() {
         <p class="stream-note">svlabo.jp のクラス別100位以内の記録です。名前で突き合わせているため、同じ名前の別の人が入っていることがあります。</p>`
         : stateHTML("empty", "100位以内の記録はありません", "svlabo.jp のクラス別100位以内に、この名前の記録はありません")}
     </section>`;
+  if (vids.length) {
+    let kind = "", all = false;
+    const draw = () => {
+      const rows = vids.filter(v => !kind || (kind === "live") === !!v.live);
+      const shown = all ? rows : rows.slice(0, 50);
+      document.getElementById("vidTable").innerHTML = `<div class="table-scroll"><table class="rank-table cdp-table">
+        <thead><tr><th>日付</th><th>種類</th><th>タイトル</th><th class="num">長さ</th><th class="num">再生数</th></tr></thead>
+        <tbody>${shown.map(v => `<tr>
+          <td class="nw">${ymd(v.at)}</td>
+          <td class="nw"><span class="cdp-kind">${v.live ? "配信" : "動画"}</span></td>
+          <td class="wrap"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a></td>
+          <td class="num">${hm(v.sec)}</td>
+          <td class="num">${n0(v.views)}回</td>
+        </tr>`).join("")}</tbody></table></div>
+        ${rows.length > shown.length ? `<button type="button" class="team-select-btn" id="vidAll" style="margin-top:10px">すべて見る</button>` : ""}`;
+      const b = document.getElementById("vidAll");
+      if (b) b.onclick = () => { all = true; draw(); };
+    };
+    document.querySelectorAll("#vidKinds button").forEach(b => b.onclick = () => {
+      kind = b.dataset.kind; all = false;
+      document.querySelectorAll("#vidKinds button").forEach(x => x.classList.toggle("active", x === b));
+      draw();
+    });
+    draw();
+  }
   if (metrics.length) {
     const sel = document.getElementById("metricSelect");
     sel.onchange = () => drawChart(d.series[sel.value]);

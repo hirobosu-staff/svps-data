@@ -287,7 +287,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `beyond.html` | BEYOND（CRランキング関連）。タブは「レート」「TOP N入り回数」「BEYOND数」。BEYOND数は同数なら**平均順位**順（前半戦と後半戦でボーダーの高さが違うため平均レートは使わない） |
 | `ranking.html` | **全項目のランキング**（2026-12-25 利用者の指示「変な項目のランキングも色々見たい」）。元データは review.json。分類（おまけは「変わった記録」）・チームで絞り込み、上位5人と全員、1位の数。項目は個人比較と同じものが自動で出る |
 | `candidates.html` | **PS候補生**（2026-12-27 利用者の指示「候補生用のページを1ページ作り、候補生の毎日の取得もルーティーンに入れる」）。名簿 `data/candidates.csv` は PS候補生のチャット（`Claude outputs/共有_PS候補生/`）が作り、こちらが写す。取得は `scripts/scrape_candidates.py`、記録は `data/candidates_history.csv`。選手一覧のページから入る |
-| `candidate.html` | **候補生の詳細**（2026-12-27 利用者の指示）。`?name=` で1人を出す。X・YouTube の推移のグラフ、YouTube の新しい配信と動画50本、ランクマッチの記録。元データは `candidates_detail.json`（`build_candidates`）。性別は名簿の gender（男性・女性）で、一覧のページは男性と女性の表を分けて出す |
+| `candidate.html` | **候補生の詳細**（2026-12-27 利用者の指示）。`?name=` で1人を出す。X・YouTube の推移のグラフ、YouTube の配信と動画のすべて（初回はさかのぼって全部取る。2026-12-27 利用者「配信の記録とかも初回は全部取れよ」）、ランクマッチの記録。元データは `candidates/<id>.json`（`build_candidates`）。一覧のページは男性・女性・VTuber の表に分けて出す（VTuber は group で分け、性別は見ない。2026-12-27 利用者「VTuberカテゴリでいい」） |
 | `common.js` | データ読み込み・集計・順位付けの共通処理。**まずここを読む**。`loadData()` は `timeseries.json` を読む（無ければ history.csv）。空・読み込み中・エラーの表示は `stateHTML()` / `loadErrorHTML()` に統一 |
 | `style.css` | 全ページ共通。末尾に `@media (max-width: 768px)` が1ブロックだけある |
 

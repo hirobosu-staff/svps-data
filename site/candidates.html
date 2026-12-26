@@ -114,7 +114,7 @@ function render() {
         <td class="cd-sub">${esc(STAGE_SHORT[p.stage] || p.stage)}</td>
         ${COLS.slice(3).map(c => `<td class="num">${fmt(c, c.get(p))}</td>`).join("")}
       </tr>`).join("");
-  const sections = [...GENDERS.map(g => [g, list.filter(p => p.gender === g)]), ["性別を確かめている途中", list.filter(p => !GENDERS.includes(p.gender))]].filter(([, ps]) => ps.length);
+  const sections = [...GENDERS.map(g => [g, list.filter(p => p.group !== "VTuber" && p.gender === g)]), ["VTuber", list.filter(p => p.group === "VTuber")]].filter(([, ps]) => ps.length);
   const tableHTML = ps => `<div class="table-scroll"><table class="rank-table cd-table">
       <thead><tr>${COLS.map(th).join("")}</tr></thead>
       <tbody>${body(ps)}</tbody>

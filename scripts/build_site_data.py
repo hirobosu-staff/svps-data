@@ -36,6 +36,7 @@ Bilibili の再生数は空（過去の配信の視聴者数が公開されて�
 bilibili_{ユーザーID} の形で、streams/{channel_id}.json もこの名前で書く。
 """
 import csv
+import hashlib
 import json
 import os
 import re
@@ -555,6 +556,7 @@ def build_candidates(out_dir):
         rows = ladder.get((c.get("svlabo_name") or "").strip() or name, [])
         best = max(rows, key=lambda r: int(r["rating"]), default=None)
         players.append({
+            "id": hashlib.sha1(name.encode("utf-8")).hexdigest()[:12],
             "name": name, "group": c.get("group", ""), "gender": (c.get("gender") or "").strip(), "stage": c.get("stage", ""),
             "x_handle": (c.get("x_handle") or "").strip().lstrip("@"),
             "youtube_url": c.get("youtube_url", ""), "twitch_url": c.get("twitch_url", ""),
@@ -565,25 +567,41 @@ def build_candidates(out_dir):
                        "best_at": f"{best['period']} {best['class']} {best['rank']}位" if best else ""},
         })
     write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
-    # 個人ページ（site/candidate.html）用: 数字の推移、新しい投稿、ランクマッチの記録（2026-12-27〜）
+    # 個人ページ（site/candidate.html）用: 数字の推移、YouTube の投稿すべて、ランクマッチの記録（2026-12-27〜）。
+    # 投稿が多いので候補生ごとに data/candidates/<id>.json に分ける（id は名前の sha1 の先頭12文字。candidates.json にも入れる）
     videos = {}
     vpath = os.path.join(DATA_DIR, "candidates_videos.json")
     if os.path.exists(vpath):
         with open(vpath, encoding="utf-8") as f:
             videos = json.load(f).get("players", {})
     order = {p_: i for i, p_ in enumerate(periods)}
-    detail = {}
-    for c in cands:
-        name = c["player_name"].strip()
+    # 手で入れる出来事（大会・番組・課題・選考）。PS候補生のチャットが作る data/candidate_events.csv。note はサイトに出さない
+    events = defaultdict(list)
+    epath = os.path.join(DATA_DIR, "candidate_events.csv")
+    if os.path.exists(epath):
+        with open(epath, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                if (r.get("player_name") or "").strip() and (r.get("date") or "").strip():
+                    events[r["player_name"].strip()].append({k: (r.get(k) or "").strip() for k in ("date", "kind", "title", "result", "url")})
+    for c, pl in zip(cands, players):
+        name = pl["name"]
         h = hist.get(name, {})
         rows = ladder.get((c.get("svlabo_name") or "").strip() or name, [])
-        detail[name] = {
+        v = videos.get(name) or {}
+        items = v.get("items", []) if isinstance(v, dict) else v
+        lives = [x for x in items if x.get("live")]
+        write_json(os.path.join(out_dir, "candidates", pl["id"] + ".json"), {
+            "updated": updated,
             "series": {m: [[d, h[m][d]] for d in sorted(h[m])] for m in ("x_followers", "youtube_subscribers") if m in h},
-            "videos": videos.get(name, []),
+            "videos": items,
+            "videos_full": bool(isinstance(v, dict) and v.get("full")),
+            "totals": {"live_count": len(lives), "live_hours": round(sum(x.get("sec", 0) for x in lives) / 3600, 1),
+                       "video_count": len(items) - len(lives),
+                       "first": min((x["at"] for x in items if x.get("at")), default="")},
             "ladder": [{"period": r["period"], "class": r["class"], "rank": int(r["rank"]), "rating": int(r["rating"])}
                        for r in sorted(rows, key=lambda r: (order.get(r["period"], 99), int(r["rank"])))],
-        }
-    write_json(os.path.join(out_dir, "candidates_detail.json"), {"updated": updated, "players": detail})
+            "events": sorted(events.get(name, []), key=lambda e: e["date"], reverse=True),
+        })
     return len(players)
 
 
