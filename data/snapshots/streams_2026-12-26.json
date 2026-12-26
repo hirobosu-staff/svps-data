@@ -144,10 +144,10 @@
       },
       "智念せいら": {
         "listed": 28,
-        "new": 1
+        "new": 0
       }
     },
-    "watch_fetched": 9,
+    "watch_fetched": 8,
     "watch_failed": {
       "status_ERROR": 1
     },
