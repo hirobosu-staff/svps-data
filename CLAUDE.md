@@ -284,6 +284,7 @@ Chrome のウィンドウリサイズでは viewport が変わらず確認にな
 | `compare.html` | 比較表。`<body class="wide">` で横幅 1560px |
 | `beyond.html` | BEYOND（CRランキング関連）。タブは「レート」「TOP N入り回数」「BEYOND数」。BEYOND数は同数なら**平均順位**順（前半戦と後半戦でボーダーの高さが違うため平均レートは使わない） |
 | `ranking.html` | **全項目のランキング**（2026-12-25 利用者の指示「変な項目のランキングも色々見たい」）。元データは review.json。分類（おまけは「変わった記録」）・チームで絞り込み、上位5人と全員、1位の数。項目は個人比較と同じものが自動で出る |
+| `candidates.html` | **PS候補生**（2026-12-27 利用者の指示「候補生用のページを1ページ作り、候補生の毎日の取得もルーティーンに入れる」）。名簿 `data/candidates.csv` は PS候補生のチャット（`Claude outputs/共有_PS候補生/`）が作り、こちらが写す。取得は `scripts/scrape_candidates.py`、記録は `data/candidates_history.csv`。選手一覧のページから入る |
 | `common.js` | データ読み込み・集計・順位付けの共通処理。**まずここを読む**。`loadData()` は `timeseries.json` を読む（無ければ history.csv）。空・読み込み中・エラーの表示は `stateHTML()` / `loadErrorHTML()` に統一 |
 | `style.css` | 全ページ共通。末尾に `@media (max-width: 768px)` が1ブロックだけある |
 

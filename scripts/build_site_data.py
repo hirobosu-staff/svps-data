@@ -509,6 +509,65 @@ def build_initiatives(out_dir):
     return len(src.get("items", []))
 
 
+def build_candidates(out_dir):
+    """PS候補生のページ（site/candidates.html）の元データ candidates.json を作る（2026-12-27〜）。
+    名簿は data/candidates.csv、毎日の数字は data/candidates_history.csv（scripts/scrape_candidates.py）、
+    ランクマッチは data/svlabo_leaderboards.csv（svlabo_name か名前で突き合わせる）。"""
+    path = os.path.join(DATA_DIR, "candidates.csv")
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        cands = [r for r in csv.DictReader(f) if (r.get("player_name") or "").strip()]
+    hist = defaultdict(lambda: defaultdict(dict))  # name -> metric -> date -> value
+    hpath = os.path.join(DATA_DIR, "candidates_history.csv")
+    if os.path.exists(hpath):
+        with open(hpath, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                try:
+                    hist[r["player_name"]][r["metric"]][r["date"]] = float(r["value"])
+                except ValueError:
+                    pass
+    ladder = defaultdict(list)
+    periods = []
+    lpath = os.path.join(DATA_DIR, "svlabo_leaderboards.csv")
+    if os.path.exists(lpath):
+        with open(lpath, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                ladder[r["player_name"]].append(r)
+                if r["period"] not in periods:
+                    periods.append(r["period"])  # 新しい期間が先
+    recent = periods[:4]
+    updated = ""
+    players = []
+    for c in cands:
+        name = c["player_name"].strip()
+        h = hist.get(name, {})
+        latest, delta = {}, {}
+        for metric, by_date in h.items():
+            ds = sorted(by_date)
+            latest[metric] = by_date[ds[-1]]
+            updated = max(updated, ds[-1])
+            if metric in ("x_followers", "youtube_subscribers") and len(ds) > 1:
+                last = datetime.strptime(ds[-1], "%Y-%m-%d")
+                base = [d for d in ds if d <= (last - timedelta(days=30)).strftime("%Y-%m-%d")]
+                d0 = base[-1] if base else ds[0]
+                delta[metric] = {"value": by_date[ds[-1]] - by_date[d0], "from": d0}
+        rows = ladder.get((c.get("svlabo_name") or "").strip() or name, [])
+        best = max(rows, key=lambda r: int(r["rating"]), default=None)
+        players.append({
+            "name": name, "group": c.get("group", ""), "stage": c.get("stage", ""),
+            "x_handle": (c.get("x_handle") or "").strip().lstrip("@"),
+            "youtube_url": c.get("youtube_url", ""), "twitch_url": c.get("twitch_url", ""),
+            "source_url": c.get("source_url", ""),
+            "latest": latest, "delta30": delta,
+            "ladder": {"recent": sum(1 for r in rows if r["period"] in recent), "all": len(rows),
+                       "best": int(best["rating"]) if best else None,
+                       "best_at": f"{best['period']} {best['class']} {best['rank']}位" if best else ""},
+        })
+    write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
+    return len(players)
+
+
 def main():
     if len(sys.argv) != 2:
         print("usage: python build_site_data.py <output dir>", file=sys.stderr)
@@ -523,6 +582,7 @@ def main():
     contrib_players = write_contribution(out_dir)
     n_events = build_chart_events(out_dir)
     build_initiatives(out_dir)
+    build_candidates(out_dir)
     build_contribution_history(out_dir)
     from build_review import build as build_review  # 同じ scripts/ にある（個人比較 review.html の元データ）
     build_review(out_dir)

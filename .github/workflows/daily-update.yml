@@ -171,6 +171,15 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
 
+      - name: Scrape PS candidates
+        # PS候補生（data/candidates.csv）の X フォロワー・YouTube の登録者と直近30日の配信・動画（2026-12-27〜）。
+        # PS選手のデータとは別の data/candidates_history.csv に書く。失敗しても前の日までの記録は残る（scrape_candidates.py 参照）
+        working-directory: scripts
+        run: python scrape_candidates.py
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
       - name: Fetch player photos
         # 選手写真はほぼ変化しない（新規参戦選手が出た時くらい）ので毎日実行する意味が無い。
         # 月1回、月初(UTC換算で1日)だけ実行する。

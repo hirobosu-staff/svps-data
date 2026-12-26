@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PS候補生 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="Shadowverse Premier Series 27-28 の候補生の X・YouTube・配信・ランクマッチの記録。毎日更新。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PS候補生 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="Shadowverse Premier Series 27-28 の候補生の X・YouTube・配信・ランクマッチの記録。毎日更新。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/candidates.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn active" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn" href="ranking.html">ランキング</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">CANDIDATES</p><p class="page-head__ja">PS候補生</p></div></div>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<style>
+/* このページだけの見た目 */
+.cd-links { font-size: 12px; margin-top: 2px; }
+.cd-links a { margin-right: 8px; }
+.cd-sub { font-size: 12px; color: var(--text-muted); }
+table.rank-table.cd-table td.num, table.rank-table.cd-table th.num { text-align: right; white-space: nowrap; }
+table.rank-table.cd-table td.nm { white-space: nowrap; }
+.cd-up { color: #047857; }
+.cd-down { color: #b91c1c; }
+.cd-controls .team-select-row { margin-bottom: 10px; }
+.cd-controls input { width: min(320px, 100%); }
+.cd-controls .team-select-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+table.rank-table.cd-table td.cd-sub { white-space: nowrap; }
+</style>
+<script src="common.js"></script>
+<script>
+// PS候補生のページ（2026-12-27〜）。名簿は data/candidates.csv（PS候補生のチャットが作る）、
+// 毎日の数字は scripts/scrape_candidates.py が data/candidates_history.csv に書き、build_site_data.py が data/candidates.json にまとめる。
+// 配信の列は直近30日。ランクマッチは svlabo.jp の記録（直近4期間の100位以内の回数と、記録のある全期間の最高レート）。
+const state = { group: "", q: "", sort: "x", desc: true };
+let CD = null;
+const esc = s => escapeAttr(s ?? "");
+const num = v => v === undefined || v === null ? null : Number(v);
+const COLS = [
+  { key: "name", label: "名前", get: p => p.name, str: true },
+  { key: "group", label: "区分", get: p => p.group, str: true },
+  { key: "stage", label: "段階", get: p => p.stage, str: true },
+  { key: "x", label: "Xフォロワー", get: p => num(p.latest.x_followers), unit: "人" },
+  { key: "xd", label: "Xの増加", get: p => p.delta30.x_followers ? p.delta30.x_followers.value : null, unit: "人", delta: true },
+  { key: "yt", label: "YouTube登録者", get: p => num(p.latest.youtube_subscribers), unit: "人" },
+  { key: "ytd", label: "YouTubeの増加", get: p => p.delta30.youtube_subscribers ? p.delta30.youtube_subscribers.value : null, unit: "人", delta: true },
+  { key: "lc", label: "配信回数", get: p => num(p.latest.yt_live_30d_count), unit: "回" },
+  { key: "lh", label: "配信時間", get: p => num(p.latest.yt_live_30d_hours), unit: "時間", dec: 1 },
+  { key: "lv", label: "配信の再生数", get: p => num(p.latest.yt_live_30d_views), unit: "回" },
+  { key: "vv", label: "動画の再生数", get: p => num(p.latest.yt_video_30d_views), unit: "回" },
+  { key: "lad", label: "100位以内", get: p => p.ladder.recent, unit: "回" },
+  { key: "best", label: "最高レート", get: p => p.ladder.best, unit: "" },
+];
+function fmt(c, v) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "-";
+  const s = c.dec ? v.toFixed(c.dec) : Math.round(v).toLocaleString("ja-JP");
+  if (c.delta) return `<span class="${v > 0 ? "cd-up" : v < 0 ? "cd-down" : ""}">${v > 0 ? "+" : ""}${s}</span>`;
+  return s + c.unit;
+}
+function linksHTML(p) {
+  const ls = [];
+  if (p.x_handle) ls.push(`<a href="https://x.com/${encodeURIComponent(p.x_handle)}" target="_blank" rel="noopener">X</a>`);
+  if (p.youtube_url) ls.push(`<a href="${esc(p.youtube_url)}" target="_blank" rel="noopener">YouTube</a>`);
+  if (p.twitch_url) ls.push(`<a href="${esc(p.twitch_url)}" target="_blank" rel="noopener">Twitch</a>`);
+  return ls.length ? `<div class="cd-links">${ls.join("")}</div>` : "";
+}
+function render() {
+  const app = document.getElementById("app");
+  const groups = [...new Set(CD.players.map(p => p.group).filter(Boolean))];
+  const q = state.q.trim().toLowerCase();
+  const list = CD.players.filter(p => (!state.group || p.group === state.group) && (!q || p.name.toLowerCase().includes(q) || (p.x_handle || "").toLowerCase().includes(q)));
+  const col = COLS.find(c => c.key === state.sort) || COLS[3];
+  list.sort((a, b) => {
+    const va = col.get(a), vb = col.get(b);
+    if (col.str) return (state.desc ? -1 : 1) * String(va).localeCompare(String(vb), "ja");
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
+    return state.desc ? vb - va : va - vb;
+  });
+  const gbtn = (g, label) => `<button type="button" class="team-select-btn${state.group === g ? " active" : ""}" data-group="${esc(g)}">${esc(label)}</button>`;
+  const th = c => `<th class="${c.str ? "" : "num "}sortable${state.sort === c.key ? " active" : ""}" data-sort="${c.key}">${c.label}<span class="sort-arrow">${state.sort === c.key ? (state.desc ? "▼" : "▲") : "▼"}</span></th>`;
+  app.innerHTML = `
+    <div class="team-select-row" style="margin-bottom:14px;">
+      <a class="team-select-btn" href="players.html">PS選手</a>
+      <a class="team-select-btn active" href="candidates.html">PS候補生</a>
+    </div>
+    <div class="cd-controls">
+      <div class="team-select-row" id="cdGroups">${gbtn("", "すべて")}${groups.map(g => gbtn(g, g)).join("")}</div>
+      <input type="search" id="cdSearch" placeholder="名前・X の ID で絞り込み" value="${esc(state.q)}">
+      <span class="player-filter__count">${list.length}人</span>
+    </div>
+    <h2 class="stream-title" style="margin-top:18px">候補生の一覧</h2>
+    <p class="stream-note">増加・配信回数・配信時間・配信と動画の再生数は、直近30日です。配信と動画は YouTube の分です。100位以内は、ランクマッチのクラス別100位以内に入った回数（直近4期間）です。データの日付 ${esc(CD.updated || "-")}</p>
+    <div class="table-scroll"><table class="rank-table cd-table">
+      <thead><tr>${COLS.map(th).join("")}</tr></thead>
+      <tbody>${list.map(p => `<tr>
+        <td class="nm"><b>${esc(p.name)}</b>${linksHTML(p)}</td>
+        <td>${esc(p.group)}</td>
+        <td class="cd-sub">${esc(p.stage)}</td>
+        ${COLS.slice(3).map(c => `<td class="num">${fmt(c, c.get(p))}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="stream-note" style="margin-top:14px">候補生の名簿は、公式の発表・番組、本人の投稿、有志のまとめから作っています。X と YouTube の数字は毎日自動で取っています。Twitch の数字はまだ取っていません。最高レートは、記録のある全期間のクラス別100位以内の記録の中の最高です。</p>`;
+  app.querySelectorAll("#cdGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
+  app.querySelectorAll("th.sortable").forEach(h => h.onclick = () => {
+    const k = h.dataset.sort;
+    if (state.sort === k) state.desc = !state.desc; else { state.sort = k; state.desc = !(COLS.find(c => c.key === k) || {}).str; }
+    save(); render();
+  });
+  const s = document.getElementById("cdSearch");
+  s.oninput = () => { state.q = s.value; save(); render(); const n = document.getElementById("cdSearch"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+}
+function save() {
+  const p = new URLSearchParams();
+  if (state.group) p.set("group", state.group);
+  if (state.q) p.set("q", state.q);
+  history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+}
+async function boot() {
+  try {
+    const r = await fetch("data/candidates.json");
+    if (!r.ok) throw new Error(`candidates.json fetch failed: ${r.status}`);
+    CD = await r.json();
+  } catch (err) {
+    document.getElementById("app").innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const p = new URLSearchParams(location.search);
+  state.group = p.get("group") || "";
+  state.q = p.get("q") || "";
+  render();
+}
+boot();
+</script>
+</body>
+</html>

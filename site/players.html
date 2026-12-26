@@ -160,6 +160,10 @@ async function boot() {
   filters.query = params.get("q") || "";
 
   app.innerHTML = `
+    <div class="team-select-row" style="margin-bottom:14px;">
+      <a class="team-select-btn active" href="players.html">PS選手</a>
+      <a class="team-select-btn" href="candidates.html">PS候補生</a>
+    </div>
     <div class="player-filter">
       <div class="team-select-row" id="teamChips"></div>
       <div class="player-filter__search">

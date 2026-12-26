@@ -26,6 +26,7 @@ svps-tracker/
 │   │                             詳細は「配信分析について」参照）
 │   ├── scrape_ps_results.py    ps.shadowverse-wb.com から PS戦績（個人） を取得（毎日自動）
 │   ├── scrape_youtube.py       各選手のYouTubeチャンネル登録者数を取得（毎日自動、API/スクレイピング併用）
+│   ├── scrape_candidates.py    PS候補生（data/candidates.csv）の X・YouTube を取得し data/candidates_history.csv に書く（毎日自動）
 │   ├── scrape_player_images.py ps.shadowverse-wb.comから選手写真を取得（毎日自動。既にある選手はスキップ）
 │   ├── scrape_result.py        チーム順位（result.json）を公式サイトの試合スコアから集計（毎日自動。詳細は「チーム順位について」参照）
 │   ├── scrape_schedule.py      シーズン全体の日程（schedule.csv）を公式サイトから取得（毎日自動。詳細は「日程について」参照）
@@ -417,6 +418,16 @@ python scrape_svlabo_battle_details.py \
 - 選手詳細ページと個人比較ページには、脱退した日とチームの発表へのリンクを出す。貢献度のグラフはその選手の行を薄くする
 - 年表には `data/team_timeline.json` に脱退の出来事（kind は player）を足す
 - 貢献度の計算やチームの平均はそのまま（記録として残す）
+
+## PS候補生（candidates.html、2026-12-27〜）
+
+PS 27-28 の候補生の X・YouTube・ランクマッチの記録を毎日集めて1ページに出す。PS選手のデータとは別のファイルにする。
+
+- 名簿: `data/candidates.csv`（player_name, group〔通常・女性・VTuber〕, stage, x_handle, youtube_url, twitch_url, svlabo_name, source_url, note）。PS候補生のチャットが `Claude outputs/共有_PS候補生/PS候補生/candidates.csv` を作り、こちらで写す
+- 毎日の取得: `scripts/scrape_candidates.py`（daily-update.yml の「Scrape PS candidates」）。X のフォロワー（FxTwitter）、YouTube の登録者と直近30日のライブ配信の回数・時間・再生数、投稿動画の本数・再生数（YouTube Data API。1人1日3〜4ユニット）。`data/candidates_history.csv`（date, player_name, metric, value）に書き、同じ日の行は置き換える。@ の URL のチャンネルIDは `data/candidates_state.json` に覚える
+- ページの元データ: `build_site_data.py` の `build_candidates` が `candidates.json` を作る（最新の値、30日の増加、svlabo.jp の記録から直近4期間の100位以内の回数と最高レート）
+- 入口: 選手一覧のページの上の「PS候補生」。ナビには入れていない
+- Twitch はまだ取らない（TwitchTracker は Actions から読めない）。評価（点）は付けない
 
 ## 自分で起こした企画（data/player_initiatives.json）
 
