@@ -396,7 +396,7 @@ function renderStreamAnalysis(container, player, allStreams, color) {
   }
   const oldest = mine.reduce((a, s) => s.start_at < a ? s.start_at : a, mine[0].start_at);
   const oldestJst = toJst(oldest);
-  const optionLabel = p => p.id === "all" ? `全期間（${oldestJst.getUTCFullYear()}年${oldestJst.getUTCMonth() + 1}月〜）` : p.label;
+  const optionLabel = p => p.id === "all" ? `${oldestJst.getUTCFullYear()}年${oldestJst.getUTCMonth() + 1}月以降すべて` : p.label;
   container.innerHTML = `
     <h2 class="stream-title">配信分析</h2>
     <div class="control-row">

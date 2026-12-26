@@ -156,7 +156,7 @@ async function boot() {
         ${player.youtube_url ? `<a href="${player.youtube_url}" target="_blank" rel="noopener" style="font-size:12px;">YouTube</a>` : ""}
       </div>
       <div class="quick-stat">
-        <div class="label">配信時間（7月11日のPS開幕から）</div>
+        <div class="label">PS開幕からの配信時間</div>
         <div class="value">${recentStreamSec != null ? fmtNum(Math.round(recentStreamSec / 360) / 10) + "h" : "-"}</div>
         <a href="#streamAnalysis" style="font-size:12px;">配信分析を見る</a>
       </div>
@@ -178,7 +178,7 @@ async function boot() {
           <select id="metricSelect">${metrics.map(m => `<option value="${m}">${metricLabel(m)}</option>`).join("")}</select>
         </div>
         <a href="compare.html" style="font-size:13px;">比較する</a>
-        <a href="review.html?name=${encodeURIComponent(player.player_name)}" style="font-size:13px;">個人比較（得意な項目・苦手な項目）</a>
+        <a href="review.html?name=${encodeURIComponent(player.player_name)}" style="font-size:13px;">個人比較</a>
       </div>
       <div class="chart-box"><canvas id="chart"></canvas></div>
     ` : stateHTML("empty", "この選手の推移データはまだありません")}

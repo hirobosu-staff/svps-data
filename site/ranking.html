@@ -41,6 +41,8 @@
 @media (max-width: 768px) {
   .mr-grid { grid-template-columns: 1fr; }
   .rk-controls .team-select-btn { padding: 6px 9px; }
+  .mr-card td.v { white-space: normal; }
+  .rk-firsts td.v { white-space: nowrap; }
 }
 </style>
 </head>
@@ -76,7 +78,7 @@
 const REVIEW_URL = "data/review.json";
 const TOP_N = 5;
 const TOP_MAX_ROWS = 8;
-const GROUP_LABEL = { "おまけ": "変わった記録（おまけ）" };
+const GROUP_LABEL = { "おまけ": "変わった記録" };
 const TEAM_TAG = { "Crazy Raccoon": "CR", "ZETA DIVISION": "ZETA", "DetonatioN FocusMe": "DFM", "VARREL": "VRL", "MURASH GAMING": "MRG", "REJECT": "RC", "RIDDLE ORDER": "RDL", "レバンガ北海道": "LVH" };
 const TEAM_ORDER = ["CR", "ZETA", "DFM", "VRL", "MRG", "RC", "RDL", "LVH"];
 let RV = null;
@@ -125,7 +127,7 @@ function cardHTML(it) {
   return `<div class="mr-card" data-key="${esc(it.key)}">
     <h3>${esc(it.label)}</h3>
     <table><tbody>${top.map(r => rowHTML(it, r)).join("")}</tbody></table>
-    ${rest.length || zero.length ? `<details><summary>全員を見る（${rows.length}人${zero.length ? `、記録なし${zero.length}人` : ""}）</summary>
+    ${rest.length || zero.length ? `<details><summary>全員を見る</summary>
       <table><tbody>${rest.map(r => rowHTML(it, r)).join("")}</tbody></table>
       ${zero.length ? `<p class="rk-sub">記録なし: ${zero.map(esc).join("、")}</p>` : ""}
     </details>` : ""}
@@ -160,13 +162,13 @@ function render() {
     <div class="rk-controls">
       <p class="rk-label">分類</p>
       <div class="team-select-row" id="rkGroups">${gbtn("", "すべて")}${groups.map(g => gbtn(g, GROUP_LABEL[g] || g)).join("")}</div>
-      <p class="rk-label">チーム（選ぶと、そのチームの中の順位になります）</p>
+      <p class="rk-label">チーム</p>
       <div class="team-select-row" id="rkTeams">${tbtn("", "すべて")}${teams.map(t => tbtn(t, t)).join("")}</div>
       <input type="search" class="rk-search" id="rkSearch" placeholder="項目の名前で絞り込み" value="${esc(state.q)}">
     </div>
     ${firstsHTML(items)}
     ${shown || stateHTML("empty", "当てはまる項目がありません", "分類や絞り込みの言葉を変えてください")}
-    <p class="rk-note">データの日付 ${esc(RV.updated)}。項目と数字は個人比較と同じです。同じ値の選手は同じ順位で「タイ」と付けています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目は、0 の選手を順位から外し「記録なし」としています。選手名を押すと選手詳細が開きます。月ごとの順位は<a href="monthly.html">月間指標ランキング</a>、配信1本ごとの順位は<a href="streams.html">配信ランキング</a>にあります。</p>`;
+    <p class="rk-note">データの日付 ${esc(RV.updated)}。項目と数字は個人比較と同じです。チームを選ぶと、そのチームの中の順位になります。同じ値の選手は同じ順位で「タイ」と付けています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目は、0 の選手を順位から外し「記録なし」としています。選手名を押すと選手詳細が開きます。月ごとの順位は<a href="monthly.html">月間指標ランキング</a>、配信1本ごとの順位は<a href="streams.html">配信ランキング</a>にあります。</p>`;
   app.querySelectorAll("#rkGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
   app.querySelectorAll("#rkTeams button").forEach(b => b.onclick = () => { state.team = b.dataset.team; save(); render(); });
   const s = document.getElementById("rkSearch");

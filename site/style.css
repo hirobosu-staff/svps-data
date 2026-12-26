@@ -788,7 +788,7 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   /* --- 通算成績表 --- */
   #leaderboardTableWrap { overflow-x: auto; }
   #leaderboardTableWrap th:nth-child(1), #leaderboardTableWrap td:nth-child(1) { width: 26px; }
-  #leaderboardTableWrap th:nth-child(2), #leaderboardTableWrap td:nth-child(2) { width: 30px; }
+  #leaderboardTableWrap th:nth-child(2), #leaderboardTableWrap td:nth-child(2) { width: 46px; }  /* 見出しの「チーム」が隣の「選手」に重なっていたので広げた（2026-12-26） */
   #leaderboardTableWrap th:nth-child(4), #leaderboardTableWrap td:nth-child(4) { width: 72px; }
   #leaderboardTableWrap th:nth-child(5), #leaderboardTableWrap td:nth-child(5) { width: 46px; }
 

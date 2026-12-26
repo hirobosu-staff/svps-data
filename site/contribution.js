@@ -32,7 +32,7 @@
   // 項目ごとの点は、選手ごとの「点数の計算」の表で分けて出す
   // 色合いは分類をまとめる前の色を使う（2026-12-25 利用者の指示。各分類の中心の項目の色: PS・配信・大会加点・ランクマッチ・チーム活動・note）
   const COL = { comp: "#2A78D6", send: "#EB6834", tour: "#0D366B", lad: "#D55181", act: "#2BA3B8", etc: "#8B5CC9", adj: "#8A8F98", muted: "#C9C8C2", ink: "#1F1E1D", sub: "#6B6A66" };
-  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["大会", COL.tour], ["ランクマッチ", COL.lad], ["活動（主催を含む）", COL.act], ["その他（note・表彰・補正）", COL.etc]];
+  const LEGEND = [["PS", COL.comp], ["配信", COL.send], ["大会", COL.tour], ["ランクマッチ", COL.lad], ["活動", COL.act], ["その他", COL.etc]];
   // チーム活動・チーム横断の点数（参加件数を、最多の選手を満点にして対数で比べる。2026-12-08〜）
   const actPts = (n, max, w) => n > 0 && max > 0 ? w * Math.log(1 + n) / Math.log(1 + max) : 0;
 
@@ -189,7 +189,7 @@
     s += `<text x="40" y="32" font-size="17" fill="${COL.ink}">チームの貢献度は ${esc(teams[0].t)} が最高</text>`;
     s += `<text x="40" y="56" fill="${COL.sub}">所属選手の合計点の平均に、チームの補正を足した点。${esc(META.progress)}終了時点</text>`;
     s += `<text x="40" y="78" fill="${COL.sub}" font-size="12">全選手の平均は ${all.toFixed(1)} 点</text>`;
-    const legend = [["所属選手の平均", COL.comp], ["チームの活動（チーム活動・チーム横断）", COL.act]].concat(teams.some(t => t.mp) ? [["その他の補正", COL.adj]] : []);
+    const legend = [["所属選手の平均", COL.comp], ["チームの活動", COL.act]].concat(teams.some(t => t.mp) ? [["その他の補正", COL.adj]] : []);
     let lx = 40;
     legend.forEach(([t, c]) => { s += `<rect x="${lx}" y="90" width="12" height="12" fill="${c}"/><text x="${lx + 18}" y="100" fill="${COL.sub}" font-size="12">${t}</text>`; lx += 18 + t.length * 12 + 18; });
     teams.forEach((t, i) => {
@@ -212,7 +212,7 @@
       [COL.comp, "PS", "公式戦の個人戦（バトル1〜3）の勝敗", `勝ち数と、試合数で補正した勝率から出す。一番高い選手が${n(W.C)}点`],
       [COL.send, "配信", "ライブ配信、投稿動画、ショート動画の再生数", `ライブの合計${n(W.LT)}点、ライブ1本あたり（中央値）${n(W.LM)}点、投稿動画${n(W.V)}点、ショート${n(VS())}点。Twitch・Bilibili も換算して入れる`],
       [COL.tour, "大会", "公式戦以外の大会、WGP予選、世界大会の成績", `大会は優勝${n(W.win)}点・準優勝${n(W.second)}点・3位${n(W.third)}点・ベスト8 ${n(W.top8)}点。WGP予選は優勝${n(W.Q1)}点から。世界大会は優勝${n(W.G1)}点から`],
-      [COL.lad, "ランクマッチ", "各クラスの100位以内に入った回数、全ビヨンド", `7月以降の回数で、一番多い選手が${n(W.L)}点。全ビヨンド（1つの期間で7クラスすべて100位以内）は1回${n(W.FBP)}点`],
+      [COL.lad, "ランクマッチ", "各クラスの100位以内に入った回数、全ビヨンド", `7月以降の回数で、一番多い選手が${n(W.L)}点。1つの期間で7クラスすべて100位以内に入る全ビヨンドは1回${n(W.FBP)}点`],
       [COL.act, "活動", "チームの活動、他チームとの活動、大会の主催、海外の選手の母国での活動", `チーム活動は最大${n(W.TI)}点、他チームとの配信や外部大会のコーチ・解説は最大${n(W.X)}点、自分で開いた大会・リーグは1件${n(W.OR)}点。海外の選手は母国での配信と出演も入れる`],
       [COL.etc, "その他", "公式の表彰、note の記事", `プロモーションスター賞${n(W.P)}点、ベストバウト賞${n(W.B)}点、note は最大${n(W.N)}点`],
     ];
@@ -419,7 +419,7 @@
       <h2 class="contrib-title">貢献度</h2>
       <div class="quick-stats">
         <div class="quick-stat">
-          <div class="label">貢献度（${esc(META.progress)}終了時点）</div>
+          <div class="label">${esc(META.progress)}終了時点の貢献度</div>
           <div class="value">${x.total.toFixed(1)}点</div>
           <div class="contrib-rank">${DATA.length}名中${pos.get(r.p)}位</div>
           <a href="contribution.html" style="font-size:12px;">ランキングを見る</a>

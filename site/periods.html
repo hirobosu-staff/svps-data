@@ -261,7 +261,7 @@ async function boot() {
     <p class="stream-note">現PS選手の配信量を、Shadowverse: Worlds Beyond のリリースからPSの発表まで（平常時）、PS発表から入団まで（選考期間）、入団後（プロ入り後）に分けて比べます。選考の前から配信を続けていたか、選考期間だけ増やしたかを見るためのページです。</p>
     ${periodsHTML()}
     <div class="control-row" style="margin-top:16px;">
-      ${selectHTML("pMode", "区切り方", [["player", "選手ごと（平常時・選考期間・プロ入り後）"], ["fixed", "共通の日付（4区間）"]], state.mode)}
+      ${selectHTML("pMode", "区切り方", [["player", "選手ごとの3期間"], ["fixed", "共通の日付の4区間"]], state.mode)}
       ${selectHTML("pMetric", "指標", METRICS.map(m => [m.id, m.label]), state.metric)}
       ${selectHTML("pRoute", "入団", [["", "全員"], ["draft", "ドラフト会議（4/3）"], ["final_draft", "最終ドラフト（6/21）"]], state.route)}
       ${selectHTML("pTeam", "チーム", [["", "すべて"]].concat(teams.map(t => [t.tag, t.name])), state.team)}

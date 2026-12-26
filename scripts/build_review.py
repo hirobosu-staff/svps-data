@@ -395,7 +395,7 @@ def build(out_dir, contribution=None):
         ta, tamax = cp.get("ta", 0) or 0, (contribution.get("K") or {}).get("tamax") or 1
         if "TI" in W:  # 2026-12-25〜: 参加件数を対数で比べる元の式（貢献度と同じ）
             p["team_act"] = round(W["TI"] * math.log(1 + ta) / math.log(1 + tamax), 2) if ta else 0
-            p["team_act_text"] = f"{ta}件（うち開いた{tah}件）"
+            p["team_act_text"] = f"{ta}件・開いた{tah}件"
         else:
             p["team_act"] = round(W.get("TP", 2) * tar + (W.get("TH", 1) * math.log(1 + tah) / math.log(1 + tahmax) if tah else 0), 2)
             p["team_act_text"] = f"出た割合 {round(tar * 100)}%、開いた{tah}件"
