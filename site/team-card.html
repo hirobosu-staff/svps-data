@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>チーム成績の画像（詳細版） | Shadowverse Premier Series 26-27 選手データ</title>
-<meta name="description" content="チーム成績の画像（詳細版）。">
+<title>チーム成績の詳細画像 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="チーム成績の詳細画像。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="チーム成績の画像（詳細版） | Shadowverse Premier Series 26-27 選手データ">
-<meta property="og:description" content="チーム成績の画像（詳細版）。">
+<meta property="og:title" content="チーム成績の詳細画像 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="チーム成績の詳細画像。">
 <meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/team-card.html">
 <meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
       <a class="nav-btn" href="beyond.html">BEYOND</a>
     </nav>
 </header>
-<div class="page-head"><div class="page-head__in"><p class="page-head__en">TEAM CARD</p><p class="page-head__ja">チーム成績の画像（詳細版）</p></div></div>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">TEAM CARD</p><p class="page-head__ja">チーム成績の画像</p></div></div>
 <main id="app">
   <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
 </main>
@@ -127,7 +127,7 @@ async function boot() {
   current = param === "standings" || D.standings.some(t => t.team_tag === param) ? param : "standings";
 
   app.innerHTML = `
-    <div class="detail-header"><div class="info"><h2>チーム成績の画像（詳細版）</h2></div>
+    <div class="detail-header"><div class="info"><h2>チーム成績の詳細画像</h2></div>
       <a class="team-card-link" href="team-summary.html?team=${encodeURIComponent(current)}">まとめ版の画像</a>
       <a class="team-card-link team-card-link--next" href="team.html">チーム戦績に戻る</a></div>
     <p class="team-card-lead">順位表と各チームの成績を画像にしています。数字はチーム戦績のページと同じ集計です。</p>

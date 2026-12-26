@@ -71,7 +71,7 @@ body.wide main { max-width: 1560px; }
   border-radius: 10px; font-size: 13px; margin-bottom: 16px;
 }
 .team-badge {
-  display: inline-block; font-size: 11px; font-weight: 600; color: #fff;
+  display: inline-block; font-size: 12px; font-weight: 600; color: #fff;
   padding: 2px 8px; border-radius: 999px; letter-spacing: .02em;
 }
 .team-logo {
@@ -80,7 +80,7 @@ body.wide main { max-width: 1560px; }
 /* matches.html・rounds.html共通: 勝敗バッジと「アイコン+テキスト」を横並びにするための小さいヘルパー。
    tdに直接display:flexを当てるとtable-cellのレイアウトが崩れる不具合があったため、
    td内側のspanにflexを当てる使い方を前提にしている（td直下では使わない）。 */
-.result-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block; }
+.result-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block; }
 .result-badge.win { background: #e6f7ee; color: #0a7a3d; }
 .result-badge.lose { background: #fdeaea; color: #b3261e; }
 .vs-cell { display: inline-flex; align-items: center; gap: 6px; }
@@ -118,7 +118,7 @@ body.wide main { max-width: 1560px; }
 /* 順位表（公式ページの列構成: 順位/ロゴ/チーム名/WIN/LOSE/W-L DIFF/BATTLE POINT に合わせる） */
 .standings-header {
   display: flex; align-items: center; gap: 12px; padding: 4px 16px 8px;
-  font-size: 11px; color: var(--text-muted); font-weight: 600;
+  font-size: 12px; color: var(--text-muted); font-weight: 600;
 }
 .standings-header .col-rank, .team-block summary .col-rank { width: 26px; text-align: center; }
 .standings-header .col-logo, .team-block summary .col-logo { width: 46px; }
@@ -144,7 +144,7 @@ body.wide main { max-width: 1560px; }
 .detail-header .info h2 { font-size: 22px; margin: 0 0 4px; }
 .quick-stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
 .quick-stat { border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; min-width: 140px; }
-.quick-stat .label { font-size: 11px; color: var(--text-muted); }
+.quick-stat .label { font-size: 12px; color: var(--text-muted); }
 .quick-stat .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
 
 .control-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
@@ -217,7 +217,7 @@ table.rank-table.nowrap th, table.rank-table.nowrap td { white-space: nowrap; }
 td.ext-link-cell { width: 70px; text-align: center; }
 a.ext-link {
   display: inline-block; min-width: 52px; padding: 3px 6px; border-radius: 6px;
-  font-size: 11px; font-weight: 600; text-align: center; text-decoration: none;
+  font-size: 12px; font-weight: 600; text-align: center; text-decoration: none;
   background: var(--accent-soft); color: var(--accent);
 }
 
@@ -276,13 +276,13 @@ a.ext-link {
   font-size: 14px; font-weight: 700; margin: 0 0 10px;
   padding-bottom: 6px; border-bottom: 1px solid var(--border);
 }
-.team-section__count { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-left: auto; }
+.team-section__count { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-left: auto; }
 
 /* 増減の表示（比較ページの30日比など）。上がった/下がったを色で即判別できるようにする */
 .change-up { color: #0a7a3d; font-weight: 600; }
 .change-down { color: #b3261e; font-weight: 600; }
 .change-flat { color: var(--text-muted); }
-.change-pct { font-size: 11px; color: var(--text-muted); }
+.change-pct { font-size: 12px; color: var(--text-muted); }
 
 /* index.html: 「次の節」パネル。日程はカレンダーではなくこの形にしている
    （シーズン7ヶ月で開催日が23日しかなく、月グリッドだとほぼ空白になるため）。 */
@@ -290,7 +290,7 @@ a.ext-link {
   border: 1px solid var(--border); border-left: 4px solid var(--header-accent);
   border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; background: #fff;
 }
-.next-section__label { font-size: 11px; font-weight: 700; color: var(--header-accent); letter-spacing: .08em; }
+.next-section__label { font-size: 12px; font-weight: 700; color: var(--header-accent); letter-spacing: .08em; }
 .next-section__title { font-size: 22px; font-weight: 700; margin: 2px 0 10px; }
 .next-section__days { display: flex; gap: 12px; flex-wrap: wrap; }
 .next-section__link { font-size: 12px; color: var(--accent); text-decoration: none; display: inline-block; margin-top: 10px; }
@@ -303,8 +303,8 @@ a.ext-link {
 .next-day__date { font-size: 17px; font-weight: 700; }
 .next-day__wd { font-size: 12px; font-weight: 600; margin-left: 2px; color: var(--text-muted); }
 .next-day__time { font-size: 13px; font-variant-numeric: tabular-nums; }
-.next-day__half { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
-.next-day__done { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.next-day__half { font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+.next-day__done { font-size: 12px; font-weight: 700; color: var(--text-muted); }
 
 .next-card {
   display: flex; align-items: center; gap: 8px; padding: 5px 0;
@@ -330,11 +330,11 @@ details.team-result > summary { cursor: pointer; }
 details.team-result > summary::-webkit-details-marker { display: none; }
 details.team-result > summary:hover { background: #fafbfc; }
 .team-result__sec { width: 120px; font-weight: 700; display: inline-flex; align-items: baseline; gap: 6px; }
-.team-result__half { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.team-result__half { font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .team-result__date { width: 72px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.team-result__wd { font-size: 11px; color: var(--text-muted); margin-left: 1px; }
+.team-result__wd { font-size: 12px; color: var(--text-muted); margin-left: 1px; }
 .team-result__opp { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.team-result__vs { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.team-result__vs { font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .team-result__opp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-result__score { width: 76px; text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
 .team-result__badge { width: 48px; text-align: center; }
@@ -346,7 +346,7 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 .team-result__fise { font-size: 12px; color: var(--text-muted); }
 .team-result__teambattle { font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .team-result__note { font-size: 12px; color: var(--text-muted); margin: 0 0 8px; }
-.team-result__owner { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.team-result__owner { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .team-card-link {
   margin-left: auto; align-self: center; font-size: 13px; font-weight: 600; text-decoration: none;
   color: var(--accent); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; white-space: nowrap;
@@ -373,10 +373,10 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 .beyond-count-summary span { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .beyond-classes { display: inline-flex; gap: 5px; }
 .beyond-cls { display: inline-grid; justify-items: center; width: 26px; }
-.beyond-cls span { font-size: 10px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.beyond-cls span { font-size: 11px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .beyond-cls.off img { opacity: .2; filter: grayscale(1); }
 .beyond-cls.off span { color: var(--border); }
-.beyond-of { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.beyond-of { font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .beyond-period { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .beyond-full-title { font-size: 15px; font-weight: 700; margin: 28px 0 4px; }
 .beyond-full-lead { font-size: 12px; color: var(--text-muted); margin: 0 0 10px; }
@@ -385,7 +385,7 @@ details.team-result[open] .team-result__chevron { transform: rotate(180deg); }
 table.rank-table.beyond-count-table th { white-space: nowrap; }
 
 /* チームを脱退した選手（common.js の DEPARTED_PLAYERS。2026-12-25〜）: 消さずに、名前に「脱退」を付けて薄くする */
-.departed-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 1.6; color: #fff; background: #6b7080; vertical-align: 1px; white-space: nowrap; text-decoration: none; }
+.departed-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 12px; font-weight: 700; line-height: 1.6; color: #fff; background: #6b7080; vertical-align: 1px; white-space: nowrap; text-decoration: none; }
 tr.departed-row > td { opacity: .45; }
 tr.departed-row:hover > td { opacity: .8; }
 a.player-card.departed, a.roster__item.departed { opacity: .45; }
@@ -409,15 +409,15 @@ table.rank-table.initiatives-table td:nth-child(4) { white-space: nowrap; }
 .stream-sub { font-size: 14px; margin: 22px 0 8px; }
 .stream-note { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
 /* Twitch・Bilibili の配信に付ける配信先の表示（2026-11-30〜） */
-.stream-platform { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--border, #d9dbe0); border-radius: 3px; font-size: 11px; line-height: 16px; color: var(--text-muted); vertical-align: 1px; white-space: nowrap; }
+.stream-platform { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--border, #d9dbe0); border-radius: 3px; font-size: 12px; line-height: 16px; color: var(--text-muted); vertical-align: 1px; white-space: nowrap; }
 .quick-stats.stream-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .stream-tiles .quick-stat { min-width: 0; padding: 10px 12px; }
 .stream-tiles .quick-stat .value { font-size: 18px; }
-.stream-tile-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.stream-tile-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .stream-tile-sub a { color: var(--accent); text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stream-heat { display: grid; grid-template-columns: 22px repeat(24, minmax(0, 1fr)); gap: 2px; }
-.stream-heat__hour { font-size: 10px; color: var(--text-muted); text-align: left; }
-.stream-heat__wd { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; }
+.stream-heat__hour { font-size: 11px; color: var(--text-muted); text-align: left; }
+.stream-heat__wd { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; }
 .stream-heat__cell { aspect-ratio: 1; border-radius: 2px; background: rgba(27, 33, 91, var(--a)); outline: 1px solid #f0f1f3; }
 .stream-heat + .stream-note { margin-top: 8px; }
 table.rank-table.stream-kw { max-width: 560px; }
@@ -470,8 +470,14 @@ table.rank-table.contrib-act-list td { font-size: 12px; vertical-align: top; }
 .contrib-act-date { white-space: nowrap; }
 table.rank-table.contrib-team-act td.num, table.rank-table.contrib-team-act th.num { text-align: right; white-space: nowrap; }
 /* 配信の期間比較（periods.html、2026-11-30〜） */
-.period-sub { font-size: 11px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
-.period-partial { font-size: 11px; color: var(--text-muted); margin-left: 1px; }
+.period-sub { font-size: 12px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+/* 期間比較の表: PCでも右の列が隠れていたので、見出しは折り返して表を枠の幅に収める（2026-12-26） */
+table.rank-table.stream-team.period-table th.num { white-space: nowrap; }
+table.rank-table.period-table td:last-child { white-space: normal; min-width: 150px; }
+table.rank-table.period-table td:first-child { white-space: normal; }
+table.rank-table.period-table th, table.rank-table.period-table td { padding-left: 8px; padding-right: 8px; }
+table.rank-table.period-table th .period-sub { color: rgba(255, 255, 255, .78); }
+.period-partial { font-size: 12px; color: var(--text-muted); margin-left: 1px; }
 .period-route { font-size: 12px; white-space: nowrap; }
 .period-trend { font-size: 12px; white-space: nowrap; }
 .period-bars { display: block; }
@@ -535,7 +541,7 @@ table.rank-table.contrib-ladder { max-width: 560px; }
    ============================================================ */
 /* index.html: 変更履歴（新しいページや機能を足したときだけ載せる）。順位表の上に最新の1件、ページ下に全件 */
 .changelog-latest { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-bottom: 14px; }
-.changelog-latest__label { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+.changelog-latest__label { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
 .changelog-latest a, .changelog__list a { color: var(--accent); text-decoration: none; }
 .changelog-latest a:hover, .changelog__list a:hover { text-decoration: underline; }
 .changelog-latest__all { margin-left: auto; font-size: 12px; }
@@ -617,7 +623,7 @@ table.rank-table td.num, table.rank-table td .num, .contrib-calc .num {
 .team-block summary:hover { background: #f3f5fa; }
 .team-block[open] > summary { background: var(--gold-soft); }
 .playoff-line { display: flex; align-items: center; gap: 10px; padding: 3px 16px; border: solid var(--border); border-width: 0 1px 1px;
-  font-family: var(--num-font); font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--gold-dark); background: #fff; }
+  font-family: var(--num-font); font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--gold-dark); background: #fff; }
 .playoff-line::before, .playoff-line::after { content: ""; flex: 1; height: 2px; background: var(--gold); }
 
 /* チーム戦績の節の行も、間を空けずに積んで1枚の表に見せる */
@@ -755,7 +761,7 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   .team-block summary .col-name { font-size: 12px; line-height: 1.25; min-width: 0; }
   .team-block summary .col-num { width: 32px; font-size: 13px; }
   .team-block summary .col-num::before {
-    display: block; font-size: 9px; font-weight: 600; color: var(--text-muted); line-height: 1.4;
+    display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); line-height: 1.4;
   }
   /* class指定を併記しているのは、試合結果がまだ無い場合のsummary（ロゴ+チーム名+注記+▼）で
      4番目のspanがcol-numではないため。col-numを持つ場合だけラベルが付くようにしている。 */
@@ -783,7 +789,7 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   #rankTableWrap th:nth-child(4), #rankTableWrap td:nth-child(4) { width: 76px; }
   #rankTableWrap th:nth-child(5), #rankTableWrap td:nth-child(5) { width: 54px; }
   td.ext-link-cell { width: 54px; }
-  a.ext-link { min-width: 0; width: 100%; padding: 3px 2px; font-size: 10px; }
+  a.ext-link { min-width: 0; width: 100%; padding: 3px 2px; font-size: 11px; }
 
   /* --- 通算成績表 --- */
   #leaderboardTableWrap { overflow-x: auto; }
@@ -852,8 +858,8 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   /* --- 選手詳細「配信分析」 --- */
   .quick-stats.stream-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stream-heat { grid-template-columns: 18px repeat(24, minmax(0, 1fr)); gap: 1px; }
-  .stream-heat__hour { font-size: 8px; }
-  .stream-heat__wd { font-size: 10px; }
+  .stream-heat__hour { font-size: 10px; }
+  .stream-heat__wd { font-size: 11px; }
   table.rank-table.stream-list td:nth-child(2) { white-space: normal; min-width: 220px; }
 
   /* --- 空・読み込み中・エラーの表示 --- */
@@ -867,5 +873,5 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   .quick-stat .value { font-size: 22px; }
   .next-section__title { font-size: 24px; }
   .next-day__date { font-size: 19px; }
-  .playoff-line { padding: 3px 10px; font-size: 10px; }
+  .playoff-line { padding: 3px 10px; font-size: 11px; }
 }

@@ -130,13 +130,13 @@ function battleRowHTML(b) {
     <tr>
       <td>
         BATTLE${b.battle_no}
-        <div style="font-size:11px;color:var(--text-muted);">${b.team1}側:${b.fise}</div>
+        <div style="font-size:12px;color:var(--text-muted);">${b.team1}側:${b.fise}</div>
       </td>
       <td>
         <div>${playerNameLinkHTML(b.player1)}</div>
         ${classPoolHTML(b.class1_pool, b.class1_used, 18)}
       </td>
-      <td style="text-align:center;color:var(--text-muted);font-size:11px;">vs</td>
+      <td style="text-align:center;color:var(--text-muted);font-size:12px;">vs</td>
       <td>
         <div>${playerNameLinkHTML(b.player2)}</div>
         ${classPoolHTML(b.class2_pool, b.class2_used, 18)}

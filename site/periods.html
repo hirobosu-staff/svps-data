@@ -53,7 +53,7 @@ const METRICS = [
   { id: "med", label: "1本あたり再生数（中央値）", unit: "回", value: m => m.med, fmt: v => fmtNum(Math.round(v)) },
 ];
 const PER_PLAYER = [
-  { id: "normal", label: "平常時", sub: "WBリリース〜PS発表" },
+  { id: "normal", label: "平常時", sub: "〜PS発表" },
   { id: "sel", label: "選考期間", sub: "PS発表〜入団" },
   { id: "pro", label: "プロ入り後", sub: "入団の翌日〜" },
 ];
@@ -185,7 +185,7 @@ function tableHTML() {
     <thead><tr><th>選手</th><th>入団</th>
       ${cols.map(c => th(c.id, c.label, c.sub)).join("")}
       <th class="period-bars-h">推移</th>
-      ${perPlayer ? th("ratio1", "選考期間÷平常時") + th("ratio2", "プロ入り後÷選考期間") + `<th>傾向（配信時間）</th>` : ""}
+      ${perPlayer ? th("ratio1", "選考期間の伸び") + th("ratio2", "プロ入り後の伸び") + `<th>傾向</th>` : ""}
     </tr></thead>
     <tbody>${rows.map(r => {
       const r1 = ratio(metricValue(r, "sel"), metricValue(r, "normal"));
@@ -271,7 +271,7 @@ async function boot() {
     <ul class="stream-note period-notes">
       <li>対象は YouTube のライブアーカイブ（メンバー限定は含まない）、取り込んだ Twitch の配信（Chappy）、Bilibili のライブ配信（Mishadow51。7月11日以降の録画のみで、再生数は無し）です。「Twitch未集計」の選手は Twitch でも配信していますが、Twitch 側は入っていません。</li>
       <li>YouTube はアーカイブが残っている配信だけを数えます。アーカイブを消している配信や、記録が始まる前の配信は数えられません。記録が区間の途中から始まる選手は＊が付き、記録のある日数だけで週あたりに直しています。</li>
-      <li>比率は、選んだ指標で「選考期間÷平常時」と「プロ入り後÷選考期間」を出しています。${UP}倍以上を増加（緑）、${DOWN}倍以下を減少（赤）として色を付けています。平常時が0で選考期間に配信があるときは「新規」です。</li>
+      <li>選考期間の伸びは「選考期間÷平常時」、プロ入り後の伸びは「プロ入り後÷選考期間」で、選んだ指標で出しています。${UP}倍以上を増加（緑）、${DOWN}倍以下を減少（赤）として色を付けています。平常時が0で選考期間に配信があるときは「新規」です。</li>
       <li>傾向は指標の選択にかかわらず配信時間（週あたり）で判定しています。平常時・選考期間とも週${FEW}時間未満は「配信が少ない」、平常時が週${FEW}時間未満で選考期間に配信があれば「選考期間に始め」、選考期間÷平常時が${UP}倍以上なら「選考期間に増やし」、${DOWN}倍以下なら「選考期間に減少」です。続けて、プロ入り後が選考期間の${KEEP}倍以上なら「継続」、それ未満なら「減少」と付けています。</li>
       <li>1本あたり再生数は今の再生数です。古い配信ほど、後から見られた分も入っています。</li>
       <li>出典: ${src(DATA.sources.schedule)}、${src(DATA.sources.draft)}、${src(DATA.sources.final_draft)}。Shadowverse: Worlds Beyond のリリース日（2025年6月17日）は<a href="https://gamebiz.jp/news/427856" target="_blank" rel="noopener">gamebiz の記事</a>によります。</li>
