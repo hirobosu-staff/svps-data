@@ -118,20 +118,15 @@
 - `git push --force`・`git reset --hard`・`git clean` など、取り消せない操作はしない
 - コミットする前に `git status` で対象を確かめ、`site/yoso/submissions.csv`（予想企画の応募データ）やパスワード・キーが入っていないことを確かめる
 
-### 1-2. commit と push も、確かめてから行ってよい（2026-12-24 に変更）
+### 1-2. commit と push は利用者が行う（2026-12-26 に変更）
 
-以前は「コミットやpushはこちらで行う」だった。今は、利用者の了解を得てから自分で commit と push をしてよい。
-了解が無いときや、push できなかったときは、これまでどおり「コミットとpushをお願いします」で締める。
+> 「コミット機能消していいや。必要ない」（2026-12-26）
+
+commit と push はしない。作業が終わったら、変えたファイルを伝えて「コミットとpushをお願いします」で締める。12-24〜25 に、了解を得て自分で commit し、利用者のパソコンの GitHub Desktop を画面操作で動かして push する方法を試したが、利用者の判断でやめた（画面操作はしない）。
 
 この作業用の環境（device_bash）で git を使うときの注意（2026-12-24 に確かめた）:
 
 - **この環境（device_bash）からは push できない**。Cowork の制限で、GitHub へは clone・fetch・ダウンロードだけが通る（push は 403）
-- **push は、利用者のパソコンの GitHub Desktop を画面操作で動かして行う**（2026-12-25 利用者の指示「作業更新したらpushまでやってほしい」）。
-  画面操作（computer use）で GitHub Desktop の本体（`c:\users\mgtfu\appdata\local\githubdesktop\app-4.0.1\githubdesktop.exe`）の使用を許可してもらってある。
-  背景での操作（app_* の道具）で動く。ターミナル（PowerShell など）は画面操作では文字を打てないので使わない。
-  手順: 作業が終わったら、変えたファイルと commit の内容を1行で伝えて了解を得る。了解を得たら commit し、GitHub Desktop の「Push origin」を押し、
-  push できたこと（ボタンが「Fetch origin」に戻ること）を確かめて報告する。GitHub 側に新しいコミットがあれば（「Pull origin」と出る）、commit の後に Pull origin してから Push origin。
-  **できないときは早めに見切りをつける**（2026-12-25 利用者の指示）。画面のロック中・パソコンが切れている・操作が拒否されたときは、1回確かめて無理なら待たずに、commit のメッセージを添えて利用者に commit と push を頼む
 - **必ず `git -c core.autocrlf=true` を付ける**。利用者の Windows の git は autocrlf が有効で、作業ツリーの data/ のファイルは CRLF。
   付けないと 860件ほどのファイルが「変更あり」に見え、そのまま commit すると改行だけの差分が大量に入る
 - この環境には git の名前・メールの設定が無い。commit するときは利用者の名前で `-c user.name=uthomeless-re -c user.email=uthomeless@gmail.com` を付ける
