@@ -173,6 +173,29 @@ function median(a) {
 // 順位は記録のある選手の中だけで付ける。記録のある選手が半分を超える項目では、記録がないことを課題に出す
 const NONE_KEYS = new Set(["tourney", "ladder", "hours_season", "days_season", "live_total", "live_median", "views_per_hour", "videos_all", "video_views", "shorts_views",
   "team_act", "cross_team", "amateur", "cross_events", "corp_events", "hours30", "days30", "views30"]);
+// チームの中で少ない配信（2026-12-26〜。利用者の指示）。配信に力を入れていないチームや、裏での練習が多いチームでは
+// 全員の配信が少なくなり、全体の順位だけでは個人の課題が見えないため、同じチームの中で比べる。点は引かず、課題に出すだけ。
+// 比べる相手はチームの上位2人（本人を除く）の平均（2026-12-26 利用者の指示。上位の選手は問題ないことが多いため）。
+// 条件: 本人がチームの上位2人に入っておらず、上位2人の平均の半分に届かないとき。全体の順位は見ない
+const TEAM_STREAM_KEYS = ["hours_season", "days_season", "live_total", "live_median", "views_per_hour", "per_week", "active_weeks", "hours30", "days30", "views30"];
+function teamGaps(name) {
+  const me = RV.players[name];
+  const mates = Object.keys(RV.players).filter(n => n !== name && RV.players[n].team === me.team);
+  return TEAM_STREAM_KEYS.map(k => RV.items.find(it => it.key === k)).filter(Boolean).map(it => {
+    const v = me[it.key];
+    if (v === null || v === undefined) return null;
+    const mv = mates.filter(n => RV.players[n][it.key] !== null && RV.players[n][it.key] !== undefined)
+      .map(n => [n, Number(RV.players[n][it.key])]).sort((a, b) => b[1] - a[1]);
+    if (mv.length < 2 || Number(v) >= mv[1][1]) return null;  // 本人が上位2人に入るときは出さない
+    const base = (mv[0][1] + mv[1][1]) / 2;
+    if (!(base > 0) || Number(v) >= base * 0.5) return null;
+    const rank = 1 + mv.filter(([, x]) => x > Number(v)).length;
+    return { it, name, v, base, top: [mv[0][0], mv[1][0]], ratio: Number(v) / base, teamRank: rank, teamN: mv.length + 1, recent: it.group === "直近30日" };
+  }).filter(Boolean).sort((a, b) => a.ratio - b.ratio);
+}
+function teamGapLine(g) {
+  return `<li><b>${esc(g.it.label)}</b> ${valText(g.name, g.it, g.v)}、チームの上位2人（${g.top.map(esc).join("・")}）の平均 ${fmtVal(g.base, g.it.unit)}の${Math.round(g.ratio * 100)}%<div class="sub">チーム内 ${g.teamN}人中${g.teamRank}位</div></li>`;
+}
 // 項目ごとの順位など
 function evaluate(name) {
   const me = RV.players[name];
@@ -301,6 +324,10 @@ function render(name) {
   const quirks = rs.filter(r => r.mark === "good" && r.it.group === "おまけ").sort((a, b) => a.rank / a.n - b.rank / b.n);
   // 課題は下位4分の1の項目を全部出す（下位の度合いが大きい順。2026-12-25 に数の上限をやめた）
   const bad = rs.filter(r => r.mark === "bad" && !SEP.includes(r.it.group)).sort((a, b) => a.tpos - b.tpos);
+  // チームの中で少ない配信。全体の課題にもう出ている項目は重ねて出さない
+  const badKeys = new Set(rs.filter(r => r.mark === "bad").map(r => r.it.key));
+  const gaps = teamGaps(name).filter(g => !badKeys.has(g.it.key));
+  const gapsAll = gaps.filter(g => !g.recent), gapsRecent = gaps.filter(g => g.recent);
   const groups = [...new Set(RV.items.map(it => it.group))];
   const names = Object.keys(RV.players).sort((a, b) => RV.players[a].team.localeCompare(RV.players[b].team) || a.localeCompare(b));
   app.innerHTML = `
@@ -317,11 +344,13 @@ function render(name) {
     <div class="rv-box good"><h3>強み（${good.length}項目）</h3><ul>${good.map(line).join("") || "<li>なし</li>"}</ul>
       ${quirks.length ? `<h3 style="margin-top:12px">個性（おまけの指標の上位）</h3><ul>${quirks.map(line).join("")}</ul>` : ""}
       ${periodGood(me).length ? `<h3 style="margin-top:12px">好調だった時期</h3><ul>${periodGood(me).map(x => x.html).join("")}</ul>` : ""}</div>
-    <div class="rv-box bad"><h3>課題（${bad.length}項目）</h3><ul>${bad.map(line).join("") || "<li>なし</li>"}</ul></div>
+    <div class="rv-box bad"><h3>課題（${bad.length}項目）</h3><ul>${bad.map(line).join("") || "<li>なし</li>"}</ul>
+      ${gapsAll.length ? `<h3 style="margin-top:12px">チームの中で少ない配信（${gapsAll.length}項目）</h3><ul>${gapsAll.map(teamGapLine).join("")}</ul>` : ""}</div>
   </div>
   <div class="rv-sum">
     <div class="rv-box good"><h3>直近30日の強み（${recentGood.length}項目）</h3><ul>${recentGood.map(line).join("") || "<li>なし</li>"}</ul></div>
-    <div class="rv-box bad"><h3>直近30日の課題（${recentBad.length}項目）</h3><ul>${recentBad.map(line).join("") || "<li>なし</li>"}</ul></div>
+    <div class="rv-box bad"><h3>直近30日の課題（${recentBad.length}項目）</h3><ul>${recentBad.map(line).join("") || "<li>なし</li>"}</ul>
+      ${gapsRecent.length ? `<h3 style="margin-top:12px">直近30日、チームの中で少ない配信（${gapsRecent.length}項目）</h3><ul>${gapsRecent.map(teamGapLine).join("")}</ul>` : ""}</div>
   </div>
   ${me.domestic ? (() => { const d = me.domestic, KIND = { program: "番組", cast: "解説", tournament: "大会", event: "イベント" };
     return `<h3 class="rv-group">国内での活動（${esc(d.country)}）</h3><p class="rv-note" style="font-size:13px;color:inherit">${d.pf ? `${esc(d.pf)}の配信 ${d.sn}本・${Math.round(d.sh * 10) / 10}時間、フォロワー ${Number(d.fo).toLocaleString("ja-JP")}人（Shadowverse Vision の集計。6月21日以降）<br>` : ""}${d.acts.map(a => `${esc(a[0])} ${KIND[a[1]] || esc(a[1])}：${a[3] ? `<a href="${esc(a[3])}" target="_blank" rel="noopener">${esc(a[2])}</a>` : esc(a[2])}`).join("<br>")}${!d.pf && !d.acts.length ? "記録なし" : ""}<br>母国の配信先や番組は全選手で比べられないので、上の項目の判定には入れず、貢献度の「国内活動」で点にしています。</p>`; })() : ""}
@@ -344,7 +373,7 @@ function render(name) {
   <h3 class="rv-group">出演の記録（Shadowverse Vision の出演カレンダー）</h3>
   ${me.events.length ? `<table class="rv-table events"><thead><tr><th>日付</th><th>種類</th><th>内容</th><th>役割</th></tr></thead><tbody>${me.events.sort((a, b) => a.date < b.date ? -1 : 1).map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.kind)}</td><td>${esc(e.name)}</td><td>${esc(e.role)}</td></tr>`).join("")}</tbody></table>` : `<p class="rv-note">記録なし</p>`}
   <p class="rv-note">
-    判定は、値のある選手の中で上位4分の1を「強み」、下位4分の1を「課題」としています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目では、0 の選手は順位を付けずに「記録なし」と出し、順位は記録のある選手の中で付けます。記録のある選手が半分を超える項目では、記録がないことを課題に出します。同じ値の選手は同じ順位で「タイ」と付けます。夜に始めた配信の割合は参考で、強み・課題とアベレージには入れません。8人未満の項目は判定しません。直近30日の項目は、通算の強み・課題とは別に出します。強み・課題は、当てはまる項目を全部出します。全体の中の位置の線は、左が最下位、右が1位です。項目名を押すと、その項目の全選手のランキングが開きます。<br>
+    判定は、値のある選手の中で上位4分の1を「強み」、下位4分の1を「課題」としています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目では、0 の選手は順位を付けずに「記録なし」と出し、順位は記録のある選手の中で付けます。記録のある選手が半分を超える項目では、記録がないことを課題に出します。同じ値の選手は同じ順位で「タイ」と付けます。夜に始めた配信の割合は参考で、強み・課題とアベレージには入れません。8人未満の項目は判定しません。直近30日の項目は、通算の強み・課題とは別に出します。「チームの中で少ない配信」は、配信の項目（配信時間・配信した日数・再生数・配信の回数など）で、チームの上位2人の平均の半分に届かない項目です。本人が上位2人に入る項目は出しません。全体の順位が中くらいでも、チームの中で大きく少なければ出します。チームとして配信が少ないと全体の順位だけでは見えないため、チームの中で比べています。点数には関係しません。強み・課題は、当てはまる項目を全部出します。全体の中の位置の線は、左が最下位、右が1位です。項目名を押すと、その項目の全選手のランキングが開きます。<br>
     PS個人戦は、個人戦（バトル1〜3）の勝ち数と勝率です。勝率は、少ない試合数で極端な値にならないよう、3試合以上出た選手だけで比べます。起用率は、チームの試合のうち個人戦（バトル1〜3）に出た試合の割合です。大会は、貢献度と同じ配点（大会加点・WGP予選・世界大会。手入力で記録した大会）の合計です。ランクマッチは、7月以降にクラス別の100位以内に入った回数です。<br>
     フォロワー数は、X・YouTubeの今の人数と、Twitch・Bilibiliのフォロワー数（Shadowverse Vision の集計）です。フォロワーの増加と増加率は、7月26日からの増加です（Twitch・Bilibiliは記録が12月17日からのため出していません）。フォロワー100人あたりの配信1本の再生数は、ライブ配信1本あたりの再生数（中央値）を、X・YouTube・Twitch・Bilibili のフォロワーの合計で割ったものです。最高レートは、記録のある全期間（第3弾から）のクラス別100位以内の記録の中の最高です。<br>
     配信時間・配信した日数・配信のやり方は、PS開幕（7月11日）以降の10分以上の配信（YouTube・Twitch・Bilibili）から出しています。夜の割合は、日本時間の19時台から23時台に始めた配信の割合です。ライブ配信の再生数と投稿動画・ショートの再生数は貢献度と同じ数字（Twitchは換算値）、1時間あたりの再生数と投稿本数は Shadowverse Vision の集計です。<br>
