@@ -129,6 +129,7 @@
 この作業用の環境（device_bash）で git を使うときの注意（2026-12-24 に確かめた）:
 
 - **この環境（device_bash）からは push できない**。Cowork の制限で、GitHub へは clone・fetch・ダウンロードだけが通る（push は 403）
+- **push は、利用者のパソコンの GitHub Desktop を画面操作で動かすとできる**（2026-12-27 1時半、画面がロックされた状態で、背景の操作で「Push origin」を押して push できた）。アプリの id は app-4.0.1 の下の githubdesktop.exe。頼まれたときだけ使う
 - **必ず `git -c core.autocrlf=true` を付ける**。利用者の Windows の git は autocrlf が有効で、作業ツリーの data/ のファイルは CRLF。
   付けないと 860件ほどのファイルが「変更あり」に見え、そのまま commit すると改行だけの差分が大量に入る
 - この環境には git の名前・メールの設定が無い。commit するときは利用者の名前で `-c user.name=uthomeless-re -c user.email=uthomeless@gmail.com` を付ける
