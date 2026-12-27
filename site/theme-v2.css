@@ -1,136 +1,52 @@
 /* ============================================================
-   新しい見た目 v2（2026-12-27 試し）
-   利用者の指示「一度これみて大幅にUI変えてみて。でも前のバージョンにすぐ戻せる用意はしておいて」。
-   公式のデザインシステムの決まりに沿って組み直した。主軸は IBM Carbon（記録や表が多いサイト向けで、角の丸みと影を使わない点が
-   これまでの方針と同じ）。間隔は Atlassian と Fluent の 4px・8px の刻み、字の大きさは Carbon の段、
-   押しやすさは Apple HIG と Material 3（押す所は高さ 40px 以上）にそろえた。
+   見た目の手直し v2（2026-12-27）
+   利用者の指示「一度これみて大幅にUI変えてみて。でも前のバージョンにすぐ戻せる用意はしておいて」で、
+   公式のデザインシステム（IBM Carbon を主軸に、Atlassian・Fluent の間隔、Apple HIG・Material 3 の押しやすさ）に沿って作り直した。
+   その後「いいとこ取りで一部元に戻すか。幅の変更とかは正直やりすぎない方がいい」（2026-12-27）で、
+   サイトらしさに関わるもの（紺の表の見出し、英字の大見出し、字体、本文の幅、上の帯、区切りの見出し、要約の札）は元に戻し、
+   次の決まりだけを残した。
+   - 間隔は 4px・8px の刻み
+   - 押す所（選ぶボタン・選ぶ欄・入力欄）は高さ 40px 以上
+   - 表の行の高さをそろえる（上下 12px）
+   - キーボードで選んでいる所に、はっきりした枠を出す
 
-   元に戻す方法: このファイルを読み込んでいる各ページの <link rel="stylesheet" href="theme-v2.css"> を消すか、
-   このファイルの中身を空にする。style.css は一切変えていないので、それだけで前の見た目にそのまま戻る。
-   見比べたいときは、ページの URL の後ろに ?theme=v1 を付けると、その画面だけ前の見た目で出る（common.js）。
+   元に戻す方法: このファイルの中身を空にするか、各ページの <link rel="stylesheet" href="theme-v2.css"> を消す。
+   style.css は変えていないので、それだけで前の見た目になる。ページの URL に ?theme=v1 を付けると、その画面だけ前の見た目で出る。
    ============================================================ */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
-
 :root {
-  /* 間隔の刻み（4px を基本、8px を主な刻みにする） */
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 40px; --sp-8: 48px; --sp-9: 64px;
-  /* 色（紺と金はそのまま。灰色を Carbon の段に寄せる） */
-  --bg: #ffffff;
-  --layer: #f4f5f8;          /* 札や入力欄の地 */
-  --layer-hover: #e8eaf0;
-  --text: #161a2e;
-  --text-muted: #525769;
-  --border: #c6c9d4;
-  --row-line: #e0e2e9;
-  --row-alt: #f4f5f8;
-  --head-bg: #e8eaf1;
-  --accent: #1f4fbf;
-  --focus: #1b215b;
-  /* 字体 */
-  --body-font: "IBM Plex Sans JP", "IBM Plex Sans", system-ui, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-  --num-font: "IBM Plex Sans", "IBM Plex Sans JP", system-ui, sans-serif;
-  --display-font: "IBM Plex Sans", "IBM Plex Sans JP", system-ui, sans-serif;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 40px; --sp-8: 48px;
 }
 
-body { font-family: var(--body-font); font-size: 15px; line-height: 1.6; letter-spacing: .01em; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--navy) !important; outline-offset: 2px; }
 
-/* --- ヘッダー（Carbon の UI shell: 高さ 48px の帯。今いるページは下の金の線） --- */
-header { padding: 0 var(--sp-5); min-height: 48px; border-bottom: 1px solid #2a2f52; gap: var(--sp-4); background: #0e1124; }
-header h1 { font-family: var(--body-font); font-size: 14px; font-weight: 600; letter-spacing: .02em; }
-nav { gap: 0; align-self: stretch; }
-nav a.nav-btn { display: inline-flex; align-items: center; height: 48px; padding: 0 var(--sp-3) !important; font-size: 13px; font-weight: 500;
-  color: #c3c6d6; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
-nav a.nav-btn:hover { color: #fff; background: #1d2240; text-decoration: none; }
-nav a.nav-btn.active { color: #fff; font-weight: 600; border-bottom-color: var(--gold); background: #1d2240; }
+/* --- 表: 行の高さをそろえる（色と字は前のまま） --- */
+table.rank-table th { padding: var(--sp-2) var(--sp-3); }
+table.rank-table td { padding: var(--sp-3) var(--sp-3); }
 
-/* --- ページの見出し（日本語の名前を主にし、英字は上の小さな見出しにする） --- */
-.page-head { border-bottom: 1px solid var(--row-line); background: var(--layer); }
-.page-head__in { max-width: 1312px; padding: var(--sp-6) var(--sp-5) var(--sp-5); flex-direction: column-reverse; align-items: flex-start; gap: var(--sp-1); }
-body.wide .page-head__in { max-width: 1584px; }
-.page-head__en { font-family: var(--num-font); font-size: 12px; font-weight: 600; letter-spacing: .16em; color: var(--gold-dark); }
-.page-head__ja { font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--navy); padding-left: 0; border-left: 0; margin: 0; }
-
-/* --- 本文の幅（Carbon の大きい画面の段 1312px。表の多いページは 1584px） --- */
-main { max-width: 1312px; padding: var(--sp-6) var(--sp-5) var(--sp-8); }
-body.wide main { max-width: 1584px; }
-
-/* --- 区切りの見出し（左の金の線をやめ、字の大きさと太さで段を付ける） --- */
-.contrib-title, .stream-title, .stream-rank__h, .changelog__title, .beyond-full-title, .rv-group, .team-stats__title, .mr-group {
-  font-size: 20px; font-weight: 600; line-height: 1.4; color: var(--text); border-left: 0; padding: 0 0 var(--sp-2);
-  border-bottom: 1px solid var(--row-line); margin: var(--sp-7) 0 var(--sp-4);
-}
-.contrib-sub, .stream-sub, .stream-rank__sub { font-size: 16px; font-weight: 600; color: var(--text); }
-.contrib-note, .stream-note, .compare-note, .rv-note, .team-card-lead, .beyond-full-lead, .empty-note, .period-notes {
-  font-size: 13px; line-height: 1.7; color: var(--text-muted); }
-
-/* --- 表（Carbon の data table: 見出しは薄い灰色の帯に濃い字、行の高さ 40px 前後、細い線で区切る） --- */
-table.rank-table { font-size: 14px; }
-table.rank-table th { background: var(--head-bg); color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: .02em;
-  padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--border); }
-table.rank-table td { padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--row-line); }
-table.rank-table tr:hover td { background: var(--layer); }
-table.rank-table th.sortable:hover { color: var(--navy); background: var(--layer-hover); text-decoration: none; }
-table.rank-table th.sortable.active { color: var(--navy); box-shadow: inset 0 -2px 0 var(--navy) !important; }
-table.rank-table th.sortable.active .sort-arrow { color: var(--navy); }
-table.rank-table td.num, table.rank-table td .num { font-family: var(--num-font); }
-/* 表の見出しの帯を紺から灰色にしたので、白い字を前提にした見出しの補足も濃い字にする */
-table.rank-table th * { color: inherit; }
-.standings-header { background: var(--head-bg); color: var(--text); border-bottom: 1px solid var(--border); }
-.standings-header .col-name { color: var(--text); }
-
-/* --- 選ぶボタン（高さ 40px。選んでいるものは紺で塗る） --- */
+/* --- 選ぶボタン: 高さ 40px、間隔は 8px --- */
 .team-select-row { gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.team-select-btn, .player-chip { min-height: 40px; padding: 0 var(--sp-4); font-size: 13px; font-weight: 500; background: #fff;
-  border: 1px solid var(--border); color: var(--text); }
-.player-chip { min-height: 32px; padding: 0 var(--sp-3); }
-.team-select-btn:hover, .player-chip:hover { background: var(--layer); text-decoration: none; }
-.team-select-btn.active, .player-chip.active, a.team-select-btn.active { font-weight: 600; }
+.team-select-btn { min-height: 40px; padding: 0 var(--sp-4); font-size: 13px; }
+.player-chip { min-height: 32px; padding: 0 var(--sp-3); font-size: 13px; }
+.team-select-btn:hover, .player-chip:hover { border-color: var(--text); }
 
-/* --- 入力欄と選ぶ欄（Carbon の field: 灰色の地に下の線） --- */
-select, input[type="text"], input[type="search"] { min-height: 40px; background: var(--layer); border: 0; border-bottom: 1px solid #8a8fa3;
-  padding: 0 var(--sp-4); font-family: inherit; font-size: 14px; color: var(--text); }
-select:focus, input[type="text"]:focus, input[type="search"]:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* --- 選ぶ欄と入力欄: 高さ 40px --- */
+select, input[type="text"], input[type="search"] { min-height: 40px; padding: 0 var(--sp-3); font-size: 14px; }
 .control-row { gap: var(--sp-4); margin-bottom: var(--sp-4); }
 .control-group { gap: var(--sp-2); }
-.control-group label { font-size: 12px; font-weight: 500; letter-spacing: .02em; }
 
-/* --- 要約の札（Carbon の tile: 灰色の地、上の線は無し） --- */
-.quick-stats { gap: var(--sp-2); margin: var(--sp-5) 0; }
-.quick-stat { background: var(--layer); border: 0 !important; border-top: 0 !important; padding: var(--sp-4); min-width: 160px; }
-.quick-stat .label { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: .02em; }
-.quick-stat .value { font-family: var(--num-font); font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--text); margin-top: var(--sp-1); }
-
-/* --- 箱（グラフ、チームの行、選手の札） --- */
-.chart-box { border: 1px solid var(--row-line); padding: var(--sp-5); }
-.player-card { border: 1px solid var(--row-line); padding: var(--sp-4); }
-.player-card:hover { background: var(--layer); border-color: var(--border); }
-.players-grid { gap: var(--sp-2); }
-.team-block { border-color: var(--row-line); }
+/* --- 箱の中の余白を刻みにそろえる --- */
+.quick-stats { gap: var(--sp-2); margin: var(--sp-4) 0; }
+.quick-stat { padding: var(--sp-3) var(--sp-4); }
+.chart-box { padding: var(--sp-4); }
+.player-card { padding: var(--sp-4); }
+.players-grid { gap: var(--sp-3); }
 .team-block summary { padding: var(--sp-3) var(--sp-4); }
-.team-block summary:hover { background: var(--layer); }
-.team-block[open] > summary { background: var(--layer-hover); }
-.team-block summary .col-num { font-family: var(--num-font); font-weight: 600; }
-.next-section__title, .next-day__date { font-family: var(--num-font); font-weight: 600; color: var(--text); }
-
-/* --- 戻るリンクと補足 --- */
-.back-link { font-size: 14px; margin-bottom: var(--sp-4); }
-.state { padding: var(--sp-6) var(--sp-4); }
+.back-link { margin-bottom: var(--sp-4); }
 
 @media (max-width: 768px) {
-  header { padding: 0 var(--sp-3); min-height: 48px; }
-  header h1 { font-size: 12px; white-space: nowrap; }
-  nav { align-self: auto; }
-  nav a.nav-btn { height: 44px; padding: 0 var(--sp-4) !important; border-top: 0; }
-  .page-head__in { padding: var(--sp-5) var(--sp-4) var(--sp-4); }
-  .page-head__ja { font-size: 22px; }
-  main { padding: var(--sp-5) var(--sp-4) var(--sp-7); }
-  .contrib-title, .stream-title, .stream-rank__h, .changelog__title, .beyond-full-title, .rv-group, .team-stats__title, .mr-group {
-    font-size: 18px; margin: var(--sp-6) 0 var(--sp-3); }
-  table.rank-table th, table.rank-table td { padding: var(--sp-2) var(--sp-2); }
-  .quick-stat { min-width: 0; padding: var(--sp-3); }
-  .quick-stat .value { font-size: 22px; }
-  .team-select-btn { min-height: 40px; padding: 0 var(--sp-3); }
+  table.rank-table th { padding: var(--sp-2); }
+  table.rank-table td { padding: var(--sp-2); }
+  .team-select-btn { padding: 0 var(--sp-3); }
+  .quick-stat { padding: var(--sp-2) var(--sp-3); }
+  .chart-box { padding: var(--sp-3); }
 }
