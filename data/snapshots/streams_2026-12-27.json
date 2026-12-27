@@ -20,7 +20,7 @@
       },
       "ふぇぐ": {
         "listed": 30,
-        "new": 0
+        "new": 1
       },
       "CQCQ": {
         "listed": 30,
@@ -39,20 +39,20 @@
         "new": 0
       },
       "ミル": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "ユーリ": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "かなで": {
         "listed": 30,
         "new": 0
       },
       "MingiGod": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "Mishadow51": {
         "listed": 0,
@@ -88,7 +88,7 @@
       },
       "もっちゃま": {
         "listed": 29,
-        "new": 0
+        "new": 1
       },
       "あぐのむ": {
         "listed": 30,
@@ -100,7 +100,7 @@
       },
       "ぱらちゃん": {
         "listed": 28,
-        "new": 0
+        "new": 1
       },
       "拓海": {
         "listed": 30,
@@ -111,7 +111,7 @@
         "new": 0
       },
       "折り紙": {
-        "listed": 30,
+        "listed": 29,
         "new": 0
       },
       "山田レクイエム": {
@@ -124,7 +124,7 @@
       },
       "Stylish_deko": {
         "listed": 29,
-        "new": 0
+        "new": 1
       },
       "Era53": {
         "listed": 30,
@@ -143,16 +143,16 @@
         "new": 0
       },
       "智念せいら": {
-        "listed": 27,
-        "new": 0
+        "listed": 28,
+        "new": 1
       }
     },
-    "watch_fetched": 8,
+    "watch_fetched": 16,
     "watch_failed": {
       "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6480
+    "total": 6488
   }
 ]
