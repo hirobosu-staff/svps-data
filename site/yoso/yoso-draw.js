@@ -518,6 +518,40 @@ YD.sim = function (S, R, n = 12) {
 };
 
 // ---- 予想の傾向 ----
+// ---- 第1節の開始前と開始後の全券種の売り上げ（2026-12-28 利用者「前後の比較は予想の傾向みたいにグラフで出して」） ----
+// R は Y.beforeAfter の結果。チームごとに開始前（灰）と開始後（緑）の割合を2本の横棒で並べ、右に割合の差を出す
+YD.firstAll = function (S, R) {
+  const B = R.before.all, A = R.after.all, X = YD.M, Rt = YD.W - YD.M;
+  const tb = Y.TEAMS.reduce((a, t) => a + B[t.no], 0), ta = Y.TEAMS.reduce((a, t) => a + A[t.no], 0);
+  const rows = Y.TEAMS.map(t => ({ t, sb: tb ? B[t.no] / tb * 100 : 0, sa: ta ? A[t.no] / ta * 100 : 0 })).sort((p, q) => q.sb - p.sb);
+  const max = Math.max(1, ...rows.flatMap(r => [r.sb, r.sa]));
+  const RH = 80, yTop = 236, H = yTop + 76 + rows.length * RH + 110;
+  const GRAY = "#a9afb5";
+  return ydCanvas(H, g => {
+    ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", "第1節の前と後", "全券種の売り上げのうち、各チームに集まった割合");
+    ydSection(g, "全券種の売り上げの割合", yTop);
+    // 凡例
+    g.fillStyle = GRAY; g.fillRect(Rt - 250, yTop - 15, 16, 16); ydText(g, "開始前", Rt - 228, yTop, ydF(700, 14), YD.sub);
+    g.fillStyle = YD.acc; g.fillRect(Rt - 150, yTop - 15, 16, 16); ydText(g, "開始後", Rt - 128, yTop, ydF(700, 14), YD.sub);
+    const bx = X + 170, bw = Rt - 300 - bx, cPct = Rt - 140, cDiff = Rt;
+    ydText(g, "割合の差", cDiff, yTop + 48, ydF(700, 13), YD.sub, "right");
+    rows.forEach((r, i) => {
+      const y = yTop + 60 + i * RH;
+      ydFrame(g, r.t.no, X, y + 24, 28);
+      ydLogo(g, r.t.no, X + 38, y + 22, 32);
+      ydText(g, r.t.tag, X + 80, y + 46, ydF(700, 17), YD.ink);
+      g.fillStyle = GRAY; g.fillRect(bx, y + 14, bw * r.sb / max, 22);
+      g.fillStyle = YD.acc; g.fillRect(bx, y + 42, bw * r.sa / max, 22);
+      ydNum(g, `${r.sb.toFixed(1)}%`, cPct, y + 32, ydN(17), YD.sub, "right");
+      ydNum(g, `${r.sa.toFixed(1)}%`, cPct, y + 60, ydN(17), YD.ink, "right");
+      const d = r.sa - r.sb;
+      ydNum(g, `${d > 0 ? "+" : ""}${d.toFixed(1)}`, cDiff, y + 48, ydN(24), d > 0 ? YD.acc : d < 0 ? YD.loss : YD.sub, "right");
+      g.fillStyle = YD.line; g.fillRect(X, y + RH - 1, YD.BW, 1);
+    });
+    ydFooter(g, H, `開始前 ${R.before.n}人 ${Y.fmt(R.before.pt)}pt、開始後 ${R.after.n}人 ${Y.fmt(R.after.pt)}pt。第1節は2026年7月11日13:00開始。買い目のptは組番のチームで等分。`);
+  });
+};
+
 YD.trends = function (S, T) {
   const H = 1600;
   return ydCanvas(H, g => {

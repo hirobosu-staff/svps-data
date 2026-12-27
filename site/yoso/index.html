@@ -494,8 +494,10 @@ function fsTeamTable(R, key, title) {
   </tbody></table></div>`;
 }
 // 全券種の売り上げだけを比べるタブ（2026-12-28 利用者「全剣種の前後のみを比較する場所を作っておいて　余計なものを載せずに」）
+// 2026-12-28 利用者「前後の比較は予想の傾向みたいにグラフで出して」で画像を足した
 function viewFirstAll() {
-  return fsTeamTable(Y.beforeAfter(S.valid), "all", "全券種の売り上げ");
+  return `${imageBlock("firstall", "全券種の前と後の画像", "yoso_first_all.png")}
+  ${fsTeamTable(Y.beforeAfter(S.valid), "all", "全券種の売り上げ")}`;
 }
 function viewFirstSection() {
   const R = Y.beforeAfter(S.valid), B = R.before, A = R.after;
@@ -588,6 +590,7 @@ const CANVAS = {
 function canvasFor(id) {
   if (id.startsWith("plist")) return YD.payoutList(S, Number(id.slice(5)));
   if (id === "sim") return YD.sim(S, S.sim || runSim());
+  if (id === "firstall") return YD.firstAll(S, Y.beforeAfter(S.valid));
   if (id === "trends") return YD.trends(S, S.trends || Y.trends(S.valid));
   if (id.startsWith("cm")) return (S.cmPages || YD.commentPages(S, commentList()))[Number(id.slice(2))];
   return CANVAS[id]();
