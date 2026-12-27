@@ -312,7 +312,7 @@ function viewProgress() {
 }
 function viewBoard() {
   return `${settingBar()}
-  <p class="note">JRAの結果のページのように、着順、払戻金、払い戻しの上位を上から並べます。着順の表には第3・6・9・12節が終わった時点の順位も出します。最終結果は「手入力」で着順を決め、「最終結果として出す」にチェックしてください。</p>
+  <p class="note">JRAの結果のページのように、着順、払戻金、払い戻しの上位を上から並べます。着順の表には、勝敗、第3・6・9・12節が終わった時点の経過順位、単勝の人気・オッズも出します。最終結果は「手入力」で着順を決め、「最終結果として出す」にチェックしてください。</p>
   ${imageBlock("board", "結果発表の画像", `yoso_result_${ST.manual ? "final" : "s" + S.sec}.png`)}`;
 }
 function viewPayout() {

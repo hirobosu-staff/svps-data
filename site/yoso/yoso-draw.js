@@ -176,11 +176,16 @@ YD.trend = function (S, n = 20) {
 // 2026-12-27 利用者「着順のページと払い戻しのページは横に並べないほうがいい。JRAの結果発表ページを参考にしてほしい。
 // 3,6,9,12節終了時の経過順位を表示してほしい。結果の方に。」で、着順・払戻金・払い戻しの上位を上から順に1列に並べた。
 // 同日「通過順位は着順のところに出す項目の一つとして出してほしい」で、通過順位は着順の表の列にした（競馬の「通過」の列と同じ形）。
-// S.passing（第3・6・9・12節の終了時点の順位）から、チームごとに「3-1-2-1」のように出す
+// S.passing（第3・6・9・12節の終了時点の順位）から、チームごとに順位の数字を細い四角で囲んで並べる。
+// 同日「名前を経過順位にして、各数字はしかくでかこむ」「勝敗は9-3みたいな表記」「一番右に人気と単勝オッズ」「10倍台以下は赤色で」。
+// 人気と単勝オッズは odds.json の単勝のもの。同日「一桁で分けろ」で、10倍未満を赤にする。
+// 同日「結局勝敗が一番重要なことを理解して勝敗を先に出して」で、勝敗をチーム名のすぐ右に置いた
 YD.board = function (S) {
   const RH = 50, BH = 46;
   const passing = S.passing || [];
-  const passRank = no => passing.map(ps => ps.order.find(st => st.team.no === no)?.rank ?? "").join("-");
+  const passRank = no => passing.map(ps => ps.order.find(st => st.team.no === no)?.rank ?? "");
+  const winPop = S.opts && S.opts.odds && S.opts.odds.win ? Y.popularity(S.opts.odds, "win") : {};
+  const winOdds = no => S.opts && S.opts.odds ? Y.finalOdds(S.opts.odds, "win", String(no), [], S.opts.method, S.opts.overrides) : 0;
   const payRows = S.table.reduce((a, t) => a + t.rows.length, 0);
   const yStand = 236;
   const yPay = yStand + 76 + S.standings.length * RH + 50;
@@ -194,10 +199,10 @@ YD.board = function (S) {
       ydText(g, "確定", YD.W - YD.M - 75, 115, ydF(900, 40), YD.loss, "center");
     }
     const X = YD.M, R = YD.W - YD.M;
-    // 着順（着、枠、チーム、通過順位、勝敗、W/L DIFF、BATTLE POINT）
+    // 着順（着、枠、チーム、勝敗、経過順位、W/L DIFF、BATTLE POINT、人気、単勝オッズ）
     ydSection(g, "着順", yStand);
-    const cPass = X + 600, cWin = X + 780, cDiff = X + 920, cBp = R;
-    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], [passing.length ? `第${passing.map(ps => ps.sec).join("・")}節の順位` : "", cPass, "center"], ["勝敗", cWin, "right"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"]]
+    const cWin = X + 480, cPass = X + 520, PB = 22, cDiff = X + 740, cBp = X + 860, cWPop = X + 950, cOdds = R;
+    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], ["勝敗", cWin, "right"], [passing.length ? "経過順位" : "", cPass, "left"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"], ["人気", cWPop, "right"], ["単勝オッズ", cOdds, "right"]]
       .forEach(([t, xx, al]) => ydText(g, t, xx, yStand + 48, ydF(700, 13), YD.sub, al));
     S.standings.forEach((st, i) => {
       const y = yStand + 60 + i * RH;
@@ -205,10 +210,17 @@ YD.board = function (S) {
       ydText(g, `${i + 1}着`, X + 12, y + 33, ydF(900, 20), ydRankColor(i + 1));
       ydFrame(g, st.team.no, X + 80, y + 10, 28);
       ydLogo(g, st.team.no, X + 124, y + 8, 32);
-      ydText(g, ydFit(st.team.name, ydF(700, 18), cPass - X - 270), X + 170, y + 32, ydF(700, 18), YD.ink);
-      if (passing.length) ydText(g, passRank(st.team.no), cPass, y + 32, ydN(18), YD.ink, "center");
+      ydText(g, ydFit(st.team.name, ydF(700, 18), cWin - X - 230), X + 170, y + 32, ydF(700, 18), YD.ink);
+      passRank(st.team.no).forEach((rk, k) => {
+        const bx = cPass + k * (PB + 4), by = y + (RH - 3 - PB) / 2;
+        g.strokeStyle = YD.sub; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, PB - 1, PB - 1);
+        ydText(g, rk, bx + PB / 2, by + 16, ydN(13), YD.sub, "center");
+      });
+      const od = winOdds(st.team.no);
+      if (winPop[st.team.no] !== undefined) ydText(g, `${winPop[st.team.no]}`, cWPop, y + 32, ydN(17), YD.ink, "right");
+      if (od) ydText(g, od.toFixed(1), cOdds, y + 32, ydN(17), od < 10 ? YD.loss : YD.ink, "right");
       if (st.w !== undefined) {
-        ydText(g, `${st.w}勝${st.l}敗`, cWin, y + 32, ydF(500, 16), YD.ink, "right");
+        ydText(g, `${st.w}-${st.l}`, cWin, y + 32, ydN(20), YD.ink, "right");
         ydText(g, `${st.diff > 0 ? "+" : ""}${st.diff}`, cDiff, y + 32, ydN(18), YD.ink, "right");
         ydText(g, String(st.bp), cBp, y + 32, ydN(18), YD.ink, "right");
       }
