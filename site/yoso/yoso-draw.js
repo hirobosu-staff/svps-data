@@ -28,6 +28,20 @@ YD.loadNeeded = async function () {
   try { await Promise.all(jobs); } catch (e) { /* 読み込めなければ端末のフォントのまま */ }
   return true;
 };
+// 数字の幅をそろえて描く（2026-12-27 利用者「微妙に数字がそろってなくてガタガタしているように見える、特に人気とオッズ」）。
+// Inter Tight は数字ごとに幅が違い、canvas では等幅の数字に切り替えられないため、0〜9 を一番広い数字の幅の枠に1字ずつ中央に置く
+function ydNum(g, t, x, y, font, color, align) {
+  t = String(t); g.font = font; g.fillStyle = color; ydNeed(font, t);
+  const cell = Math.max(...[..."0123456789"].map(d => g.measureText(d).width));
+  const ws = [...t].map(ch => /[0-9]/.test(ch) ? cell : g.measureText(ch).width), w = ws.reduce((a, b) => a + b, 0);
+  let cx = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+  [...t].forEach((ch, i) => {
+    const cw = g.measureText(ch).width;
+    g.fillText(ch, /[0-9]/.test(ch) ? cx + (cell - cw) / 2 : cx, y);
+    cx += ws[i];
+  });
+  return w;
+}
 function ydText(g, t, x, y, font, color, align) {
   g.font = font; g.fillStyle = color;
   ydNeed(font, String(t));
@@ -230,15 +244,15 @@ YD.board = function (S) {
       passRank(st.team.no).forEach((rk, k) => {
         const bx = cPass + k * (PB + 4), by = y + (RH - 3 - PB) / 2;
         g.strokeStyle = YD.sub; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, PB - 1, PB - 1);
-        ydText(g, rk, bx + PB / 2, by + 16, ydN(13), YD.sub, "center");
+        ydNum(g, rk, bx + PB / 2, by + 16, ydN(13), YD.sub, "center");
       });
       const od = winOdds(st.team.no);
-      if (winPop[st.team.no] !== undefined) ydText(g, `${winPop[st.team.no]}`, cWPop, y + 32, ydN(17), YD.ink, "right");
-      if (od) ydText(g, od.toFixed(1), cOdds, y + 32, ydN(17), od < 10 ? YD.loss : YD.ink, "right");
+      if (winPop[st.team.no] !== undefined) ydNum(g, `${winPop[st.team.no]}`, cWPop, y + 32, ydN(18), YD.ink, "right");
+      if (od) ydNum(g, od.toFixed(1), cOdds, y + 32, ydN(18), od < 10 ? YD.loss : YD.ink, "right");
       if (st.w !== undefined) {
-        ydText(g, `${st.w}-${st.l}`, cWin, y + 32, ydN(20), YD.ink, "right");
-        ydText(g, `${st.diff > 0 ? "+" : ""}${st.diff}`, cDiff, y + 32, ydN(18), YD.ink, "right");
-        ydText(g, String(st.bp), cBp, y + 32, ydN(18), YD.ink, "right");
+        ydNum(g, `${st.w}-${st.l}`, cWin, y + 32, ydN(20), YD.ink, "right");
+        ydNum(g, `${st.diff > 0 ? "+" : ""}${st.diff}`, cDiff, y + 32, ydN(18), YD.ink, "right");
+        ydNum(g, String(st.bp), cBp, y + 32, ydN(18), YD.ink, "right");
       }
       g.fillStyle = YD.line; g.fillRect(X, y + RH - 1, YD.BW, 1);
     });
@@ -252,7 +266,7 @@ YD.board = function (S) {
       t.rows.forEach((r, j) => {
         if (j === 0) { g.fillStyle = YD.ink; g.fillRect(X, y, YD.BW, 1); ydText(g, t.kind.label, X + 8, y + 30, ydF(700, 18), YD.ink); }
         ydCombo(g, r.key, cCombo, y + 8, 30, t.kind.ordered);
-        ydText(g, `${Y.fmt(r.per100)}pt`, cPay, y + 31, ydN(22), YD.ink, "right");
+        ydNum(g, `${Y.fmt(r.per100)}pt`, cPay, y + 31, ydN(22), YD.ink, "right");
         ydText(g, `${r.pop}人気`, cPop, y + 30, ydF(500, 15), YD.sub, "right");
         ydText(g, `${r.people}人`, cPeople, y + 30, ydF(700, 16), r.people ? YD.acc : YD.sub, "right");
         g.fillStyle = YD.line; g.fillRect(cCombo, y + BH - 1, R - cCombo, 1);
@@ -266,7 +280,7 @@ YD.board = function (S) {
       const yy = yTop + 34 + i * 48;
       ydText(g, `${r.rank}位`, X + 4, yy + 32, ydN(22), ydRankColor(r.rank));
       ydText(g, ydFit(S.name(r, true), ydF(700, 19), 620), X + 90, yy + 31, ydF(700, 19), YD.ink);
-      ydText(g, `${Y.fmt(r.score)}pt`, R, yy + 32, ydN(22), YD.ink, "right");
+      ydNum(g, `${Y.fmt(r.score)}pt`, R, yy + 32, ydN(22), YD.ink, "right");
       g.fillStyle = YD.line; g.fillRect(X, yy + 46, YD.BW, 1);
     });
     ydFooter(g, H, `参加 ${S.results.length}人。複勝・ワイドは支持率から計算した確定オッズ。非公開を選んだ人は名前を出していません。`);
