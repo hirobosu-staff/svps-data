@@ -3,59 +3,59 @@
   "teams": [
     {
       "id": 1,
-      "win": 7,
+      "win": 8,
       "lose": 4,
-      "diff": 7,
-      "battlepoint": 28
+      "diff": 8,
+      "battlepoint": 31
     },
     {
       "id": 2,
       "win": 5,
-      "lose": 6,
-      "diff": -1,
-      "battlepoint": 23
+      "lose": 7,
+      "diff": -3,
+      "battlepoint": 24
     },
     {
       "id": 3,
       "win": 9,
-      "lose": 2,
-      "diff": 13,
+      "lose": 3,
+      "diff": 9,
       "battlepoint": 32
     },
     {
       "id": 4,
-      "win": 3,
+      "win": 4,
       "lose": 8,
-      "diff": -16,
-      "battlepoint": 15
+      "diff": -14,
+      "battlepoint": 18
     },
     {
       "id": 5,
       "win": 6,
-      "lose": 5,
-      "diff": 5,
-      "battlepoint": 27
+      "lose": 6,
+      "diff": 4,
+      "battlepoint": 29
     },
     {
       "id": 6,
-      "win": 3,
+      "win": 4,
       "lose": 8,
-      "diff": -5,
-      "battlepoint": 22
+      "diff": -4,
+      "battlepoint": 25
     },
     {
       "id": 7,
       "win": 5,
-      "lose": 6,
-      "diff": -4,
-      "battlepoint": 21
+      "lose": 7,
+      "diff": -5,
+      "battlepoint": 23
     },
     {
       "id": 8,
-      "win": 6,
+      "win": 7,
       "lose": 5,
-      "diff": 1,
-      "battlepoint": 25
+      "diff": 5,
+      "battlepoint": 29
     }
   ],
   "confirmed_odds": null

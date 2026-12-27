@@ -152,6 +152,26 @@ function tcFooter(g, H, note) {
   tcText(g, `hirobosu-staff.github.io/svps-data　${tcToday()}`, right, H - 34, tcF(400, 13), TC.sub, "right");
 }
 
+// 出場した3人の組み合わせ別の戦績（2026-12-27〜 利用者の希望「どの3人が出るかの組み合わせ別の戦績も欲しい」「組み合わせの多いトップ3だけ」）。
+// 個人戦（BATTLE1〜3）に出た3人を1つの組み合わせとして、試合数の多い順に最大4つ。勝敗は節の勝ち負け（順位表と同じ）、個人戦は3人の勝敗の合計
+function tcLineups(D, team, rounds, order) {
+  const res = {};
+  rounds.filter(it => it.played).forEach(it => {
+    const ms = D.matches.filter(m => Number(m.section) === it.section && m.team_tag === team);
+    const names = [...new Set(ms.map(m => m.player_name))];
+    if (names.length !== 3) return;
+    names.sort((a, b) => (order[a] ?? 99) - (order[b] ?? 99) || a.localeCompare(b, "ja"));
+    const k = names.join("|");
+    const o = res[k] || (res[k] = { names, n: 0, w: 0, l: 0, bw: 0, bl: 0 });
+    o.n++; if (it.win) o.w++; else o.l++;
+    ms.forEach(m => { if (m.result === "WIN") o.bw++; else o.bl++; });
+  });
+  const all = Object.values(res).sort((a, b) => b.n - a.n || b.w - a.w);
+  // 上位4つまで出し、5つ目より後ろは「ほかに何通り・何試合」とだけ添える（2026-12-27 利用者「4組み合わせある以上ことは匂わせて」「4組み合わせ出しちゃおうかな」）
+  const rest = all.slice(4);
+  return { top: all.slice(0, 4), restKinds: rest.length, restGames: rest.reduce((a, l) => a + l.n, 0) };
+}
+
 // ---- チームごとの画像 ----
 function drawTeamCard(D, team) {
   const { M, W, BW } = TC;
@@ -175,7 +195,10 @@ function drawTeamCard(D, team) {
   const tbCols = tbs.length > 8 ? 2 : 1, tbPerCol = Math.ceil(tbs.length / tbCols);
 
   const yRounds = 262, cellH = 100, yPlayers = yRounds + 40 + cellH * 2 + 12 + 60;
-  const PR = 68, yHead = yPlayers + 40, yClass = yHead + 30 + prow.length * PR + 60;
+  const order = Object.fromEntries(prow.map((r, i) => [r.p.player_name, i]));
+  const LU = tcLineups(D, team, rounds, order), lineups = LU.top;
+  const PR = 68, yHead = yPlayers + 40, yLine = yHead + 30 + prow.length * PR + 60;
+  const LR = 64, yClass = yLine + 40 + 30 + Math.max(lineups.length, 1) * LR + (LU.restKinds ? 36 : 0) + 60;
   const CR = 46, rightH = 300, yTB = yClass + 40 + Math.max(classes.length * CR, rightH) + 60;
   const TR = 44, H = yTB + 40 + 30 + Math.max(tbPerCol, 1) * TR + 110;
 
@@ -240,6 +263,29 @@ function drawTeamCard(D, team) {
       tcUsedClasses(g, D.assets, r.used, cUsed, y + 16, (W - M - cUsed) / 7);
       g.fillStyle = TC.line; g.fillRect(M, y + PR - 1, BW, 1);
     });
+
+    // 出場した3人の組み合わせ（試合数の多い順に最大4つ）
+    tcSection(g, "出場した3人の組み合わせ", yLine);
+    const lName = M, lN = M + 600, lBar = M + 680, lRec = M + 840, lRate = M + 980, lInd = BW + M;
+    [["組み合わせ", lName, "left"], ["試合", lN, "left"], ["勝敗", lBar, "left"], ["勝率", lRate, "right"], ["個人戦", lInd, "right"]]
+      .forEach(([t, xx, al]) => tcText(g, t, xx, yLine + 40 + 12, tcF(700, 13), TC.sub, al));
+    const maxLine = Math.max(1, ...lineups.map(l => l.n));
+    lineups.forEach((l, i) => {
+      const y = yLine + 40 + 30 + i * LR;
+      l.names.forEach((nm, k) => {
+        const p = roster.find(r => r.player_name === nm) || { player_name: nm, team_tag: team };
+        tcAvatar(g, D.assets, p, lName + k * 34, y + 12, 40);
+      });
+      tcText(g, tcFit(l.names.join("・"), tcF(700, 18), lN - lName - 150), lName + 130, y + 39, tcF(700, 18), TC.ink);
+      tcText(g, `${l.n}試合`, lN, y + 39, tcF(700, 17), TC.ink);
+      tcWinBar(g, l, lBar, y + 24, 140, 16, maxLine);
+      tcText(g, tcRecord(l), lRec, y + 39, tcF(700, 17), TC.ink);
+      tcText(g, tcRate(l), lRate, y + 41, tcN(24), TC.ink, "right");
+      tcText(g, `${l.bw}勝${l.bl}敗`, lInd, y + 39, tcF(500, 16), TC.ink, "right");
+      g.fillStyle = TC.line; g.fillRect(M, y + LR - 1, BW, 1);
+    });
+    if (!lineups.length) tcText(g, "試合の記録はまだありません", M, yLine + 100, tcF(400, 16), TC.sub);
+    if (LU.restKinds) tcText(g, `ほかに${LU.restKinds}通りの組み合わせで${LU.restGames}試合`, M, yLine + 40 + 30 + lineups.length * LR + 28, tcF(500, 15), TC.sub);
 
     // クラス別（左）と先攻・後攻・チームバトル（右）
     const colW = (BW - 48) / 2, rx = M + colW + 48;
