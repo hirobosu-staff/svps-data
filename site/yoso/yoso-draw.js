@@ -201,8 +201,9 @@ YD.board = function (S) {
     const X = YD.M, R = YD.W - YD.M;
     // 着順（着、枠、チーム、勝敗、経過順位、W/L DIFF、BATTLE POINT、人気、単勝オッズ）
     ydSection(g, "着順", yStand);
-    const cWin = X + 480, cPass = X + 520, PB = 22, cDiff = X + 740, cBp = X + 860, cWPop = X + 950, cOdds = R;
-    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], ["勝敗", cWin, "right"], [passing.length ? "経過順位" : "", cPass, "left"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"], ["人気", cWPop, "right"], ["単勝オッズ", cOdds, "right"]]
+    const cWin = X + 480, cPass = X + 540, PB = 22, cDiff = X + 760, cBp = X + 900, cWPop = X + 985, cOdds = R;
+    const passW = passing.length * (PB + 4) - 4;
+    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], ["勝敗", cWin, "right"], [passing.length ? "経過順位" : "", cPass + passW / 2, "center"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"], ["人気", cWPop, "right"], ["単勝オッズ", cOdds, "right"]]
       .forEach(([t, xx, al]) => ydText(g, t, xx, yStand + 48, ydF(700, 13), YD.sub, al));
     S.standings.forEach((st, i) => {
       const y = yStand + 60 + i * RH;
