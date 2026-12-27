@@ -36,6 +36,7 @@ on:
       - "data/team_timeline.json"
       - "data/candidates.csv"
       - "data/candidate_events.csv"
+      - "data/candidate_tournaments.csv"
       - "data/candidates_history.csv"
       - "data/candidates_videos.json"
       - "scripts/build_site_data.py"

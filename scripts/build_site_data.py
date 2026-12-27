@@ -582,17 +582,55 @@ def build_candidates(out_dir):
             for r in csv.DictReader(f):
                 if (r.get("player_name") or "").strip() and (r.get("date") or "").strip():
                     events[r["player_name"].strip()].append({k: (r.get(k) or "").strip() for k in ("date", "kind", "title", "result", "url")})
-    # 一覧に出す大会の最高成績（2026-12-27〜）。優勝 > 準優勝 > 3位 > 決勝進出 > そのほかの出場
+    # 大会の成績（2026-12-27 作り直し）。シャドラボ（svlabo.jp）の大会結果と本人の投稿から選手データのチャットが集めた
+    # data/candidate_tournaments.csv（level が「公式」か「ゲーム内」）と、candidate_events.csv の kind が「大会」の行を合わせる。
+    # 一覧の「公式大会の最高成績」は、誰でも出られる公式大会（OCS・RAGE・ECS・JWQ・BO3 Showdown など）の結果を、
+    # 女性限定の Girls Battle Fes より上に並べる（同じ「優勝」でも大会の重さが違うため）。
+    # 「ゲーム内大会の優勝」は Masters Cup・グランプリ・ロビー大会の優勝の回数（本人の投稿をシャドラボが集めたもの）。
+    OPEN_RE = re.compile(r"OCS|RAGE|ECS|JWQ|BO3 Showdown|レート杯|Online Championship|Extra Championship|World Grand Prix|WGP", re.I)
+    GBF_RE = re.compile(r"Girls Battle Fes|GBF")
+
+    def short_title(t):
+        m = re.search(r"Girls Battle Fes (\d{4}) Season (\d+)", t)
+        return f"GBF {m.group(1)} S{m.group(2)}" if m else t
+
     def result_rank(r):
-        for i, k in enumerate(("優勝", "準優勝", "3位", "4位", "ベスト8", "決勝進出")):
-            if r.startswith(k):
-                return i
-        return 9
+        r = r.strip()
+        if r.startswith("優勝"):
+            return 1
+        if r.startswith("準優勝"):
+            return 2
+        m = re.match(r"(\d+)位", r)
+        if m:
+            return int(m.group(1))
+        if r.startswith(("グランドファイナル進出", "ファイナリスト")):
+            return 8
+        if r.startswith("決勝進出"):
+            return 4
+        return 999  # 勝ち負けの数だけの出場
+    tours = defaultdict(list)
+    tpath = os.path.join(DATA_DIR, "candidate_tournaments.csv")
+    if os.path.exists(tpath):
+        with open(tpath, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                if (r.get("player_name") or "").strip():
+                    tours[r["player_name"].strip()].append({"date": r["date"].strip(), "level": r["level"].strip(),
+                                                           "title": r["tournament"].strip(), "result": r["result"].strip(),
+                                                           "url": (r.get("url") or "").strip()})
+    for name, es in events.items():
+        for e in es:
+            if e["kind"] == "大会" and (OPEN_RE.search(e["title"]) or GBF_RE.search(e["title"])):
+                tours[name].append({"date": e["date"], "level": "公式", "title": short_title(e["title"]), "result": e["result"], "url": e["url"]})
     for c, pl in zip(cands, players):
-        ts = [e for e in events.get(pl["name"], []) if e["kind"] == "大会"]
-        best = min(ts, key=lambda e: (result_rank(e["result"]), e["date"]), default=None)
-        pl["tournament"] = {"count": len(ts), "best": best["result"] if best else "", "best_rank": result_rank(best["result"]) if best else None,
-                            "best_title": best["title"] if best else ""}
+        ts = tours.get(pl["name"], [])
+        off = [t for t in ts if t["level"] == "公式"]
+        # 並べ替えの値: 誰でも出られる大会の順位を先に、女性限定の大会はその後ろ
+        key = lambda t: (1000 if GBF_RE.search(t["title"]) else 0) + result_rank(t["result"])
+        best = min(off, key=lambda t: (key(t), t["date"]), default=None)
+        wins = [t for t in ts if t["level"] == "ゲーム内" and t["result"].startswith("優勝")]
+        best_text = (best["title"] + " " + re.sub(r"^(\d+)-(\d+)$", r"\1勝\2敗", best["result"])) if best else ""
+        pl["tournament"] = {"best": best_text,
+                            "best_key": key(best) if best else None, "official_count": len(off), "ingame_wins": len(wins)}
     write_json(os.path.join(out_dir, "candidates.json"), {"updated": updated, "recent_periods": recent, "players": players})
     for c, pl in zip(cands, players):
         name = pl["name"]
@@ -611,7 +649,10 @@ def build_candidates(out_dir):
                        "first": min((x["at"] for x in items if x.get("at")), default="")},
             "ladder": [{"period": r["period"], "class": r["class"], "rank": int(r["rank"]), "rating": int(r["rating"])}
                        for r in sorted(rows, key=lambda r: (order.get(r["period"], 99), int(r["rank"])))],
-            "events": sorted(events.get(name, []), key=lambda e: e["date"], reverse=True),
+            "events": sorted([e for e in events.get(name, []) if not (e["kind"] == "大会" and (OPEN_RE.search(e["title"]) or GBF_RE.search(e["title"])))]
+                             + [{"date": t["date"], "kind": "公式大会" if t["level"] == "公式" else "ゲーム内大会", "title": t["title"],
+                                 "result": re.sub(r"^(\d+)-(\d+)$", r"\1勝\2敗", t["result"]), "url": t["url"]} for t in tours.get(name, [])],
+                             key=lambda e: e["date"], reverse=True),
         })
     return len(players)
 
