@@ -174,14 +174,16 @@ YD.trend = function (S, n = 20) {
 
 // ---- 結果発表（JRA の結果のページのような形） ----
 // 2026-12-27 利用者「着順のページと払い戻しのページは横に並べないほうがいい。JRAの結果発表ページを参考にしてほしい。
-// 3,6,9,12節終了時の経過順位を表示してほしい。結果の方に。」で、着順・通過順位・払戻金・払い戻しの上位を上から順に1列に並べた。
-// 通過順位は競馬の「コーナー通過順位」に当たるもので、S.passing（第3・6・9・12節の終了時点の並び）を枠の番号で出す
+// 3,6,9,12節終了時の経過順位を表示してほしい。結果の方に。」で、着順・払戻金・払い戻しの上位を上から順に1列に並べた。
+// 同日「通過順位は着順のところに出す項目の一つとして出してほしい」で、通過順位は着順の表の列にした（競馬の「通過」の列と同じ形）。
+// S.passing（第3・6・9・12節の終了時点の順位）から、チームごとに「3-1-2-1」のように出す
 YD.board = function (S) {
-  const RH = 50, PH = 56, BH = 46;
+  const RH = 50, BH = 46;
   const passing = S.passing || [];
+  const passRank = no => passing.map(ps => ps.order.find(st => st.team.no === no)?.rank ?? "").join("-");
   const payRows = S.table.reduce((a, t) => a + t.rows.length, 0);
-  const yStand = 236, yPass = yStand + 76 + S.standings.length * RH + 40;
-  const yPay = yPass + 40 + (passing.length ? passing.length * PH : 40) + 50;
+  const yStand = 236;
+  const yPay = yStand + 76 + S.standings.length * RH + 50;
   const yTop = yPay + 76 + payRows * BH + 70;
   const H = yTop + 40 + 10 * 48 + 120;
   return ydCanvas(H, g => {
@@ -192,10 +194,10 @@ YD.board = function (S) {
       ydText(g, "確定", YD.W - YD.M - 75, 115, ydF(900, 40), YD.loss, "center");
     }
     const X = YD.M, R = YD.W - YD.M;
-    // 着順（着、枠、チーム、勝敗、W/L DIFF、BATTLE POINT）
+    // 着順（着、枠、チーム、通過順位、勝敗、W/L DIFF、BATTLE POINT）
     ydSection(g, "着順", yStand);
-    const cWin = X + 640, cDiff = X + 860, cBp = R;
-    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], ["勝敗", cWin, "right"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"]]
+    const cPass = X + 600, cWin = X + 780, cDiff = X + 920, cBp = R;
+    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], [passing.length ? `第${passing.map(ps => ps.sec).join("・")}節の順位` : "", cPass, "center"], ["勝敗", cWin, "right"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"]]
       .forEach(([t, xx, al]) => ydText(g, t, xx, yStand + 48, ydF(700, 13), YD.sub, al));
     S.standings.forEach((st, i) => {
       const y = yStand + 60 + i * RH;
@@ -203,7 +205,8 @@ YD.board = function (S) {
       ydText(g, `${i + 1}着`, X + 12, y + 33, ydF(900, 20), ydRankColor(i + 1));
       ydFrame(g, st.team.no, X + 80, y + 10, 28);
       ydLogo(g, st.team.no, X + 124, y + 8, 32);
-      ydText(g, ydFit(st.team.name, ydF(700, 18), cWin - X - 260), X + 170, y + 32, ydF(700, 18), YD.ink);
+      ydText(g, ydFit(st.team.name, ydF(700, 18), cPass - X - 270), X + 170, y + 32, ydF(700, 18), YD.ink);
+      if (passing.length) ydText(g, passRank(st.team.no), cPass, y + 32, ydN(18), YD.ink, "center");
       if (st.w !== undefined) {
         ydText(g, `${st.w}勝${st.l}敗`, cWin, y + 32, ydF(500, 16), YD.ink, "right");
         ydText(g, `${st.diff > 0 ? "+" : ""}${st.diff}`, cDiff, y + 32, ydN(18), YD.ink, "right");
@@ -211,23 +214,6 @@ YD.board = function (S) {
       }
       g.fillStyle = YD.line; g.fillRect(X, y + RH - 1, YD.BW, 1);
     });
-    // 通過順位（第3・6・9・12節の終了時点）
-    ydSection(g, "通過順位", yPass);
-    if (passing.some(ps => ps.order.some(st => st.tie))) ydText(g, "灰色でまとめたチームは同じ順位", R, yPass, ydF(400, 13), YD.sub, "right");
-    passing.forEach((ps, i) => {
-      const y = yPass + 34 + i * PH;
-      ydText(g, `第${ps.sec}節`, X + 8, y + 33, ydF(700, 17), YD.ink);
-      let x = X + 120;
-      ps.order.forEach((st, k) => {
-        const tieNext = k + 1 < ps.order.length && ps.order[k + 1].rank === st.rank;
-        const tiePrev = k > 0 && ps.order[k - 1].rank === st.rank;
-        if (tiePrev || tieNext) { g.fillStyle = YD.soft; g.fillRect(x - 4, y + 4, 44 + (tieNext ? 12 : 0), 42); }
-        ydFrame(g, st.team.no, x, y + 8, 34);
-        x += 34 + (tieNext ? 12 : 28);
-      });
-      g.fillStyle = YD.line; g.fillRect(X, y + PH - 1, YD.BW, 1);
-    });
-    if (!passing.length) ydText(g, "第3節が終わると出ます", X + 8, yPass + 62, ydF(400, 15), YD.sub);
     // 払戻金（券種、組番、払戻金、人気、的中した人数）
     ydSection(g, "払戻金", yPay);
     const cCombo = X + 150, cPay = X + 760, cPop = X + 900, cPeople = R;
