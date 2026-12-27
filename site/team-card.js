@@ -367,6 +367,8 @@ function drawTeamSummary(D, team) {
   const PAREA = Math.max(6 * 68, rows.length * 60), PR = PAREA / rows.length;
   const yHead = yPlayers + 40, yClass = yHead + 30 + PAREA + 60;
   const CR = 46, H = Math.max(1600, yClass + 40 + Math.max(TC_CLASSES.length, classes.length) * CR + 110);
+  // 出場した3人の組み合わせ（2026-12-27〜 利用者「入れろよ」。右の列の先攻・後攻の下に、詳細版と同じく最大4つ）
+  const LU = tcLineups(D, team, rounds, Object.fromEntries(prow.map((r, i) => [r.p.player_name, i]))), yLU = yClass + 34 + 124 + 44, LR = 32;
 
   return tcCanvas(H, g => {
     g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
@@ -452,6 +454,22 @@ function drawTeamSummary(D, team) {
       tcText(g, tcRate(rec), bx2 + 20, by2 + 86, tcN(46), TC.acc);
       tcText(g, `${tcRecord(rec)}（${rec.w + rec.l}戦）`, bx2 + 20, by2 + 112, tcF(500, 14), TC.ink);
     });
+
+    tcText(g, "出場した3人の組み合わせ", rx, yLU, tcF(700, 21), TC.ink);
+    g.fillStyle = TC.ink; g.fillRect(rx, yLU + 14, colW, 2);
+    const uN = rx + 322, uRec = rx + 390, uInd = rx + colW;
+    [["組み合わせ", rx, "left"], ["試合", uN, "left"], ["勝敗", uRec, "left"], ["個人戦", uInd, "right"]]
+      .forEach(([t, xx, al]) => tcText(g, t, xx, yLU + 38, tcF(700, 13), TC.sub, al));
+    LU.top.forEach((l, i) => {
+      const y = yLU + 44 + i * LR;
+      tcText(g, tcFit(l.names.join("・"), tcF(700, 15), uN - rx - 10), rx, y + 22, tcF(700, 15), TC.ink);
+      tcText(g, `${l.n}試合`, uN, y + 22, tcF(500, 15), TC.ink);
+      tcText(g, tcRecord(l), uRec, y + 22, tcF(700, 15), TC.ink);
+      tcText(g, `${l.bw}勝${l.bl}敗`, uInd, y + 22, tcF(500, 15), TC.ink, "right");
+      g.fillStyle = TC.line; g.fillRect(rx, y + LR - 1, colW, 1);
+    });
+    if (!LU.top.length) tcText(g, "試合の記録はまだありません", rx, yLU + 70, tcF(400, 15), TC.sub);
+    if (LU.restKinds) tcText(g, `ほかに${LU.restKinds}通りの組み合わせで${LU.restGames}試合`, rx, yLU + 44 + LU.top.length * LR + 20, tcF(500, 13), TC.sub);
 
     const miss = agg.missingTeamBattle ? `（${agg.missingTeamBattle}節分は個人戦のみ）` : "";
     tcFooter(g, H, `公式サイトと svlabo の試合記録から集計${miss}。クラス別と先攻・後攻はチームバトルを含む。`);

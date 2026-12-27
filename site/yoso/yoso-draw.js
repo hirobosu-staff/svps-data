@@ -14,8 +14,23 @@ function ydFit(t, font, max) {
   while (t.length > 1 && ydW(t + "…", font) > max) t = t.slice(0, -1);
   return t + "…";
 }
+// 2026-12-27 利用者「節とか点のフォントが合わないのが気に食わない」。
+// Google Fonts の Noto Sans JP は字の範囲ごとにファイルが分かれていて、まだ読み込んでいない範囲の字は端末のフォントで描かれていた。
+// 描いた字のうち読み込んでいないものを覚えておき、YD.loadNeeded で読み込んだあとに描き直す（index.html の drawPreviews）
+YD.need = new Map();
+function ydNeed(font, t) {
+  try { if (document.fonts && !document.fonts.check(font, t)) YD.need.set(font, (YD.need.get(font) || "") + t); } catch (e) { /* 調べられない端末はそのまま */ }
+}
+YD.loadNeeded = async function () {
+  if (!YD.need.size) return false;
+  const jobs = [...YD.need].map(([f, t]) => document.fonts.load(f, [...new Set(t)].join("")));
+  YD.need.clear();
+  try { await Promise.all(jobs); } catch (e) { /* 読み込めなければ端末のフォントのまま */ }
+  return true;
+};
 function ydText(g, t, x, y, font, color, align) {
   g.font = font; g.fillStyle = color;
+  ydNeed(font, String(t));
   const w = g.measureText(String(t)).width;
   g.fillText(String(t), align === "right" ? x - w : align === "center" ? x - w / 2 : x, y);
   return w;

@@ -550,11 +550,13 @@ function canvasFor(id) {
   if (id.startsWith("cm")) return (S.cmPages || YD.commentPages(S, commentList()))[Number(id.slice(2))];
   return CANVAS[id]();
 }
-function drawPreviews(app) {
+function drawPreviews(app, again) {
   app.querySelectorAll(".preview").forEach(p => {
     const id = p.id.slice(3);
-    try { p.appendChild(canvasFor(id)); } catch (e) { p.textContent = "画像を作れませんでした: " + e.message; }
+    try { p.replaceChildren(canvasFor(id)); } catch (e) { p.textContent = "画像を作れませんでした: " + e.message; }
   });
+  // 画像に使った字のフォントがまだ読み込まれていなければ、読み込んでから1回だけ描き直す
+  if (!again) YD.loadNeeded().then(changed => { if (changed && app.isConnected) drawPreviews(app, true); });
 }
 
 function goPerson(xKey) {
@@ -636,7 +638,7 @@ function bind(app) {
   if ($("simReset")) $("simReset").onclick = () => { ST.fixed = {}; save(); render(); };
   if ($("cmOrder")) $("cmOrder").onchange = e => { ST.cmOrder = e.target.value; save(); render(); };
   if ($("copyDraft")) $("copyDraft").onclick = () => navigator.clipboard.writeText($("draft").value).then(() => { $("copied").textContent = "コピーしました"; }, () => { $("copied").textContent = "コピーできませんでした。文章を選んでコピーしてください"; });
-  app.querySelectorAll("[data-save]").forEach(b => b.onclick = () => YD.download(canvasFor(b.dataset.save), b.dataset.file));
+  app.querySelectorAll("[data-save]").forEach(b => b.onclick = async () => { canvasFor(b.dataset.save); await YD.loadNeeded(); YD.download(canvasFor(b.dataset.save), b.dataset.file); });
 }
 
 function askPassword(enc) {
