@@ -172,9 +172,18 @@ YD.trend = function (S, n = 20) {
   });
 };
 
-// ---- 結果発表（競馬の払戻金の掲示のような形） ----
+// ---- 結果発表（JRA の結果のページのような形） ----
+// 2026-12-27 利用者「着順のページと払い戻しのページは横に並べないほうがいい。JRAの結果発表ページを参考にしてほしい。
+// 3,6,9,12節終了時の経過順位を表示してほしい。結果の方に。」で、着順・通過順位・払戻金・払い戻しの上位を上から順に1列に並べた。
+// 通過順位は競馬の「コーナー通過順位」に当たるもので、S.passing（第3・6・9・12節の終了時点の並び）を枠の番号で出す
 YD.board = function (S) {
-  const H = 1600;
+  const RH = 50, PH = 56, BH = 46;
+  const passing = S.passing || [];
+  const payRows = S.table.reduce((a, t) => a + t.rows.length, 0);
+  const yStand = 236, yPass = yStand + 76 + S.standings.length * RH + 40;
+  const yPay = yPass + 40 + (passing.length ? passing.length * PH : 40) + 50;
+  const yTop = yPay + 76 + payRows * BH + 70;
+  const H = yTop + 40 + 10 * 48 + 120;
   return ydCanvas(H, g => {
     ydHeader(g, "PS予想企画　PREMIER SERIES 26-27", S.final ? "結果発表" : `結果発表（${S.label}）`, S.final ? "最終順位と払い戻し" : "この時点の順位で終わった場合の払い戻し");
     if (S.final) {
@@ -182,44 +191,69 @@ YD.board = function (S) {
       g.strokeRect(YD.W - YD.M - 150, 64, 150, 70);
       ydText(g, "確定", YD.W - YD.M - 75, 115, ydF(900, 40), YD.loss, "center");
     }
-    // 着順
-    ydSection(g, "着順", 236);
-    const RH = 50, y0 = 266;
-    S.standings.forEach((s, i) => {
-      const y = y0 + i * RH;
-      if (i < 3) { g.fillStyle = ydSoft(i + 1); g.fillRect(YD.M, y, YD.BW * 0.5 - 12, RH - 3); }
-      ydText(g, `${i + 1}着`, YD.M + 12, y + 33, ydF(900, 20), ydRankColor(i + 1));
-      ydFrame(g, s.team.no, YD.M + 76, y + 10, 28);
-      ydLogo(g, s.team.no, YD.M + 114, y + 8, 32);
-      ydText(g, ydFit(s.team.name, ydF(700, 17), 220), YD.M + 156, y + 32, ydF(700, 17), YD.ink);
-      if (s.w !== undefined) ydText(g, `${s.w}勝${s.l}敗 ${s.diff > 0 ? "+" : ""}${s.diff}`, YD.M + YD.BW * 0.5 - 24, y + 32, ydF(500, 14), YD.sub, "right");
+    const X = YD.M, R = YD.W - YD.M;
+    // 着順（着、枠、チーム、勝敗、W/L DIFF、BATTLE POINT）
+    ydSection(g, "着順", yStand);
+    const cWin = X + 640, cDiff = X + 860, cBp = R;
+    [["着順", X + 8, "left"], ["枠", X + 82, "left"], ["チーム", X + 170, "left"], ["勝敗", cWin, "right"], ["W/L DIFF", cDiff, "right"], ["BATTLE POINT", cBp, "right"]]
+      .forEach(([t, xx, al]) => ydText(g, t, xx, yStand + 48, ydF(700, 13), YD.sub, al));
+    S.standings.forEach((st, i) => {
+      const y = yStand + 60 + i * RH;
+      if (i < 3) { g.fillStyle = ydSoft(i + 1); g.fillRect(X, y, YD.BW, RH - 3); }
+      ydText(g, `${i + 1}着`, X + 12, y + 33, ydF(900, 20), ydRankColor(i + 1));
+      ydFrame(g, st.team.no, X + 80, y + 10, 28);
+      ydLogo(g, st.team.no, X + 124, y + 8, 32);
+      ydText(g, ydFit(st.team.name, ydF(700, 18), cWin - X - 260), X + 170, y + 32, ydF(700, 18), YD.ink);
+      if (st.w !== undefined) {
+        ydText(g, `${st.w}勝${st.l}敗`, cWin, y + 32, ydF(500, 16), YD.ink, "right");
+        ydText(g, `${st.diff > 0 ? "+" : ""}${st.diff}`, cDiff, y + 32, ydN(18), YD.ink, "right");
+        ydText(g, String(st.bp), cBp, y + 32, ydN(18), YD.ink, "right");
+      }
+      g.fillStyle = YD.line; g.fillRect(X, y + RH - 1, YD.BW, 1);
     });
-    // 払戻金
-    const px = YD.M + YD.BW * 0.5 + 12, pw = YD.BW * 0.5 - 12;
-    ydSection(g, "払戻金（100ptあたり）", 236, px, pw);
-    let y = 276;
+    // 通過順位（第3・6・9・12節の終了時点）
+    ydSection(g, "通過順位", yPass);
+    if (passing.some(ps => ps.order.some(st => st.tie))) ydText(g, "灰色でまとめたチームは同じ順位", R, yPass, ydF(400, 13), YD.sub, "right");
+    passing.forEach((ps, i) => {
+      const y = yPass + 34 + i * PH;
+      ydText(g, `第${ps.sec}節`, X + 8, y + 33, ydF(700, 17), YD.ink);
+      let x = X + 120;
+      ps.order.forEach((st, k) => {
+        const tieNext = k + 1 < ps.order.length && ps.order[k + 1].rank === st.rank;
+        const tiePrev = k > 0 && ps.order[k - 1].rank === st.rank;
+        if (tiePrev || tieNext) { g.fillStyle = YD.soft; g.fillRect(x - 4, y + 4, 44 + (tieNext ? 12 : 0), 42); }
+        ydFrame(g, st.team.no, x, y + 8, 34);
+        x += 34 + (tieNext ? 12 : 28);
+      });
+      g.fillStyle = YD.line; g.fillRect(X, y + PH - 1, YD.BW, 1);
+    });
+    if (!passing.length) ydText(g, "第3節が終わると出ます", X + 8, yPass + 62, ydF(400, 15), YD.sub);
+    // 払戻金（券種、組番、払戻金、人気、的中した人数）
+    ydSection(g, "払戻金", yPay);
+    const cCombo = X + 150, cPay = X + 760, cPop = X + 900, cPeople = R;
+    [["券種", X + 8, "left"], ["組番", cCombo, "left"], ["100ptあたりの払戻金", cPay, "right"], ["人気", cPop, "right"], ["的中した人数", cPeople, "right"]]
+      .forEach(([t, xx, al]) => ydText(g, t, xx, yPay + 48, ydF(700, 13), YD.sub, al));
+    let y = yPay + 60;
     S.table.forEach(t => {
       t.rows.forEach((r, j) => {
-        const rh = 46;
-        if (j === 0) { g.fillStyle = YD.line; g.fillRect(px, y - 4, pw, 1); ydText(g, t.kind.label, px + 4, y + 28, ydF(700, 17), YD.ink); }
-        ydCombo(g, r.key, px + 86, y + 6, 26, t.kind.ordered);
-        ydText(g, `${Y.fmt(r.per100)}pt`, px + pw - 150, y + 29, ydN(21), YD.ink, "right");
-        ydText(g, `${r.pop}人気`, px + pw - 74, y + 28, ydF(500, 13), YD.sub, "right");
-        ydText(g, `${r.people}人`, px + pw - 4, y + 28, ydF(700, 14), r.people ? YD.acc : YD.sub, "right");
-        y += rh;
+        if (j === 0) { g.fillStyle = YD.ink; g.fillRect(X, y, YD.BW, 1); ydText(g, t.kind.label, X + 8, y + 30, ydF(700, 18), YD.ink); }
+        ydCombo(g, r.key, cCombo, y + 8, 30, t.kind.ordered);
+        ydText(g, `${Y.fmt(r.per100)}pt`, cPay, y + 31, ydN(22), YD.ink, "right");
+        ydText(g, `${r.pop}人気`, cPop, y + 30, ydF(500, 15), YD.sub, "right");
+        ydText(g, `${r.people}人`, cPeople, y + 30, ydF(700, 16), r.people ? YD.acc : YD.sub, "right");
+        g.fillStyle = YD.line; g.fillRect(cCombo, y + BH - 1, R - cCombo, 1);
+        y += BH;
       });
     });
-    g.fillStyle = YD.line; g.fillRect(px, y - 4, pw, 1);
-    ydText(g, "右端は的中した人数", px + pw, y + 20, ydF(400, 12), YD.sub, "right");
-    // 上位
-    const yt = Math.max(y0 + 8 * RH, y) + 50;
-    ydSection(g, "払い戻しの上位", yt);
+    g.fillStyle = YD.ink; g.fillRect(X, y, YD.BW, 1);
+    // 払い戻しの上位
+    ydSection(g, "払い戻しの上位", yTop);
     S.results.slice(0, 10).forEach((r, i) => {
-      const yy = yt + 34 + i * 48;
-      ydText(g, `${r.rank}位`, YD.M + 4, yy + 32, ydN(22), ydRankColor(r.rank));
-      ydText(g, ydFit(S.name(r, true), ydF(700, 19), 520), YD.M + 90, yy + 31, ydF(700, 19), YD.ink);
-      ydText(g, `${Y.fmt(r.score)}pt`, YD.W - YD.M, yy + 32, ydN(22), YD.ink, "right");
-      g.fillStyle = YD.line; g.fillRect(YD.M, yy + 46, YD.BW, 1);
+      const yy = yTop + 34 + i * 48;
+      ydText(g, `${r.rank}位`, X + 4, yy + 32, ydN(22), ydRankColor(r.rank));
+      ydText(g, ydFit(S.name(r, true), ydF(700, 19), 620), X + 90, yy + 31, ydF(700, 19), YD.ink);
+      ydText(g, `${Y.fmt(r.score)}pt`, R, yy + 32, ydN(22), YD.ink, "right");
+      g.fillStyle = YD.line; g.fillRect(X, yy + 46, YD.BW, 1);
     });
     ydFooter(g, H, `参加 ${S.results.length}人。複勝・ワイドは支持率から計算した確定オッズ。非公開を選んだ人は名前を出していません。`);
   });

@@ -159,7 +159,9 @@ function build() {
     { title: "3連単的中賞", desc: "1着から3着までを順番どおりに当てた", lines: hitters.filter(r => r.hits.some(h => h.kind === "trifecta")).map(r => ({ name: name(r, true), value: `${Y.fmt(r.hits.filter(h => h.kind === "trifecta").reduce((a, h) => a + h.pay, 0))}pt` })) },
     { title: "回収率賞", desc: "使ったptに対する払い戻しの割合", lines: [...hitters].sort((a, b) => b.roi - a.roi).map(r => ({ name: name(r, true), value: `${Math.round(r.roi * 100)}%（${Y.fmt(r.sub.spent)}pt使用）` })) },
   ];
-  return { all, valid, sec, standings, order, opts, results, table, label, final: ST.manual && ST.final, name,
+  // 結果発表の通過順位（第3・6・9・12節の終了時点。2026-12-27〜）
+  const passing = [3, 6, 9, 12].filter(c => c <= D.done).map(c => ({ sec: c, order: Y.standings(D.schedule, c) }));
+  return { all, valid, sec, standings, order, opts, results, table, label, final: ST.manual && ST.final, name, passing,
     trend: { checkpoints: cps, rows: trendRows }, awards: { top: results.slice(0, 3), special } };
 }
 
@@ -310,7 +312,7 @@ function viewProgress() {
 }
 function viewBoard() {
   return `${settingBar()}
-  <p class="note">競馬の払戻金の掲示のような形です。最終結果は「手入力」で着順を決め、「最終結果として出す」にチェックしてください。</p>
+  <p class="note">JRAの結果のページのように、着順、第3・6・9・12節の通過順位、払戻金、払い戻しの上位を上から並べます。最終結果は「手入力」で着順を決め、「最終結果として出す」にチェックしてください。</p>
   ${imageBlock("board", "結果発表の画像", `yoso_result_${ST.manual ? "final" : "s" + S.sec}.png`)}`;
 }
 function viewPayout() {
