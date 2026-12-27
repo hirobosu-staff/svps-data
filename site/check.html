@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成績の照合 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="選手とチームの成績を、公式サイトとsvlaboの記録で突き合わせた結果。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="成績の照合 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="選手とチームの成績を、公式サイトとsvlaboの記録で突き合わせた結果。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/check.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme-v2.css" id="themeV2">
+<script>/* ?theme=v1 で前の見た目を出す（見比べ用。2026-12-27） */if (/[?&]theme=v1(&|$)/.test(location.search)) document.getElementById("themeV2").disabled = true;</script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn" href="ranking.html">ランキング</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">RECORD CHECK</p><p class="page-head__ja">成績の照合</p></div></div>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+// 成績の照合（2026-12-28〜）。scripts/check_records.py が毎日の取得のたびに書く data/record_check.json を出す。
+// 利用者「各個人の成績は公式もしくはファンサイトなどと確認して、最終的に正しいかどうかを確認できる体制にしておいて」。
+// ナビには載せない（確かめたいときに開くページ）
+async function boot() {
+  const app = document.getElementById("app");
+  let C;
+  try {
+    const r = await fetch("data/record_check.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(`record_check.json を読めませんでした（${r.status}）`);
+    C = await r.json();
+  } catch (err) {
+    app.innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const rec = a => `${a[0]}勝${a[1]}敗`;
+  const probs = C.problems.length
+    ? `<table class="rank-table"><thead><tr><th>内容</th><th>節</th><th>試合</th><th>くわしく</th></tr></thead><tbody>
+      ${C.problems.map(p => `<tr><td>${escapeText(p.kind)}</td><td>${p.section ? `第${p.section}節` : ""}</td><td>${escapeText(p.match)}</td><td>${escapeText(p.detail)}</td></tr>`).join("")}
+      </tbody></table>`
+    : `<p>食い違いはありません。</p>`;
+  app.innerHTML = `
+    <div class="chart-box" style="margin-bottom:16px;">
+      <p style="margin:0;"><b>${C.ok ? "すべて一致" : `食い違い ${C.problems.length}件`}</b>　第${C.done_section}節まで ${C.matches}試合（公式 ${C.official_matches}試合、svlabo ${C.svlabo_matches}試合）、突き合わせた個人戦 ${C.checked_battles}バトル。${escapeText(C.checked_at)} に確認。</p>
+    </div>
+    <h2 class="stream-title">食い違い</h2>
+    ${probs}
+    <h2 class="stream-title">選手ごとの個人戦の勝敗</h2>
+    <table class="rank-table"><thead><tr><th>チーム</th><th>選手</th><th class="num">公式</th><th class="num">svlabo</th><th>照合</th></tr></thead><tbody>
+    ${C.players.map(p => `<tr><td>${teamLogoHTML(p.team, 20)} ${escapeText(p.team)}</td><td><a class="player-link" href="player.html?name=${encodeURIComponent(p.name)}">${escapeText(p.name)}</a></td><td class="num">${rec(p.official)}</td><td class="num">${rec(p.svlabo)}</td><td>${p.same ? "一致" : "違う"}</td></tr>`).join("")}
+    </tbody></table>
+    <h2 class="stream-title">確かめていること</h2>
+    <ul>
+      <li>公式サイトの試合結果詳細で、個人戦の1バトルごとに勝ち1人・負け1人になっていて、相手の名前も両側で合っているか</li>
+      <li>公式サイトとsvlaboで、個人戦の各バトルに出た選手と勝ったチームが同じか</li>
+      <li>公式サイトの試合のスコアが、個人戦の勝ち数とチームバトルの勝ち数の合計と同じか</li>
+      <li>選手ごとの個人戦の勝敗が、公式サイトとsvlaboで同じか</li>
+      <li>終わった節の試合が、公式サイトとsvlaboの両方にそろっているか</li>
+    </ul>
+    <p style="font-size:13px;color:var(--text-muted);">サイトの選手の成績は、公式サイトの試合結果詳細から数えています。チームバトルの勝敗はsvlaboの記録です。</p>`;
+}
+boot();
+</script>
+</body>
+</html>

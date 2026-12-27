@@ -214,6 +214,13 @@ jobs:
         run: python scrape_svlabo_battle_details.py
         continue-on-error: true  # 失敗時は既存のdata/battle_details.csvをそのまま残す
 
+      - name: Check player records (record_check.json)
+        # 公式の試合結果詳細（match_results.csv）と公式のスコア（schedule.csv）と svlabo の試合詳細（battle_details.csv）を
+        # 突き合わせ、食い違いを data/record_check.json に書く。サイトの check.html で見られる（2026-12-28〜 check_records.py 参照）
+        working-directory: scripts
+        run: python check_records.py
+        continue-on-error: true
+
       - name: Fetch svlabo.jp CR rankings (svlabo_leaderboards.csv)
         # BEYONDページの元データ。以前は手動だったが2026-11-04に自動化した。svlaboのページが読み込む
         # rank_YYMMDD.js を取得し、全期間×全クラスを毎回まるごと作り直す（svlabo側の後からの修正も反映される）。
@@ -253,6 +260,7 @@ jobs:
           cp -f data/result.json _site/data/result.json 2>/dev/null || true
           cp -f data/svlabo_leaderboards.csv _site/data/svlabo_leaderboards.csv 2>/dev/null || true
           cp -f data/battle_details.csv _site/data/battle_details.csv 2>/dev/null || true
+          cp -f data/record_check.json _site/data/record_check.json 2>/dev/null || true
           cp -f data/schedule.csv _site/data/schedule.csv 2>/dev/null || true
           cp -f data/streams.json _site/data/streams.json 2>/dev/null || true
           # ページが読む集計済みの小さなファイル（timeseries.json / stream_stats.json / streams/*.json）を作る。

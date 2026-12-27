@@ -495,5 +495,27 @@ Y.trends = function (subs) {
   return { teams, kinds, marked, full, avgPoints, n: subs.length };
 };
 
+// ---- 第1節の開始前と開始後の売り上げ（2026-12-28 利用者「第一節が始まる前と後で、チームの売り上げがどう変わったかを示すページを追加して」
+// 「当日13時までのものとそれ以外を比べて」）。第1節は 2026-07-11 13:00（日本時間）開始。公式の開演時刻と配信の概要欄の時刻で確かめた。
+// 提出日時が開始時刻より前なら開始前、それ以外を開始後にする。単勝・複勝はそのチームのpt、全券種は買い目のptを組番のチームで等分して足す
+Y.FIRST_START = new Date("2026-07-11T13:00:00+09:00");
+Y.beforeAfter = function (subs, start) {
+  start = start || Y.FIRST_START;
+  const zero = () => Object.fromEntries(Y.TEAMS.map(t => [t.no, 0]));
+  const mk = list => {
+    const win = zero(), place = zero(), all = zero(), kinds = Object.fromEntries(Y.KINDS.map(k => [k.key, 0]));
+    list.forEach(s => s.bets.forEach(b => b.kind && b.combos.forEach(k => {
+      const nos = k.split("-").map(Number);
+      kinds[b.kind] += b.stake;
+      if (b.kind === "win") win[nos[0]] += b.stake;
+      if (b.kind === "place") place[nos[0]] += b.stake;
+      nos.forEach(no => { all[no] += b.stake / nos.length; });
+    })));
+    return { n: list.length, pt: list.reduce((a, s) => a + s.spent, 0), win, place, all, kinds };
+  };
+  const ok = subs.filter(s => !isNaN(s.time));
+  return { start, before: mk(ok.filter(s => s.time < start)), after: mk(ok.filter(s => s.time >= start)), unknown: subs.length - ok.length };
+};
+
 Y.comboLabel = key => key.split("-").join(" - ");
 Y.fmt = n => Number(n).toLocaleString("ja-JP");

@@ -48,6 +48,7 @@ svps-tracker/
 │   ├── scrape_svlabo_battle_details.py  svlabo.jpの「N節 試合詳細結果＆配信時間指定URL」記事を取り込む
 │   │                             （毎日自動。カテゴリページを巡回して新しい節の記事を自動発見する。
 │   │                              未実施の記事はスキップする。詳細は「節別詳細について」参照）
+│   ├── check_records.py  公式の試合結果詳細・公式のスコア・svlaboの試合詳細を突き合わせて data/record_check.json に書く（site/check.html で見る）
 │   ├── update_history.py       上記のスナップショットを data/history.csv に統合
 │   └── requirements.txt
 ├── data/

@@ -1,0 +1,641 @@
+{
+ "checked_at": "2026-12-28 01:09",
+ "done_section": 12,
+ "matches": 48,
+ "official_matches": 48,
+ "svlabo_matches": 48,
+ "checked_battles": 144,
+ "ok": true,
+ "problems": [],
+ "players": [
+  {
+   "team": "CR",
+   "name": "Atom",
+   "official": [
+    6,
+    6
+   ],
+   "svlabo": [
+    6,
+    6
+   ],
+   "official_common": [
+    6,
+    6
+   ],
+   "same": true
+  },
+  {
+   "team": "CR",
+   "name": "ふえた",
+   "official": [
+    8,
+    4
+   ],
+   "svlabo": [
+    8,
+    4
+   ],
+   "official_common": [
+    8,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "CR",
+   "name": "Winter",
+   "official": [
+    0,
+    1
+   ],
+   "svlabo": [
+    0,
+    1
+   ],
+   "official_common": [
+    0,
+    1
+   ],
+   "same": true
+  },
+  {
+   "team": "CR",
+   "name": "空白",
+   "official": [
+    4,
+    5
+   ],
+   "svlabo": [
+    4,
+    5
+   ],
+   "official_common": [
+    4,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "CR",
+   "name": "ふぇぐ",
+   "official": [
+    1,
+    1
+   ],
+   "svlabo": [
+    1,
+    1
+   ],
+   "official_common": [
+    1,
+    1
+   ],
+   "same": true
+  },
+  {
+   "team": "ZETA",
+   "name": "CQCQ",
+   "official": [
+    6,
+    6
+   ],
+   "svlabo": [
+    6,
+    6
+   ],
+   "official_common": [
+    6,
+    6
+   ],
+   "same": true
+  },
+  {
+   "team": "ZETA",
+   "name": "ヘイム",
+   "official": [
+    6,
+    6
+   ],
+   "svlabo": [
+    6,
+    6
+   ],
+   "official_common": [
+    6,
+    6
+   ],
+   "same": true
+  },
+  {
+   "team": "ZETA",
+   "name": "TBT",
+   "official": [
+    2,
+    3
+   ],
+   "svlabo": [
+    2,
+    3
+   ],
+   "official_common": [
+    2,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "ZETA",
+   "name": "ねぎま",
+   "official": [
+    1,
+    6
+   ],
+   "svlabo": [
+    1,
+    6
+   ],
+   "official_common": [
+    1,
+    6
+   ],
+   "same": true
+  },
+  {
+   "team": "DFM",
+   "name": "ミル",
+   "official": [
+    8,
+    4
+   ],
+   "svlabo": [
+    8,
+    4
+   ],
+   "official_common": [
+    8,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "DFM",
+   "name": "ユーリ",
+   "official": [
+    7,
+    5
+   ],
+   "svlabo": [
+    7,
+    5
+   ],
+   "official_common": [
+    7,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "DFM",
+   "name": "かなで",
+   "official": [
+    4,
+    5
+   ],
+   "svlabo": [
+    4,
+    5
+   ],
+   "official_common": [
+    4,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "DFM",
+   "name": "MingiGod",
+   "official": [
+    2,
+    1
+   ],
+   "svlabo": [
+    2,
+    1
+   ],
+   "official_common": [
+    2,
+    1
+   ],
+   "same": true
+  },
+  {
+   "team": "VRL",
+   "name": "Mishadow51",
+   "official": [
+    1,
+    4
+   ],
+   "svlabo": [
+    1,
+    4
+   ],
+   "official_common": [
+    1,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "VRL",
+   "name": "Terarina",
+   "official": [
+    4,
+    8
+   ],
+   "svlabo": [
+    4,
+    8
+   ],
+   "official_common": [
+    4,
+    8
+   ],
+   "same": true
+  },
+  {
+   "team": "VRL",
+   "name": "monakawan",
+   "official": [
+    2,
+    7
+   ],
+   "svlabo": [
+    2,
+    7
+   ],
+   "official_common": [
+    2,
+    7
+   ],
+   "same": true
+  },
+  {
+   "team": "VRL",
+   "name": "まっつ",
+   "official": [
+    5,
+    5
+   ],
+   "svlabo": [
+    5,
+    5
+   ],
+   "official_common": [
+    5,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "MRG",
+   "name": "マイト",
+   "official": [
+    2,
+    3
+   ],
+   "svlabo": [
+    2,
+    3
+   ],
+   "official_common": [
+    2,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "MRG",
+   "name": "glory",
+   "official": [
+    7,
+    3
+   ],
+   "svlabo": [
+    7,
+    3
+   ],
+   "official_common": [
+    7,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "MRG",
+   "name": "Toby",
+   "official": [
+    9,
+    3
+   ],
+   "svlabo": [
+    9,
+    3
+   ],
+   "official_common": [
+    9,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "MRG",
+   "name": "Spicies",
+   "official": [
+    5,
+    4
+   ],
+   "svlabo": [
+    5,
+    4
+   ],
+   "official_common": [
+    5,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "MRG",
+   "name": "もっちゃま",
+   "official": [
+    0,
+    0
+   ],
+   "svlabo": [
+    0,
+    0
+   ],
+   "official_common": [
+    0,
+    0
+   ],
+   "same": true
+  },
+  {
+   "team": "RC",
+   "name": "あぐのむ",
+   "official": [
+    1,
+    5
+   ],
+   "svlabo": [
+    1,
+    5
+   ],
+   "official_common": [
+    1,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "RC",
+   "name": "たばた",
+   "official": [
+    5,
+    7
+   ],
+   "svlabo": [
+    5,
+    7
+   ],
+   "official_common": [
+    5,
+    7
+   ],
+   "same": true
+  },
+  {
+   "team": "RC",
+   "name": "ぱらちゃん",
+   "official": [
+    1,
+    2
+   ],
+   "svlabo": [
+    1,
+    2
+   ],
+   "official_common": [
+    1,
+    2
+   ],
+   "same": true
+  },
+  {
+   "team": "RC",
+   "name": "拓海",
+   "official": [
+    9,
+    2
+   ],
+   "svlabo": [
+    9,
+    2
+   ],
+   "official_common": [
+    9,
+    2
+   ],
+   "same": true
+  },
+  {
+   "team": "RC",
+   "name": "つきあかめん",
+   "official": [
+    1,
+    3
+   ],
+   "svlabo": [
+    1,
+    3
+   ],
+   "official_common": [
+    1,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "RDL",
+   "name": "折り紙",
+   "official": [
+    3,
+    5
+   ],
+   "svlabo": [
+    3,
+    5
+   ],
+   "official_common": [
+    3,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "RDL",
+   "name": "山田レクイエム",
+   "official": [
+    2,
+    5
+   ],
+   "svlabo": [
+    2,
+    5
+   ],
+   "official_common": [
+    2,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "RDL",
+   "name": "Chappy",
+   "official": [
+    3,
+    4
+   ],
+   "svlabo": [
+    3,
+    4
+   ],
+   "official_common": [
+    3,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "RDL",
+   "name": "ぱんさく",
+   "official": [
+    6,
+    4
+   ],
+   "svlabo": [
+    6,
+    4
+   ],
+   "official_common": [
+    6,
+    4
+   ],
+   "same": true
+  },
+  {
+   "team": "RDL",
+   "name": "Stylish_deko",
+   "official": [
+    3,
+    1
+   ],
+   "svlabo": [
+    3,
+    1
+   ],
+   "official_common": [
+    3,
+    1
+   ],
+   "same": true
+  },
+  {
+   "team": "LVH",
+   "name": "Era53",
+   "official": [
+    7,
+    5
+   ],
+   "svlabo": [
+    7,
+    5
+   ],
+   "official_common": [
+    7,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "LVH",
+   "name": "rikka",
+   "official": [
+    7,
+    5
+   ],
+   "svlabo": [
+    7,
+    5
+   ],
+   "official_common": [
+    7,
+    5
+   ],
+   "same": true
+  },
+  {
+   "team": "LVH",
+   "name": "だーよね",
+   "official": [
+    5,
+    3
+   ],
+   "svlabo": [
+    5,
+    3
+   ],
+   "official_common": [
+    5,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "LVH",
+   "name": "Hirobosu",
+   "official": [
+    1,
+    3
+   ],
+   "svlabo": [
+    1,
+    3
+   ],
+   "official_common": [
+    1,
+    3
+   ],
+   "same": true
+  },
+  {
+   "team": "LVH",
+   "name": "智念せいら",
+   "official": [
+    0,
+    0
+   ],
+   "svlabo": [
+    0,
+    0
+   ],
+   "official_common": [
+    0,
+    0
+   ],
+   "same": true
+  }
+ ]
+}

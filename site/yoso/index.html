@@ -166,13 +166,13 @@ function build() {
 }
 
 // ---- 画面 ----
-const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["person", "個人ページ"], ["sim", "シミュレーション"], ["trends", "予想の傾向"], ["comments", "コメント集"], ["draft", "記事の下書き"], ["awards", "表彰"], ["house", "運営の破産率"]];
+const TABS = [["data", "応募データ"], ["odds", "着順と配当"], ["progress", "途中経過"], ["board", "結果発表"], ["payout", "払い戻し"], ["person", "個人ページ"], ["sim", "シミュレーション"], ["trends", "予想の傾向"], ["firstsec", "第1節の前と後"], ["firstall", "全券種の前と後"], ["comments", "コメント集"], ["draft", "記事の下書き"], ["awards", "表彰"], ["house", "運営の破産率"]];
 let S = null;
 function render() {
   S = build();
   const app = document.getElementById("app");
   const tabs = `<div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${ST.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, person: viewPerson, sim: viewSim, trends: viewTrends, comments: viewComments, draft: viewDraft, awards: viewAwards, house: viewHouse }[ST.tab])();
+  const body = !ST.csv && ST.tab !== "data" ? `<p class="note">先に「応募データ」で CSV を読み込んでください。</p>` : ({ data: viewData, odds: viewOdds, progress: viewProgress, board: viewBoard, payout: viewPayout, person: viewPerson, sim: viewSim, trends: viewTrends, firstsec: viewFirstSection, firstall: viewFirstAll, comments: viewComments, draft: viewDraft, awards: viewAwards, house: viewHouse }[ST.tab])();
   app.innerHTML = tabs + body;
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ST.tab = b.dataset.tab; save(); if (ST.tab !== "person") history.replaceState(null, "", location.pathname); render(); });
   bind(app);
@@ -477,6 +477,48 @@ function viewTrends() {
   ${T.kinds.map(k => `<tr><td>${k.kind.label}</td><td class="n">${k.people}</td><td class="n">${Y.fmt(k.n)}</td><td class="n">${Y.fmt(k.pt)}</td><td>${k.top.slice(0, 3).map(c => `${combo(c.key, k.kind.ordered)} ${Y.fmt(c.pt)}`).join("　")}</td></tr>`).join("")}
   </tbody></table></div>
   <p class="note">20,000ptを使い切った人 ${T.full}人、1人あたりの買い目 平均${T.avgPoints.toFixed(1)}点。</p>`;
+}
+
+// ---- 第1節の開始前と開始後（2026-12-28〜） ----
+const fsPct = (v, tot) => tot ? v / tot * 100 : 0;
+const fsPctS = v => `${v.toFixed(1)}%`;
+const fsDiffS = v => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+function fsTeamTable(R, key, title) {
+    const B = R.before, A = R.after, pct = fsPct, pctS = fsPctS, diffS = fsDiffS;
+    const tb = Y.TEAMS.reduce((a, x) => a + B[key][x.no], 0), ta = Y.TEAMS.reduce((a, x) => a + A[key][x.no], 0);
+    const rows = Y.TEAMS.map(x => ({ x, b: B[key][x.no], a: A[key][x.no], sb: pct(B[key][x.no], tb), sa: pct(A[key][x.no], ta) })).sort((p, q) => q.sb - p.sb);
+    return `<h2>${title}</h2>
+  <div class="scroll"><table><thead><tr><th>チーム</th><th class="n">開始前のpt</th><th class="n">開始前の割合</th><th class="n">開始後のpt</th><th class="n">開始後の割合</th><th class="n">割合の差</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${fhtml(r.x.no)} ${esc(r.x.name)}</td><td class="n">${Y.fmt(Math.round(r.b))}</td><td class="n">${pctS(r.sb)}</td><td class="n">${Y.fmt(Math.round(r.a))}</td><td class="n">${pctS(r.sa)}</td><td class="n">${diffS(r.sa - r.sb)}</td></tr>`).join("")}
+  <tr><td>合計</td><td class="n">${Y.fmt(Math.round(tb))}</td><td class="n"></td><td class="n">${Y.fmt(Math.round(ta))}</td><td class="n"></td><td class="n"></td></tr>
+  </tbody></table></div>`;
+}
+// 全券種の売り上げだけを比べるタブ（2026-12-28 利用者「全剣種の前後のみを比較する場所を作っておいて　余計なものを載せずに」）
+function viewFirstAll() {
+  return fsTeamTable(Y.beforeAfter(S.valid), "all", "全券種の売り上げ");
+}
+function viewFirstSection() {
+  const R = Y.beforeAfter(S.valid), B = R.before, A = R.after;
+  const pct = fsPct, pctS = fsPctS, diffS = fsDiffS;
+  const teamTable = (key, title) => fsTeamTable(R, key, title);
+  const kb = Y.KINDS.reduce((a, k) => a + B.kinds[k.key], 0), ka = Y.KINDS.reduce((a, k) => a + A.kinds[k.key], 0);
+  return `
+  <p class="note">第1節は2026年7月11日13:00に始まりました。提出日時が13:00より前の応募を開始前、13:00以降の応募を開始後として比べます。同じXアカウントから2回以上応募した人は、新しい方の応募だけを数えます。</p>
+  <div class="tiles">
+    <div class="tile"><b>${B.n}人</b><span>開始前の応募</span></div>
+    <div class="tile"><b>${A.n}人</b><span>開始後の応募</span></div>
+    <div class="tile"><b>${Y.fmt(B.pt)}pt</b><span>開始前の売り上げ</span></div>
+    <div class="tile"><b>${Y.fmt(A.pt)}pt</b><span>開始後の売り上げ</span></div>
+  </div>
+  ${R.unknown ? `<p class="note warn">提出日時が読めない応募が${R.unknown}件あり、どちらにも入れていません。</p>` : ""}
+  ${teamTable("win", "単勝の売り上げ")}
+  ${teamTable("place", "複勝の売り上げ")}
+  ${teamTable("all", "全券種の売り上げ")}
+  <p class="note">全券種の売り上げは、1つの買い目のptを組番に入っているチームの数で等分して、それぞれのチームに足したものです。</p>
+  <h2>券種ごとの売り上げ</h2>
+  <div class="scroll"><table><thead><tr><th>券種</th><th class="n">開始前のpt</th><th class="n">開始前の割合</th><th class="n">開始後のpt</th><th class="n">開始後の割合</th><th class="n">割合の差</th></tr></thead><tbody>
+  ${Y.KINDS.map(k => { const sb = pct(B.kinds[k.key], kb), sa = pct(A.kinds[k.key], ka); return `<tr><td>${k.label}</td><td class="n">${Y.fmt(B.kinds[k.key])}</td><td class="n">${pctS(sb)}</td><td class="n">${Y.fmt(A.kinds[k.key])}</td><td class="n">${pctS(sa)}</td><td class="n">${diffS(sa - sb)}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
 }
 
 // ---- コメント集 ----
