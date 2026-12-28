@@ -77,6 +77,7 @@ def build(out_dir):
     except Exception:  # Twitch・Bilibili が読めなくても YouTube だけで出す
         pass
     days = defaultdict(set)
+    spans = defaultdict(list)  # 配信時間は同時配信の重なりを1回分にする（other_streams.union_seconds。2026-12-28〜）
     for s in streams:
         if s.get("status") != "ok" or not s.get("start_at") or s.get("player_name") not in players:
             continue
@@ -86,12 +87,15 @@ def build(out_dir):
         if mo < FROM_MONTH:
             continue
         m = data[s["player_name"]][mo]
-        m["hours"] += s["duration_sec"] / 3600
+        spans[(s["player_name"], mo)].append(s)
         m["streams"] += 1
         m["views"] += s.get("view_count") or 0
         days[(s["player_name"], mo)].add(datetime.fromisoformat(s["start_at"].replace("Z", "+00:00")).astimezone(JST).date())
     for (name, mo), ds in days.items():
         data[name][mo]["days"] = len(ds)
+    from other_streams import union_seconds
+    for (name, mo), items in spans.items():
+        data[name][mo]["hours"] = union_seconds(items) / 3600
 
     # 同接（配信中の記録）
     sessions = {}

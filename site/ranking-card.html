@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ランキングの画像 | Shadowverse Premier Series 26-27 選手データ</title>
+<meta name="description" content="配信で映すランキングの画像（16:9）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ランキングの画像 | Shadowverse Premier Series 26-27 選手データ">
+<meta property="og:description" content="配信で映すランキングの画像（16:9）。">
+<meta property="og:url" content="https://hirobosu-staff.github.io/svps-data/ranking-card.html">
+<meta property="og:image" content="https://hirobosu-staff.github.io/svps-data/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+</head>
+<body>
+<header>
+  <h1><a href="index.html">Shadowverse Premier Series 26-27 選手データ</a></h1>
+  <input type="checkbox" id="navToggle" class="nav-toggle-input">
+  <label class="nav-toggle-label" for="navToggle" aria-label="メニュー"><span class="nav-toggle-bar"></span></label>
+  <nav>
+      <a class="nav-btn" href="index.html">順位表</a>
+      <a class="nav-btn" href="contribution.html">貢献度</a>
+      <a class="nav-btn" href="team.html">チーム戦績</a>
+      <a class="nav-btn" href="players.html">選手一覧</a>
+      <a class="nav-btn" href="streams.html">配信ランキング</a>
+      <a class="nav-btn" href="rounds.html">通算成績</a>
+      <a class="nav-btn" href="sections.html">節別結果</a>
+      <a class="nav-btn" href="compare.html">比較</a>
+      <a class="nav-btn" href="review.html">個人比較</a>
+      <a class="nav-btn active" href="ranking.html">ランキング</a>
+      <a class="nav-btn" href="beyond.html">BEYOND</a>
+    </nav>
+</header>
+<div class="page-head"><div class="page-head__in"><p class="page-head__en">RANKING CARD</p><p class="page-head__ja">ランキングの画像</p></div></div>
+<main id="app">
+  <div class="state state--loading" role="status"><span class="state__spinner" aria-hidden="true"></span><span>読み込み中</span></div>
+</main>
+
+<script src="common.js"></script>
+<script src="team-card.js"></script>
+<script src="contribution.js"></script>
+<script src="ranking-card.js"></script>
+<script>
+// ランキングの画像のページ（2026-12-28〜）。描画は ranking-card.js。
+// ?kind=stream-team などで種類、&format=wide-avatar でアバター考慮版、&month= / &period= / &group= &page= で中身を選ぶ
+const D = {};
+const KINDS = [
+  ["stream-team", "配信 チーム"], ["stream-player", "配信 選手"], ["contrib-team", "貢献度 チーム"], ["contrib-player", "貢献度 選手"],
+  ["beyond", "BEYOND"], ["ranking", "ランキング"], ["timing", "配信タイミング"],
+];
+const st = { kind: "stream-team", format: "wide", month: "", period: "", group: "", page: 0 };
+
+function drawFor(s) {
+  const run = () => s.kind === "stream-team" ? drawStreamTeams(D, s.month) : s.kind === "stream-player" ? drawStreamPlayers(D, s.month)
+    : s.kind === "contrib-team" ? drawContribTeams(D) : s.kind === "contrib-player" ? drawContribPlayers(D)
+    : s.kind === "beyond" ? drawBeyond(D, s.period) : s.kind === "timing" ? RC_TIMING[s.page][1](D) : drawRankingGroup(D, s.group, s.page);
+  return s.format === "wide-avatar" ? tcAvatarMode(run) : run();
+}
+function fileName(s) {
+  const f = s.format === "wide-avatar" ? "_avatar" : "";
+  const x = s.kind.startsWith("stream") ? `_${s.month}` : s.kind === "beyond" ? `_${D.periods.indexOf(s.period) >= 0 ? "p" + (D.periods.length - D.periods.indexOf(s.period)) : "all"}` : s.kind === "ranking" ? `_g${D.groups.indexOf(s.group) + 1}_${s.page + 1}` : s.kind === "timing" ? `_${s.page + 1}` : "";
+  return `SVPS_rank_${s.kind}${x}${f}.png`;
+}
+function syncUrl() {
+  const p = new URLSearchParams({ kind: st.kind });
+  if (st.format !== "wide") p.set("format", st.format);
+  if (st.kind.startsWith("stream")) p.set("month", st.month);
+  if (st.kind === "beyond") p.set("period", st.period);
+  if (st.kind === "ranking") { p.set("group", st.group); if (st.page) p.set("page", st.page + 1); }
+  if (st.kind === "timing" && st.page) p.set("page", st.page + 1);
+  history.replaceState(null, "", `?${p}`);
+}
+function btn(attr, val, label, on) {
+  return `<button class="team-select-btn ${on ? "active" : ""}" data-${attr}="${escapeAttr(val)}" style="${on ? "background:#00463c;color:#fff;border-color:transparent;" : ""}"><span>${escapeAttr(label)}</span></button>`;
+}
+function controlsHTML() {
+  const months = [...D.months, "all"];
+  let opt = "";
+  if (st.kind.startsWith("stream")) opt = `<label class="rc-label">月 <select id="rcMonth">${months.map(m => `<option value="${m}" ${m === st.month ? "selected" : ""}>${rcMonthLabel(m)}</option>`).join("")}</select></label>`;
+  if (st.kind === "beyond") opt = `<label class="rc-label">期間 <select id="rcPeriod">${[...D.periods, "all"].map(p => `<option value="${escapeAttr(p)}" ${p === st.period ? "selected" : ""}>${p === "all" ? "全期間" : escapeAttr(p)}</option>`).join("")}</select></label>`;
+  if (st.kind === "ranking") {
+    const per = st.format === "wide-avatar" ? 5 : 6, pages = Math.max(1, Math.ceil(rcItemsOf(D, st.group).length / per));
+    opt = `<label class="rc-label">分類 <select id="rcGroup">${D.groups.map(g => `<option value="${escapeAttr(g)}" ${g === st.group ? "selected" : ""}>${escapeAttr(RC_GROUP_LABEL[g] || g)}</option>`).join("")}</select></label>
+      ${pages > 1 ? `<label class="rc-label">ページ <select id="rcPage">${Array.from({ length: pages }, (_, i) => `<option value="${i}" ${i === st.page ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>` : ""}`;
+  }
+  if (st.kind === "timing") opt = `<label class="rc-label">画像 <select id="rcPage">${RC_TIMING.map(([l], i) => `<option value="${i}" ${i === st.page ? "selected" : ""}>${i + 1} ${escapeAttr(l)}</option>`).join("")}</select></label>`;
+  return `<div class="team-select-row" id="rcKinds">${KINDS.filter(([k]) => k !== "timing" || D.timing).map(([k, l]) => btn("kind", k, l, st.kind === k)).join("")}</div>
+    <div class="team-select-row" id="rcFormats">${btn("format", "wide", "16:9", st.format === "wide")}${btn("format", "wide-avatar", "16:9 アバター考慮", st.format === "wide-avatar")}</div>
+    <div class="control-row">${opt}</div>`;
+}
+async function render() {
+  document.getElementById("rcControls").innerHTML = controlsHTML();
+  document.querySelectorAll("#rcKinds button").forEach(b => b.onclick = () => { st.kind = b.dataset.kind; st.page = 0; syncUrl(); render(); });
+  document.querySelectorAll("#rcFormats button").forEach(b => b.onclick = () => { st.format = b.dataset.format; st.page = 0; syncUrl(); render(); });
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onchange = () => { f(el.value); syncUrl(); render(); }; };
+  on("rcMonth", v => { st.month = v; }); on("rcPeriod", v => { st.period = v; }); on("rcGroup", v => { st.group = v; st.page = 0; }); on("rcPage", v => { st.page = Number(v); });
+  const wrap = document.getElementById("preview");
+  const paint = () => { const c = drawFor(st); c.className = "team-card-canvas"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "ランキングの画像"); wrap.replaceChildren(c); return c; };
+  let c = paint();
+  if (await rcLoadNeeded()) c = paint();  // まだ読み込んでいない字があれば、読み込んでから描き直す
+  document.getElementById("saveOne").onclick = () => c.toBlob(b => tcDownload(b, fileName(st)), "image/png");
+}
+async function saveAll(btnEl) {
+  btnEl.disabled = true; const label = btnEl.textContent;
+  try {
+    const list = [];
+    ["stream-team", "stream-player"].forEach(k => list.push({ ...st, kind: k }));
+    ["contrib-team", "contrib-player"].forEach(k => list.push({ ...st, kind: k }));
+    list.push({ ...st, kind: "beyond" });
+    D.groups.forEach(gr => { const per = st.format === "wide-avatar" ? 5 : 6, n = Math.max(1, Math.ceil(rcItemsOf(D, gr).length / per)); for (let i = 0; i < n; i++) list.push({ ...st, kind: "ranking", group: gr, page: i }); });
+    if (D.timing) RC_TIMING.forEach((_, i) => list.push({ ...st, kind: "timing", page: i }));
+    const files = [];
+    for (let i = 0; i < list.length; i++) {
+      btnEl.textContent = `作成中 ${i + 1}/${list.length}`;
+      drawFor(list[i]); await rcLoadNeeded();
+      files.push({ name: `${String(i + 1).padStart(2, "0")}_${fileName(list[i])}`, data: await tcCanvasBytes(drawFor(list[i])) });
+    }
+    tcDownload(tcZip(files), `SVPS_rank_all${st.format === "wide-avatar" ? "_avatar" : ""}.zip`);
+  } finally { btnEl.disabled = false; btnEl.textContent = label; }
+}
+async function boot() {
+  const app = document.getElementById("app");
+  try {
+    const [sr, playersText, images, ladder, review, contrib] = await Promise.all([
+      fetch("data/stream_ranking.json").then(r => r.ok ? r.json() : Promise.reject(new Error(`stream_ranking.json: ${r.status}`))),
+      fetch(PLAYERS_URL).then(r => r.ok ? r.text() : Promise.reject(new Error(`players.csv: ${r.status}`))),
+      fetch(IMAGES_MANIFEST_URL).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+      loadSvlaboLeaderboard(),
+      fetch("data/review.json").then(r => r.ok ? r.json() : Promise.reject(new Error(`review.json: ${r.status}`))),
+      Contribution.scores(),
+    ]);
+    // 配信のタイミングの調査（無ければその種類を出さない）
+    try { const r = await fetch("data/stream_timing.json"); D.timing = r.ok ? await r.json() : null; } catch (e) { D.timing = null; }
+    D.players = parseCSV(playersText);
+    D.streams = (sr.streams || []).filter(s => s.start_at);
+    D.teams = [];
+    D.players.forEach(p => { if (!D.teams.find(t => t.tag === p.team_tag)) D.teams.push({ tag: p.team_tag, name: p.team_name }); });
+    D.months = [...new Set(D.streams.map(s => rcMonthKey(s.start_at)))].sort().reverse();
+    D.ladder = ladder; D.periods = [...new Set(ladder.map(r => r.period))]; D.lookup = buildPlayerLookup(D.players);
+    D.review = review; D.groups = [...new Set(review.items.map(it => it.group))];
+    D.contrib = contrib;
+    try { await Promise.all([tcF(400, 16), tcF(500, 16), tcF(700, 16), tcF(900, 16), tcN(16)].map(f => document.fonts.load(f, "あ漢A1"))); } catch (e) { /* 端末のフォントで描く */ }
+    D.assets = await tcLoadAssets(D.players, images);
+  } catch (err) {
+    app.innerHTML = loadErrorHTML(err);
+    return;
+  }
+  const q = new URLSearchParams(location.search);
+  st.kind = KINDS.some(k => k[0] === q.get("kind")) && (q.get("kind") !== "timing" || D.timing) ? q.get("kind") : "stream-team";
+  st.format = q.get("format") === "wide-avatar" ? "wide-avatar" : "wide";
+  st.month = [...D.months, "all"].includes(q.get("month")) ? q.get("month") : D.months[0];
+  st.period = [...D.periods, "all"].includes(q.get("period")) ? q.get("period") : D.periods[0];
+  st.group = D.groups.includes(q.get("group")) ? q.get("group") : D.groups[0];
+  st.page = Math.max(0, (Number(q.get("page")) || 1) - 1);
+  if (st.kind === "timing") st.page = Math.min(st.page, RC_TIMING.length - 1);
+  app.innerHTML = `
+    <div class="detail-header"><div class="info"><h2>ランキングの画像</h2></div>
+      <a class="team-card-link" href="ranking.html">ランキングに戻る</a></div>
+    <p class="team-card-lead">配信で映すための 16:9（1920×1080）の画像です。数字は配信ランキング・貢献度・BEYOND・ランキングのページと同じ集計です。配信タイミングは、配信の時期と再生数・配信した割合を調べた結果を5枚にまとめたものです。アバター考慮版は、配信画面の右下（アバターを重ねる場所）に文字や数字を置かない版です。</p>
+    <div id="rcControls"></div>
+    <div class="team-card-actions">
+      <button class="team-card-btn primary" id="saveOne">この画像を保存</button>
+      <button class="team-card-btn" id="saveAll">全部まとめて保存</button>
+    </div>
+    <div id="preview" class="team-card-preview"></div>`;
+  document.getElementById("saveAll").addEventListener("click", e => saveAll(e.currentTarget));
+  syncUrl();
+  render();
+}
+boot();
+</script>
+</body>
+</html>

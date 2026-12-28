@@ -121,6 +121,8 @@ function renderLeaderboard(container, players, images, matches) {
     // メダル色は「戦績が良い順」の並びの時だけ意味を持つので、それ以外の列でソートしている間は付けない
     const isRankOrder = leaderboardSort.key === "wins" && leaderboardSort.dir === "desc";
     const medal = ["gold", "silver", "bronze"];
+    // 数字の列は右にそろえ、並べ替えている列だけ太字にする（2026-12-28 ランキングの表の見直し）
+    const sortedCls = key => leaderboardSort.key === key ? "is-sorted" : "";
     const body = rows.map((r) => {
       const { player, stats } = r;
       const isPlayed = stats.played > 0;
@@ -128,7 +130,7 @@ function renderLeaderboard(container, players, images, matches) {
       const rankClass = isPlayed && isRankOrder && rank <= 3 ? (medal[rank - 1] || "") : "";
       return `
         <tr>
-          <td><span class="rank-num ${rankClass}">${isPlayed ? rank : "-"}</span></td>
+          <td class="num"><span class="rank-num ${rankClass}">${isPlayed ? rank : "-"}</span></td>
           <td>${teamLogoHTML(player.team_tag, 22)}</td>
           <td>
             <a class="player-link" href="player.html?name=${encodeURIComponent(player.player_name)}">
@@ -136,23 +138,23 @@ function renderLeaderboard(container, players, images, matches) {
               ${player.player_name}
             </a>
           </td>
-          <td>${isPlayed
+          <td class="num ${sortedCls("wins")}">${isPlayed
             ? `<a href="rounds.html?name=${encodeURIComponent(player.player_name)}">${stats.wins}勝${stats.losses}敗</a>`
             : `${stats.wins}勝${stats.losses}敗`}</td>
-          <td>${isPlayed ? (stats.winRate * 100).toFixed(0) + "%" : "-"}</td>
+          <td class="num ${sortedCls("winRate")}">${isPlayed ? (stats.winRate * 100).toFixed(0) + "%" : "-"}</td>
         </tr>`;
     }).join("");
 
     const thead = LEADERBOARD_COLUMNS.map(c => {
       const active = c.key === leaderboardSort.key;
       const arrow = active ? (leaderboardSort.dir === "asc" ? "▲" : "▼") : "";
-      return `<th class="sortable ${active ? "active" : ""}" data-key="${c.key}">${c.label}<span class="sort-arrow">${arrow}</span></th>`;
+      return `<th class="sortable ${c.key === "wins" || c.key === "winRate" ? "num" : ""} ${active ? "active" : ""}" data-key="${c.key}">${c.label}<span class="sort-arrow">${arrow}</span></th>`;
     }).join("");
 
     container.innerHTML = `
       <div id="leaderboardTableWrap">
         <table class="rank-table">
-          <thead><tr><th>#</th>${thead}</tr></thead>
+          <thead><tr><th class="num">順位</th>${thead}</tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>

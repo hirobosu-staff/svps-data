@@ -441,5 +441,12 @@
     return `<p class="contrib-note">noteの点数は、記事数とスキ数をもとにした評価値（${scored.map(d => `${esc(d.p)}選手${d.nt}点`).join("、")}）です。</p>`;
   }
 
-  window.Contribution = { renderPage, renderPlayer };
+  // ランキングの画像（ranking-card.html。配信で映す 16:9 の画像）が、ページと同じ点数と色を使うための入口（2026-12-28〜）
+  async function scores() {
+    await load();
+    const { rows } = ranking();
+    return { rows, teams: teamScores(rows), meta: META, COL, LEGEND, ABBR };
+  }
+
+  window.Contribution = { renderPage, renderPlayer, scores };
 })();

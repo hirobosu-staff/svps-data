@@ -25,6 +25,7 @@ shadowverse-reference.com の期間集計を毎日記録し直した行で、画
     contribution_history.json … 貢献度の順位の推移（data/contribution_history.csv を選手ごとにまとめたもの。2026-12-23〜）
     timeline.json      … チームの年表（timeline.html）の出来事（scripts/build_timeline.py、2026-12-24〜）
     broadcast.json     … 配信で使うデータ（順位・シミュレーション・次の節・選手・クラス・記録。scripts/build_broadcast.py、2026-12-24〜）
+    stream_timing.json … 配信のタイミングと再生数の調査（ranking-card.html の配信タイミングの画像。scripts/build_stream_timing.py、2026-12-28〜）
     review.json        … 個人比較（review.html）の項目ごとの値（scripts/build_review.py、2026-12-23〜）
     chart_events.json  … 比較ページのグラフに出す出来事（2026-12-23〜）。プレミアシリーズの試合（data/schedule.csv と
                          data/match_results.csv）、選手ごとの再生数の多い配信（上位 EVENT_STREAMS_PER_PLAYER 本）、
@@ -96,6 +97,7 @@ def build_timeseries(out_dir):
 
 
 def stream_stats(streams, now, days):
+    from other_streams import union_seconds  # 同じ scripts/ にある
     if isinstance(days, str):
         since = datetime.fromisoformat(days + "T00:00:00+09:00")
         streams = [s for s in streams if datetime.fromisoformat(s["start_at"].replace("Z", "+00:00")) >= since]
@@ -116,7 +118,8 @@ def stream_stats(streams, now, days):
         "views_est": any(s.get("view_est") for s in with_views),
         "count": len(streams),
         "days": len(jst_days),
-        "total_sec": sum(durations),
+        # 同時配信の重なりは1回分（other_streams.union_seconds。2026-12-28〜）
+        "total_sec": union_seconds(streams) if durations else 0,
         "avg_views": round(sum(views) / len(views)) if views else None,
         # 時間あたり再生数 = 再生数の合計 ÷ 配信時間の合計（長時間配信の多い人と短い人を公平に比べるため）
         "views_per_hour": round(sum(s["view_count"] for s in timed) / hours) if hours > 0 else None,
@@ -320,7 +323,8 @@ def build_period_compare(out_dir):
         if views:
             m = len(views) // 2
             med = views[m] if len(views) % 2 else (views[m - 1] + views[m]) / 2
-        return {"days": _days(a, b), "count": len(hit), "sec": sum(s.get("duration_sec") or 0 for s in hit),
+        from other_streams import union_seconds  # 同時配信の重なりは1回分（2026-12-28〜）
+        return {"days": _days(a, b), "count": len(hit), "sec": union_seconds(hit),
                 "med": med, "est": any(s.get("view_est") for s in hit)}
 
     rows = []
@@ -679,6 +683,8 @@ def main():
     build_monthly(out_dir)
     from build_broadcast import build as build_broadcast  # 同じ scripts/ にある（配信で使うデータ broadcast.json。chart_events.json と monthly.json の後に作る）
     build_broadcast(out_dir)
+    from build_stream_timing import build as build_stream_timing  # 同じ scripts/ にある（配信のタイミングの調査 stream_timing.json。2026-12-28〜）
+    build_stream_timing(out_dir)
     from build_timeline import build as build_timeline  # 同じ scripts/ にある（チームの年表 timeline.html の元データ timeline.json）
     build_timeline(out_dir)
     print(f"[build_site_data] timeseries.json: {points} points / streams: {channels} channels, {streams} streams / contribution.json: {contrib_players} players / chart_events.json: {n_events} events -> {out_dir}")

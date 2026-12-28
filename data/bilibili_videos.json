@@ -1,14 +1,126 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "since": "2026-07-11",
  "users": {
   "169172902": {
    "player_name": "Mishadow51",
-   "list_ok": "2026-11-29",
-   "fetched": "2026-12-27"
+   "list_ok": "2026-12-28",
+   "fetched": "2026-12-28"
   }
  },
  "videos": [
+  {
+   "bvid": "BV11z2Lz9Epb",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【每周环境考察】天梯环境介绍与最强卡组推荐 第48期【影之诗 超凡世界】",
+   "published_at": "2026-12-27T03:19:30Z",
+   "duration_sec": 423,
+   "kind": "video",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 36631,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV14HUhzuEfG",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】WGP2026 Day1 2026年12月10日14点场",
+   "published_at": "2026-12-18T02:44:26Z",
+   "duration_sec": 14994,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 199,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV1bEUhz3ETm",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】WGP2026 决赛日 2026年12月12日09点场",
+   "published_at": "2026-12-18T02:37:36Z",
+   "duration_sec": 32155,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 70,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV1bEUhz3EH5",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】WGP2026 Day1 2026年12月10日10点场",
+   "published_at": "2026-12-18T02:37:29Z",
+   "duration_sec": 14693,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 81,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV12ZCTzZEGi",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【每周环境考察】天梯环境介绍与最强卡组推荐 第47期【影之诗 超凡世界】",
+   "published_at": "2026-12-06T03:05:00Z",
+   "duration_sec": 305,
+   "kind": "video",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 43626,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV1kK1RzdEo7",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】月初不努力月末补时长 2026年11月30日22点场",
+   "published_at": "2026-11-30T17:00:39Z",
+   "duration_sec": 6986,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 316,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV1WK1RzoExE",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】月初不努力月末补时长 2026年11月30日21点场",
+   "published_at": "2026-11-30T16:55:21Z",
+   "duration_sec": 2848,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 178,
+   "views_at": "2026-12-28"
+  },
+  {
+   "bvid": "BV1Dr1LzbE79",
+   "mid": "169172902",
+   "player_name": "Mishadow51",
+   "team_tag": "VRL",
+   "title": "【直播回放】打打天梯（感冒没好少说话） 2026年11月29日14点场",
+   "published_at": "2026-11-29T09:44:46Z",
+   "duration_sec": 10629,
+   "kind": "live_replay",
+   "owner_mid": "169172902",
+   "role": "owner",
+   "view_count": 280,
+   "views_at": "2026-12-28"
+  },
   {
    "bvid": "BV1V915zaEUB",
    "mid": "169172902",
@@ -20,8 +132,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 4458,
-   "views_at": "2026-11-29"
+   "view_count": 38159,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1krsE6WEbu",
@@ -34,8 +146,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 55132,
-   "views_at": "2026-12-22"
+   "view_count": 55201,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1v8Wn62Eum",
@@ -48,8 +160,8 @@
    "kind": "video",
    "owner_mid": "1283417",
    "role": "参演",
-   "view_count": 7986,
-   "views_at": "2026-11-29"
+   "view_count": 8394,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1zj4x6rEeG",
@@ -62,8 +174,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 47496,
-   "views_at": "2026-11-29"
+   "view_count": 47827,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1kS4A6SEvp",
@@ -76,8 +188,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 398,
-   "views_at": "2026-11-29"
+   "view_count": 411,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1kS4A6SEGF",
@@ -90,8 +202,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 136,
-   "views_at": "2026-11-29"
+   "view_count": 137,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV14H4P6ZENB",
@@ -104,8 +216,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 117,
-   "views_at": "2026-12-05"
+   "view_count": 118,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1zkxp6AEzW",
@@ -118,8 +230,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 67498,
-   "views_at": "2026-12-05"
+   "view_count": 67645,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1dYnm6mEP3",
@@ -132,8 +244,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 396,
-   "views_at": "2026-12-06"
+   "view_count": 398,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1XupF62Et1",
@@ -147,7 +259,7 @@
    "owner_mid": "169172902",
    "role": "owner",
    "view_count": 331,
-   "views_at": "2026-11-29"
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1GupF62Ejy",
@@ -161,7 +273,7 @@
    "owner_mid": "169172902",
    "role": "owner",
    "view_count": 113,
-   "views_at": "2026-12-26"
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1XupF61E76",
@@ -174,8 +286,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 139,
-   "views_at": "2026-11-29"
+   "view_count": 142,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV18AHk6oEYL",
@@ -188,8 +300,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 66619,
-   "views_at": "2026-11-29"
+   "view_count": 66868,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1Kzae64EVB",
@@ -202,8 +314,8 @@
    "kind": "video",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 3066,
-   "views_at": "2026-11-29"
+   "view_count": 3250,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV11zae6xESG",
@@ -216,8 +328,8 @@
    "kind": "video",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 370,
-   "views_at": "2026-11-30"
+   "view_count": 371,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV11zae6xErn",
@@ -231,7 +343,7 @@
    "owner_mid": "169172902",
    "role": "owner",
    "view_count": 269,
-   "views_at": "2026-11-29"
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1sTej6GEsy",
@@ -244,8 +356,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 67560,
-   "views_at": "2026-12-27"
+   "view_count": 67571,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1aVbE67EgQ",
@@ -258,8 +370,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 61833,
-   "views_at": "2026-11-29"
+   "view_count": 62119,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1vh4D6uEYo",
@@ -272,8 +384,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 71320,
-   "views_at": "2026-11-29"
+   "view_count": 71674,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1YQtc6eECG",
@@ -286,8 +398,8 @@
    "kind": "live_replay",
    "owner_mid": "169172902",
    "role": "owner",
-   "view_count": 453,
-   "views_at": "2026-11-29"
+   "view_count": 454,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1eDtc6NEMy",
@@ -301,7 +413,7 @@
    "owner_mid": "169172902",
    "role": "owner",
    "view_count": 188,
-   "views_at": "2026-12-26"
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1YQtc6vEdr",
@@ -315,7 +427,7 @@
    "owner_mid": "169172902",
    "role": "owner",
    "view_count": 220,
-   "views_at": "2026-11-29"
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1fo3S6qE74",
@@ -328,8 +440,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 69733,
-   "views_at": "2026-12-27"
+   "view_count": 69743,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1hTKB6CEir",
@@ -342,8 +454,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 74328,
-   "views_at": "2026-11-29"
+   "view_count": 74532,
+   "views_at": "2026-12-28"
   },
   {
    "bvid": "BV1JSNM6zEHd",
@@ -356,8 +468,8 @@
    "kind": "video",
    "owner_mid": "3100644",
    "role": "配音",
-   "view_count": 64769,
-   "views_at": "2026-11-29"
+   "view_count": 65047,
+   "views_at": "2026-12-28"
   }
  ]
 }

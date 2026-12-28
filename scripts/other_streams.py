@@ -12,7 +12,12 @@ Twitch … data/twitch_streams.json（import_twitchtracker.py で TwitchTracker 
 Bilibili … data/bilibili_videos.json のライブ配信の録画（kind="live_replay"）を、配信1回ごとにまとめる。
           録画のタイトルに入っている「2026年11月01日12点场」（北京時間）を開始時刻とし、録画の長さの合計を
           配信時間とする（配信中にタイトルを変えると録画が分かれるため）。Bilibili は過去の配信の視聴者数を
-          公開していないので、再生数（view_count）は空にする。録画の再生数は replay_views に入れる。
+          公開していないので、録画の再生数の合計（replay_views）を再生数（view_count）として使う
+          （2026-12-28 利用者「再生数のデータとか集めておいて、総配信時間のチームランキングとかに入れておきたい」
+          「再生数はたしていい」。それまでは再生数を空にしていた）。
+
+配信時間の合計は、同じ選手の配信が時間で重なる分（同時配信）を1回分として数える（union_seconds。
+2026-12-28 利用者「配信時間に関しては同時配信を足したりはしないでほしい」）。再生数はそのまま足す。
 """
 import json
 import math
@@ -130,19 +135,47 @@ def bilibili_streams():
                 "platform": "bilibili", "channel_id": f"bilibili_{v['mid']}", "video_id": None,
                 "url": f"https://www.bilibili.com/video/{v['bvid']}/",
                 "player_name": v["player_name"], "team_tag": v["team_tag"], "title": title,
-                "start_at": _iso(start), "duration_sec": 0, "view_count": None,
+                "start_at": _iso(start), "duration_sec": 0, "view_count": 0,
                 "replay_views": 0, "replays": [], "views_at": v.get("views_at"), "status": "ok",
             }
         else:
             s["title"] = f"{s['title']} / {title}" if title not in s["title"] else s["title"]
         s["duration_sec"] += v.get("duration_sec") or 0
         s["replay_views"] += v.get("view_count") or 0
+        s["view_count"] = s["replay_views"]
         s["replays"].append(v["bvid"])
     out = sorted(sessions.values(), key=lambda s: s["start_at"])
     for s in out:
         start = datetime.fromisoformat(s["start_at"].replace("Z", "+00:00"))
         s["end_at"] = _iso(start + timedelta(seconds=s["duration_sec"]))
     return out
+
+
+def union_seconds(streams):
+    """配信時間の合計。選手ごとに、配信の時間帯が重なる分（YouTube と Twitch の同時配信など）を1回分として数える。
+    開始時刻か長さが無い配信は、重なりを確かめられないのでそのまま足す。"""
+    by_player = {}
+    total = 0
+    for s in streams:
+        sec = s.get("duration_sec") or 0
+        if not sec:
+            continue
+        if not s.get("start_at"):
+            total += sec
+            continue
+        a = datetime.fromisoformat(s["start_at"].replace("Z", "+00:00")).timestamp()
+        by_player.setdefault(s.get("player_name"), []).append((a, a + sec))
+    for spans in by_player.values():
+        spans.sort()
+        cur_a, cur_b = spans[0]
+        for a, b in spans[1:]:
+            if a <= cur_b:
+                cur_b = max(cur_b, b)
+            else:
+                total += cur_b - cur_a
+                cur_a, cur_b = a, b
+        total += cur_b - cur_a
+    return round(total)
 
 
 def all_other_streams():

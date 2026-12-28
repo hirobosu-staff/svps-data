@@ -494,6 +494,19 @@ table.rank-table.period-def td, table.rank-table.period-def th { white-space: no
 .stream-rank__summary { margin: 14px 0 8px; }
 table.rank-table.stream-team th.num, table.rank-table.stream-team td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.rank-table.stream-team tr.is-selected td { background: var(--accent-soft); }
+/* ランキングの表の共通（2026-12-28 見直し）: 数字の列は右寄せ・桁をそろえる・折り返さない。並べ替えている列だけ太字 */
+table.rank-table th.num, table.rank-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.rank-table td.is-sorted, table.rank-table td.is-sorted a { font-weight: 700; }
+table.rank-table th.num:first-child, table.rank-table td.num:first-child { width: 64px; }
+/* 配信ランキングのチーム・選手の表: 数字の列は同じ幅、並べ替えている列だけ太字、行は1行に収める（2026-12-28〜） */
+table.rank-table.stream-team th.stream-team__val, table.rank-table.stream-team td.stream-team__val { min-width: 72px; }
+table.rank-table.stream-team th.stream-team__val { padding-right: 24px; }
+table.rank-table.stream-team td.stream-team__val { font-weight: 400; }
+table.rank-table.stream-team td.stream-team__val.is-sorted { font-weight: 700; }
+table.rank-table.stream-team .est-slot { display: inline-block; width: 1em; text-align: left; }
+table.rank-table.stream-team .stream-team__name, table.rank-table.stream-team .stream-team__member { white-space: nowrap; }
+table.rank-table.stream-team td.stream-team__best { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+table.rank-table.stream-team th.stream-team__best { white-space: normal; min-width: 110px; }
 .stream-team__pick { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .stream-team__pick:hover { color: var(--accent); }
 .stream-team__best { font-size: 12px; color: var(--text-muted); }
@@ -876,3 +889,6 @@ input[type="text"]:focus, input[type="search"]:focus, select:focus { outline: 2p
   .next-day__date { font-size: 19px; }
   .playoff-line { padding: 3px 10px; font-size: 11px; }
 }
+
+/* ランキングの画像（ranking-card.html。2026-12-28〜） */
+.rc-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }

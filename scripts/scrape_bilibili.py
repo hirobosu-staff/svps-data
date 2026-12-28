@@ -98,6 +98,19 @@ def list_bvids(s, mid, since_ts):
     return out
 
 
+def list_bvids_archives(s, mid, since_ts):
+    """本人が投稿者の動画の一覧を x/series/recArchivesByKeywords から読む（2026-12-28〜）。
+    arc/search が 412（アクセス制限）で 11-29 から読めていなかったため、その代わりに使う。
+    共同クレジットの動画はここには出ないので、arc/search が読めたときはそちらを優先する。"""
+    r = s.get("https://api.bilibili.com/x/series/recArchivesByKeywords",
+              params={"mid": mid, "keywords": "", "ps": 100}, timeout=20,
+              headers={"Referer": f"https://space.bilibili.com/{mid}/upload/video"})
+    j = r.json()
+    if j.get("code") != 0:
+        raise RuntimeError(f"recArchivesByKeywords code={j.get('code')} {j.get('message')}")
+    return [v["bvid"] for v in (j.get("data") or {}).get("archives") or [] if v.get("pubdate", 0) >= since_ts]
+
+
 def video_info(s, bvid):
     r = s.get(f"https://www.bilibili.com/video/{bvid}/", timeout=30)
     r.raise_for_status()
@@ -133,8 +146,14 @@ def main():
             u["list_ok"] = date_str
             print(f"[bilibili] {p['player_name']}: 一覧から{len(found)}本")
         except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
-            found = []
-            print(f"[bilibili] {p['player_name']}: 一覧の取得に失敗（前回までの動画だけ更新する）: {e}", file=sys.stderr)
+            print(f"[bilibili] {p['player_name']}: arc/search の一覧の取得に失敗、別の一覧を試す: {e}", file=sys.stderr)
+            try:
+                found = list_bvids_archives(s, mid, since_ts)
+                u["list_ok"] = date_str
+                print(f"[bilibili] {p['player_name']}: 投稿者の一覧から{len(found)}本")
+            except (requests.RequestException, RuntimeError, ValueError, KeyError) as e2:
+                found = []
+                print(f"[bilibili] {p['player_name']}: 一覧の取得に失敗（前回までの動画だけ更新する）: {e2}", file=sys.stderr)
         bvids = list(dict.fromkeys(found + [b for b, v in by_bv.items() if v["mid"] == mid]))
         for bv in bvids:
             try:

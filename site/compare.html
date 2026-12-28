@@ -300,7 +300,7 @@ function renderTableMode(container) {
           <label for="tablePeriodSelect">期間（配信の列）</label>
           <select id="tablePeriodSelect">${periodOptionsHTML()}</select>
         </div>
-        <div class="compare-note">配信の列は YouTube のライブアーカイブ、Twitch の配信（TwitchTracker から取り込んだ選手のみ）、Bilibili のライブ配信（再生数は無し）の集計です。${escapeAttr(STREAM_EST_NOTE)}${streamStats ? `${escapeAttr(streamStats.as_of)} 時点。` : "配信の集計データを読み込めませんでした。"}1時間あたり再生数は、再生数の合計を配信時間の合計で割った値です。</div>
+        <div class="compare-note">配信の列は YouTube のライブアーカイブ、Twitch の配信（TwitchTracker から取り込んだ選手のみ）、Bilibili のライブ配信（再生数は配信の録画の再生数）の集計です。配信時間は、同時配信を1回分として数えます。${escapeAttr(STREAM_EST_NOTE)}${streamStats ? `${escapeAttr(streamStats.as_of)} 時点。` : "配信の集計データを読み込めませんでした。"}1時間あたり再生数は、再生数の合計を配信時間の合計で割った値です。</div>
       </div>
       <div class="table-scroll"><table class="rank-table nowrap"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table></div>
     `;

@@ -325,7 +325,7 @@ function formatChange(change, unit) {
 }
 
 // 配信のリンク先と再生数の表示（2026-11-30〜）。YouTube 以外に、Twitch（再生数は換算値）と
-// Bilibili（ライブ配信の録画。過去の配信の視聴者数が公開されていないため再生数は無し）の配信が入る。
+// Bilibili（ライブ配信の録画。過去の配信の視聴者数が公開されていないため、2026-12-28 から録画の再生数を再生数とする）の配信が入る。
 const STREAM_PLATFORM_LABEL = { youtube: "YouTube", twitch: "Twitch", bilibili: "Bilibili" };
 function streamUrl(s) {
   return s.url || `https://www.youtube.com/watch?v=${encodeURIComponent(s.video_id)}`;

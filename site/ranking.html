@@ -27,9 +27,12 @@
 .mr-card h3 { font-size: 15px; margin: 0 0 8px; color: var(--navy); }
 .mr-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .mr-card td { padding: 5px 4px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
-.mr-card td.r { width: 34px; color: var(--text-muted); text-align: right; padding-right: 8px; white-space: nowrap; }
+.mr-card td.r { width: 66px; color: var(--text-muted); text-align: left; padding-right: 6px; white-space: nowrap; font-family: var(--num-font); font-variant-numeric: tabular-nums; }
+.mr-card td.r .tie { display: inline-block; width: 2.2em; margin-left: 2px; font-size: 11px; font-family: inherit; }
+.mr-card td.vs { text-align: right; white-space: nowrap; font-size: 12px; color: var(--text-muted); font-family: var(--num-font); font-variant-numeric: tabular-nums; padding-right: 8px; }
+.mr-card:not(.rk-firsts) td.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; width: 100%; }
 .mr-card tr.top td.r { color: var(--text); font-weight: 700; }
-.mr-card td.v { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--num-font); }
+.mr-card td.v { text-align: right; white-space: nowrap; font-weight: 600; font-family: var(--num-font); font-variant-numeric: tabular-nums; }
 .mr-card td.nm a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .mr-card td.nm a:hover { text-decoration: underline; }
 .mr-card details summary { cursor: pointer; font-size: 13px; color: var(--accent); padding: 6px 0 0; list-style: none; }
@@ -40,6 +43,12 @@
 .mr-group { font-size: 18px; margin: 26px 0 12px; }
 .rk-note { color: var(--text-muted); font-size: 13px; line-height: 1.75; margin-top: 22px; }
 .rk-firsts td.v { font-family: var(--num-font); }
+/* 補足の値は、幅が狭いときは主の値の下に小さく出す（名前が「…」で切れないように） */
+.mr-card td.v .vsub { display: none; }
+@media (max-width: 1100px) {
+  .mr-card td.vs { display: none; }
+  .mr-card td.v .vsub { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+}
 @media (max-width: 768px) {
   .mr-grid { grid-template-columns: 1fr; }
   .rk-controls .team-select-btn { padding: 6px 9px; }
@@ -91,16 +100,23 @@ function esc(v) {
 }
 // 値の書き方は個人比較（review.html の fmtVal）と同じ
 const INT_UNITS = new Set(["回", "人", "日", "本", "件", "勝", "クラス", ""]);
-function fmtVal(v, unit) {
+// dec を渡したときは小数の桁をその数にそろえる（同じ項目の中で「16.3点」と「10点」が混ざって小数点がずれないように）
+function fmtVal(v, unit, dec) {
   if (v === null || v === undefined) return "-";
   const n = Number(v);
-  const s = unit === "%" || unit === "時間" ? n.toFixed(1) : INT_UNITS.has(unit) ? Math.round(n).toLocaleString() : Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const s = unit === "%" || unit === "時間" ? n.toFixed(1) : INT_UNITS.has(unit) ? Math.round(n).toLocaleString() : dec !== undefined ? n.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }) : Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   return `${s}${unit}`;
 }
-function valText(name, it, v) {
+// 項目の中の小数の桁数（最大2桁）
+function decOf(rows) {
+  return Math.max(0, ...rows.map(r => { const t = String(Math.round(r.v * 100) / 100); return t.includes(".") ? t.split(".")[1].length : 0; }));
+}
+// 値は2つの列に分ける。主の値（右端）と、補足の値（勝敗や「12試合中12試合」など。主の値の左に薄く）。
+// 以前は「9勝2敗（81.8%）」のように1つに書いていて、行ごとに長さが違い数字が縦にそろわなかった（2026-12-28 見直し）
+function valParts(name, it, v) {
   const t = RV.players[name][it.key + "_text"];
-  if (t && it.key === "ps_wins") return esc(t);
-  return t ? `${esc(t)}（${fmtVal(v, it.unit)}）` : fmtVal(v, it.unit);
+  if (t && it.key === "ps_wins") return { main: esc(t), sub: "" };
+  return t ? { main: fmtVal(v, it.unit, it._dec), sub: esc(t) } : { main: fmtVal(v, it.unit, it._dec), sub: "" };
 }
 const tagOf = name => TEAM_TAG[RV.players[name].team] || RV.players[name].team;
 
@@ -112,12 +128,14 @@ function rankItem(it) {
   const zero = it.none ? has.filter(n => Number(RV.players[n][it.key]) === 0) : [];
   const rows = has.filter(n => !zero.includes(n)).map(n => ({ n, v: Number(RV.players[n][it.key]) })).sort((a, b) => (b.v - a.v) * d || a.n.localeCompare(b.n));
   rows.forEach(r => { r.rank = 1 + rows.filter(x => (x.v - r.v) * d > 0).length; r.tie = rows.filter(x => x.v === r.v).length > 1; });
+  it._dec = decOf(rows);
   return { rows, zero, none: names.filter(n => !has.includes(n)) };
 }
 function rowHTML(it, r) {
-  return `<tr class="${r.rank === 1 ? "top" : ""}"><td class="r">${r.rank}位${r.tie ? "タイ" : ""}</td>
+  const v = valParts(r.n, it, r.v);
+  return `<tr class="${r.rank === 1 ? "top" : ""}"><td class="r">${r.rank}位<span class="tie">${r.tie ? "タイ" : ""}</span></td>
     <td class="nm"><a href="player.html?name=${encodeURIComponent(r.n)}">${teamLogoHTML(tagOf(r.n), 18)}<span>${esc(r.n)}</span></a></td>
-    <td class="v">${valText(r.n, it, r.v)}</td></tr>`;
+    <td class="vs">${v.sub}</td><td class="v">${v.main}${v.sub ? `<span class="vsub">${v.sub}</span>` : ""}</td></tr>`;
 }
 function cardHTML(it) {
   const { rows, zero, none } = rankItem(it);
@@ -170,7 +188,7 @@ function render() {
     </div>
     ${firstsHTML(items)}
     ${shown || stateHTML("empty", "当てはまる項目がありません", "分類や絞り込みの言葉を変えてください")}
-    <p class="rk-note">データの日付 ${esc(RV.updated)}。項目と数字は個人比較と同じです。チームを選ぶと、そのチームの中の順位になります。同じ値の選手は同じ順位で「タイ」と付けています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目は、0 の選手を順位から外し「記録なし」としています。選手名を押すと選手詳細が開きます。月ごとの順位は<a href="monthly.html">月間指標ランキング</a>、配信1本ごとの順位は<a href="streams.html">配信ランキング</a>にあります。</p>`;
+    <p class="rk-note">データの日付 ${esc(RV.updated)}。項目と数字は個人比較と同じです。チームを選ぶと、そのチームの中の順位になります。同じ値の選手は同じ順位で「タイ」と付けています。配信時間・投稿動画・大会・活動など、0 がその活動をしていないことを表す項目は、0 の選手を順位から外し「記録なし」としています。選手名を押すと選手詳細が開きます。月ごとの順位は<a href="monthly.html">月間指標ランキング</a>、配信1本ごとの順位は<a href="streams.html">配信ランキング</a>にあります。配信で映す 16:9 の画像は<a href="ranking-card.html">ランキングの画像</a>で作れます。</p>`;
   app.querySelectorAll("#rkGroups button").forEach(b => b.onclick = () => { state.group = b.dataset.group; save(); render(); });
   app.querySelectorAll("#rkTeams button").forEach(b => b.onclick = () => { state.team = b.dataset.team; save(); render(); });
   const s = document.getElementById("rkSearch");

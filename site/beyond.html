@@ -161,16 +161,16 @@ function renderSearchResults(container) {
     <tr class="${rankRowClass(parseInt(r.rank, 10))}">
       <td>${escapeAttr(r.period)}</td>
       <td>${classIconHTML(r.class, 20)}</td>
-      <td class="rank-value">${r.rank}位</td>
+      <td class="rank-value num">${r.rank}位</td>
       <td>${teamCellHTML(r.team_tag)}</td>
       <td>${playerNameCellHTML(r.team_tag, r.player_name)}</td>
-      <td class="rank-value">${fmtNum(r.rating)}</td>
+      <td class="rank-value num">${fmtNum(r.rating)}</td>
     </tr>`).join("");
 
   container.innerHTML = rows.length ? `
     ${searchHeaderHTML(rows)}
     <table class="rank-table">
-      <thead><tr><th>期間</th><th>クラス</th><th>順位</th><th>チーム</th><th>選手</th><th>レート</th></tr></thead>
+      <thead><tr><th>期間</th><th>クラス</th><th class="num">順位</th><th>チーム</th><th>選手</th><th class="num">レート</th></tr></thead>
       <tbody>${body}</tbody>
     </table>` : stateHTML("empty", "該当する選手がいません", "検索語や絞り込みを変えてみてください");
 }
@@ -240,16 +240,16 @@ function renderRatingTab(container, svlaboPeriods, classes) {
 
     const body = rows.map(r => `
       <tr class="${rankRowClass(r.rank)}">
-        <td class="rank-value">${r.rank}位</td>
+        <td class="rank-value num">${r.rank}位</td>
         <td>${teamCellHTML(r.team_tag)}</td>
         <td>${playerNameCellHTML(r.team_tag, r.player_name)}</td>
         ${isAllClasses ? `<td>${classIconHTML(r.class, 20)}</td>` : ""}
-        <td class="rank-value">${fmtNum(r.rating)}</td>
+        <td class="rank-value num">${fmtNum(r.rating)}</td>
       </tr>`).join("");
 
     tableWrap.innerHTML = rows.length ? `
       <table class="rank-table">
-        <thead><tr><th>順位</th><th>チーム</th><th>選手</th>${isAllClasses ? "<th>クラス</th>" : ""}<th>レート</th></tr></thead>
+        <thead><tr><th class="num">順位</th><th>チーム</th><th>選手</th>${isAllClasses ? "<th>クラス</th>" : ""}<th class="num">レート</th></tr></thead>
         <tbody>${body}</tbody>
       </table>` : stateHTML("empty", "該当する選手がいません", "検索語や絞り込みを変えてみてください");
   }
@@ -292,15 +292,15 @@ function renderCrCountTab(container) {
 
     const body = rows.map(r => `
       <tr class="${rankRowClass(r.rank)}">
-        <td class="rank-value">${r.rank}位</td>
+        <td class="rank-value num">${r.rank}位</td>
         <td>${teamCellHTML(r.team_tag)}</td>
         <td>${playerNameCellHTML(r.team_tag, r.player_name)}</td>
-        <td class="rank-value">${fmtNum(r.rating)}回</td>
+        <td class="rank-value num">${fmtNum(r.rating)}回</td>
       </tr>`).join("");
 
     container.querySelector("#tableWrap").innerHTML = rows.length ? `
       <table class="rank-table">
-        <thead><tr><th>順位</th><th>チーム</th><th>選手</th><th>${crTopNLabel(filters.threshold)}</th></tr></thead>
+        <thead><tr><th class="num">順位</th><th>チーム</th><th>選手</th><th class="num">${crTopNLabel(filters.threshold)}</th></tr></thead>
         <tbody>${body}</tbody>
       </table>` : stateHTML("empty", "該当する選手がいません", "検索語や絞り込みを変えてみてください");
   }
@@ -399,18 +399,18 @@ function renderBeyondCountTab(container, svlaboPeriods) {
     const showPeriod = period === "";
     const body = rows.map(e => `
       <tr class="${rankRowClass(e.rank)}">
-        <td class="rank-value">${e.rank}位</td>
+        <td class="rank-value num">${e.rank}位</td>
         <td>${teamCellHTML(e.team_tag)}</td>
         <td>${playerNameCellHTML(e.team_tag, e.player_name)}</td>
         ${showPeriod ? `<td class="beyond-period">${escapeAttr(e.period)}</td>` : ""}
-        <td class="rank-value">${e.count}<span class="beyond-of">/7</span></td>
+        <td class="rank-value num">${e.count}<span class="beyond-of">/7</span></td>
         <td>${beyondClassesHTML(e)}</td>
-        <td class="rank-value">${e.avgRank.toFixed(1)}</td>
-        <td>${fmtNum(Math.round(e.avgRating))}</td>
+        <td class="rank-value num">${e.avgRank.toFixed(1)}</td>
+        <td class="num">${fmtNum(Math.round(e.avgRating))}</td>
       </tr>`).join("");
     container.querySelector("#tableWrap").innerHTML = rows.length ? `
       <table class="rank-table beyond-count-table">
-        <thead><tr><th>順位</th><th>チーム</th><th>選手</th>${showPeriod ? "<th>期間</th>" : ""}<th>BEYOND数</th><th>クラス別の順位</th><th>平均順位</th><th>平均レート</th></tr></thead>
+        <thead><tr><th class="num">順位</th><th>チーム</th><th>選手</th>${showPeriod ? "<th>期間</th>" : ""}<th class="num">BEYOND数</th><th>クラス別の順位</th><th class="num">平均順位</th><th class="num">平均レート</th></tr></thead>
         <tbody>${body}</tbody>
       </table>` : stateHTML("empty", "該当する選手がいません", "検索語や絞り込みを変えてみてください");
   }
@@ -429,10 +429,10 @@ function renderBeyondCountTab(container, svlaboPeriods) {
   }).sort((a, b) => b.list.length - a.list.length || a.best - b.best);
   container.querySelector("#beyondFullWrap").innerHTML = fullPlayers.length ? `
     <table class="rank-table beyond-count-table">
-      <thead><tr><th>回数</th><th>チーム</th><th>選手</th><th>達成した期間（平均順位）</th></tr></thead>
+      <thead><tr><th class="num">回数</th><th>チーム</th><th>選手</th><th>達成した期間と平均順位</th></tr></thead>
       <tbody>${fullPlayers.map(g => `
         <tr>
-          <td class="rank-value">${g.list.length}回</td>
+          <td class="rank-value num">${g.list.length}回</td>
           <td>${teamCellHTML(g.team_tag)}</td>
           <td>${playerNameCellHTML(g.team_tag, g.player_name)}</td>
           <td class="beyond-full-periods">${g.list.map(e => `<span>${escapeAttr(e.period)}（${e.avgRank.toFixed(1)}位）</span>`).join("")}</td>

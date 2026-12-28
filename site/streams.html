@@ -42,7 +42,7 @@
 <script src="common.js"></script>
 <script>
 // 配信ランキング。日本時間の月ごとに、PS出場選手の配信を再生数の多い順に並べる。
-// 対象は YouTube のライブアーカイブと、2026-11-30 からは Twitch（再生数は換算値、※付き）と Bilibili（再生数は無し）。
+// 対象は YouTube のライブアーカイブと、2026-11-30 からは Twitch（再生数は換算値、※付き）と Bilibili（再生数は配信の録画の再生数。2026-12-28〜）。
 // 上から「チームランキング」（チームごとの合計再生数など）、選んだチームの選手別の集計、配信ごとの上位50本。
 // 公開時は scripts/build_site_data.py が作る data/stream_ranking.json（2026年6月以降の全配信）を読み、
 // 月・チームごとの集計はここでする。無いとき（手元で site/ をそのまま開いたときなど）は data/streams.json から作る。
@@ -135,27 +135,51 @@ function median(arr) {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 
+// 配信時間の合計。同じ選手の配信が時間で重なる分（同時配信）は1回分として数える
+// （2026-12-28 利用者「配信時間に関しては同時配信を足したりはしないでほしい」。scripts/other_streams.py の union_seconds と同じ）。
+// 再生数はそのまま足す
+function unionSec(list) {
+  const by = {};
+  let total = 0;
+  list.forEach(s => {
+    const sec = s.duration_sec || 0;
+    if (!sec) return;
+    const a = Date.parse(s.start_at);
+    if (Number.isNaN(a)) { total += sec; return; }
+    (by[s.player_name] = by[s.player_name] || []).push([a / 1000, a / 1000 + sec]);
+  });
+  Object.values(by).forEach(spans => {
+    spans.sort((p, q) => p[0] - q[0]);
+    let [ca, cb] = spans[0];
+    spans.slice(1).forEach(([x, y]) => { if (x <= cb) cb = Math.max(cb, y); else { total += cb - ca; ca = x; cb = y; } });
+    total += cb - ca;
+  });
+  return Math.round(total);
+}
+
 // 配信のまとまり（チーム・選手）の集計。再生数の合計と平均は、再生数が取れた配信だけで出す。
 function summarize(list) {
   const withViews = list.filter(s => s.view_count != null);
   const views = withViews.reduce((a, s) => a + s.view_count, 0);
   return {
     count: list.length, withViews: withViews.length, views,
-    sec: list.reduce((a, s) => a + (s.duration_sec || 0), 0),
+    sec: unionSec(list),
     avg: withViews.length ? views / withViews.length : null,
     median: median(withViews.map(s => s.view_count)),
     top: withViews.slice().sort((a, b) => b.view_count - a.view_count)[0] || null,
     est: withViews.some(s => s.view_est),  // Twitch の換算値が入っている
   };
 }
-const estMark = r => r.est ? "※" : "";
+// ※は数字の右に1文字分の枠を取って置き、※の無い行も同じ幅を空ける（数字の桁が縦にそろうように。2026-12-28〜）
+const estMark = r => `<span class="est-slot">${r.est ? "※" : ""}</span>`;
+const noMark = `<span class="est-slot"></span>`;
 
 const TEAM_COLUMNS = [
   { key: "views", label: "合計再生数", value: t => t.views, fmt: t => fmtNum(t.views) + estMark(t) },
-  { key: "count", label: "配信本数", value: t => t.count, fmt: t => `${t.count}本` },
-  { key: "sec", label: "配信時間", value: t => t.sec, fmt: t => hours(t.sec) },
-  { key: "avg", label: "平均再生数", value: t => t.avg ?? -1, fmt: t => t.avg == null ? "-" : fmtNum(Math.round(t.avg)) + estMark(t) },
-  { key: "median", label: "1本あたり再生数（中央値）", value: t => t.median ?? -1, fmt: t => t.median == null ? "-" : fmtNum(Math.round(t.median)) + estMark(t) },
+  { key: "count", label: "配信本数", value: t => t.count, fmt: t => `${t.count}本${noMark}` },
+  { key: "sec", label: "配信時間", value: t => t.sec, fmt: t => hours(t.sec) + noMark },
+  { key: "avg", label: "平均再生数", value: t => t.avg ?? -1, fmt: t => t.avg == null ? "-" + noMark : fmtNum(Math.round(t.avg)) + estMark(t) },
+  { key: "median", label: "再生数の中央値", value: t => t.median ?? -1, fmt: t => t.median == null ? "-" + noMark : fmtNum(Math.round(t.median)) + estMark(t) },
 ];
 
 function teamRankingHTML(list) {
@@ -175,7 +199,7 @@ function teamRankingHTML(list) {
   assignCompetitionRanks(rows, r => col.value(r));
   const th = TEAM_COLUMNS.map(c => {
     const on = c.key === state.teamSort.key;
-    return `<th class="num sortable ${on ? "active" : ""}" data-sort="${c.key}">${c.label}<span class="sort-arrow">${on ? (state.teamSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
+    return `<th class="num sortable stream-team__val ${on ? "active" : ""}" data-sort="${c.key}">${c.label}<span class="sort-arrow">${on ? (state.teamSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
   }).join("");
   return `<div class="table-scroll"><table class="rank-table stream-team">
     <thead><tr><th class="num">順位</th><th>チーム</th>${th}<th class="stream-team__best">合計再生数が最も多い選手</th></tr></thead>
@@ -183,7 +207,7 @@ function teamRankingHTML(list) {
       <tr class="${state.team === r.tag ? "is-selected" : ""}">
         <td class="num stream-rank__pos">${r.rank}</td>
         <td class="stream-team__name"><button type="button" class="stream-team__pick" data-team="${escapeAttr(r.tag)}">${teamLogoHTML(r.tag, 20)}<span>${escapeAttr(r.name)}</span></button></td>
-        ${TEAM_COLUMNS.map(c => `<td class="num ${c.key === "views" ? "stream-rank__views" : ""}">${c.fmt(r)}</td>`).join("")}
+        ${TEAM_COLUMNS.map(c => `<td class="num stream-team__val ${c.key === state.teamSort.key ? "is-sorted" : ""}">${c.fmt(r)}</td>`).join("")}
         <td class="stream-team__best">${r.best ? `<a href="player.html?name=${encodeURIComponent(r.best[0])}#streamAnalysis">${escapeAttr(r.best[0])}</a>（${fmtNum(r.best[1])}${r.best[2]}）` : "-"}</td>
       </tr>`).join("")}</tbody></table></div>`;
 }
@@ -202,11 +226,11 @@ function chipsHTML() {
 // 1時間あたり再生数より同接の多さとよく一致した（順位の一致度 0.79 と 0.43）ため載せている。
 const MIN_STREAMS_FOR_RATE = 5;
 const PLAYER_COLUMNS = [
-  { key: "views", label: "合計再生数", value: r => r.views, fmt: r => r.withViews ? fmtNum(r.views) + estMark(r) : "-" },
-  { key: "count", label: "配信本数", value: r => r.count, fmt: r => `${r.count}本` },
-  { key: "sec", label: "配信時間", value: r => r.sec, fmt: r => r.count ? hours(r.sec) : "-" },
-  { key: "avg", label: "平均再生数", value: r => r.avg ?? -1, fmt: r => r.avg == null ? "-" : fmtNum(Math.round(r.avg)) + estMark(r) },
-  { key: "median", label: "1本あたり再生数（中央値）", value: r => r.median ?? -1, fmt: r => r.median == null ? "-" : fmtNum(Math.round(r.median)) + estMark(r) },
+  { key: "views", label: "合計再生数", value: r => r.views, fmt: r => r.withViews ? fmtNum(r.views) + estMark(r) : "-" + noMark },
+  { key: "count", label: "配信本数", value: r => r.count, fmt: r => `${r.count}本${noMark}` },
+  { key: "sec", label: "配信時間", value: r => r.sec, fmt: r => (r.count ? hours(r.sec) : "-") + noMark },
+  { key: "avg", label: "平均再生数", value: r => r.avg ?? -1, fmt: r => r.avg == null ? "-" + noMark : fmtNum(Math.round(r.avg)) + estMark(r) },
+  { key: "median", label: "再生数の中央値", value: r => r.median ?? -1, fmt: r => r.median == null ? "-" + noMark : fmtNum(Math.round(r.median)) + estMark(r) },
 ];
 
 function membersHTML(list) {
@@ -228,7 +252,7 @@ function membersHTML(list) {
   const rows = ranked.concat(rest);
   const th = PLAYER_COLUMNS.map(c => {
     const on = c.key === state.playerSort.key;
-    return `<th class="num sortable ${on ? "active" : ""}" data-psort="${c.key}">${c.label}<span class="sort-arrow">${on ? (state.playerSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
+    return `<th class="num sortable stream-team__val ${on ? "active" : ""}" data-psort="${c.key}">${c.label}<span class="sort-arrow">${on ? (state.playerSort.desc ? "▼" : "▲") : "▼"}</span></th>`;
   }).join("");
   return `<h3 class="stream-rank__sub">${team ? escapeAttr(team.name) + "の選手別" : "選手別ランキング（全選手）"}</h3>
     <div class="table-scroll"><table class="rank-table stream-team">
@@ -237,11 +261,11 @@ function membersHTML(list) {
       <tr>
         <td class="num stream-rank__pos">${r.rank}</td>
         <td class="stream-team__member"><a class="player-link" href="player.html?name=${encodeURIComponent(r.name)}#streamAnalysis">${state.team ? "" : teamLogoHTML(r.tag, 18)}${escapeAttr(r.name)}</a></td>
-        ${PLAYER_COLUMNS.map(c => `<td class="num ${c.key === state.playerSort.key ? "stream-rank__views" : ""}">${c.fmt(r)}</td>`).join("")}
+        ${PLAYER_COLUMNS.map(c => `<td class="num stream-team__val ${c.key === state.playerSort.key ? "is-sorted" : ""}">${c.fmt(r)}</td>`).join("")}
         <td class="stream-team__best">${r.top ? `<a class="stream-rank__title" href="${escapeAttr(streamUrl(r.top))}" target="_blank" rel="noopener">${escapeAttr(r.top.title.length > 40 ? r.top.title.slice(0, 40) + "…" : r.top.title)}</a>（${streamViewsText(r.top)}）` : "-"}</td>
       </tr>`).join("")}</tbody></table></div>
     ${state.team ? "" : moreButtonHTML("showAllPlayers", rows.length - FOLD_PLAYERS)}
-    <p class="stream-note">1本あたり再生数（中央値）は、外部サイトで公開されている最大同接との照合で、同接の多さと比較的よく一致した指標です（同接そのものではありません）。平均再生数・中央値で並べるときは、再生数を取得できた配信（メンバー限定を除く）が${MIN_STREAMS_FOR_RATE}本未満の選手は順位を付けずに下に回しています。</p>`;
+    <p class="stream-note">再生数の中央値は、配信1本あたりの再生数の中央値です。外部サイトで公開されている最大同接との照合で、同接の多さと比較的よく一致した指標です（同接そのものではありません）。平均再生数・中央値で並べるときは、再生数を取得できた配信（メンバー限定を除く）が${MIN_STREAMS_FOR_RATE}本未満の選手は順位を付けずに下に回しています。</p>`;
 }
 
 function rankingTableHTML(top) {
@@ -414,6 +438,7 @@ async function boot() {
       <a class="team-select-btn active" href="streams.html" style="background:var(--accent);color:#fff;border-color:transparent;">月別ランキング</a>
       <a class="team-select-btn" href="periods.html">期間比較</a>
       <a class="team-select-btn" href="monthly.html">月間指標ランキング</a>
+      <a class="team-select-btn" href="ranking-card.html?kind=stream-team">配信用の画像</a>
     </div>
     <div class="control-row">
       <div class="control-group">
@@ -434,7 +459,7 @@ async function boot() {
     <h3 class="stream-rank__sub">動画ごとの上位</h3>
     <div id="videoBody"></div>
     <p class="stream-note stream-rank__note">投稿動画は、ライブ配信・プレミア公開以外の YouTube の動画と、Bilibili の投稿動画（本人が共同クレジットに入っている動画を含み、ライブ配信の録画は除く）です。${VIDEO_META.since ? `${Number(VIDEO_META.since.slice(5, 7))}月${Number(VIDEO_META.since.slice(8, 10))}日（レギュラーシーズン開始日）以降に公開された分だけを取得しているため、それより前の月は動画の数字がありません。` : ""}ショートは180秒以下の縦長の動画です。月は公開日（日本時間）で分け、再生数は毎日取り直した最新の値です。上のチーム・選手の選択は、投稿動画の表にも適用されます。貢献度の「投稿動画」「ショート」と同じ範囲です。</p>
-    <p class="stream-note stream-rank__note">PS出場選手の YouTube ライブアーカイブ（メンバー限定配信は含みません）、Twitch の配信（TwitchTracker から取り込んだ選手のみ。2026-11-30 時点では Chappy）、Bilibili のライブ配信（Mishadow51。過去の配信の視聴者数が公開されていないため再生数は無く、配信本数と配信時間だけに数えます）が対象です。${escapeAttr(STREAM_EST_NOTE)}月は配信を始めた日（日本時間）で分けています。再生数は配信開始から14日間は毎日取り直し、その後は最後に取った値のままです。取得日はその再生数を取った日です。配信データの最終更新は ${escapeAttr(UPDATED || "-")} です。</p>`;
+    <p class="stream-note stream-rank__note">PS出場選手の YouTube ライブアーカイブ（メンバー限定配信は含みません）、Twitch の配信（TwitchTracker から取り込んだ選手のみ。2026-11-30 時点では Chappy）、Bilibili のライブ配信（Mishadow51。過去の配信の視聴者数は公開されていないため、配信の録画の再生数を再生数として数えます）が対象です。配信時間は、同じ選手の同時配信を1回分として数えます。${escapeAttr(STREAM_EST_NOTE)}月は配信を始めた日（日本時間）で分けています。再生数は配信開始から14日間は毎日取り直し、その後は最後に取った値のままです。取得日はその再生数を取った日です。配信データの最終更新は ${escapeAttr(UPDATED || "-")} です。</p>`;
   const sel = document.getElementById("rankMonth");
   sel.value = state.month;
   sel.addEventListener("change", () => { state.month = sel.value; syncUrl(); draw(); });
