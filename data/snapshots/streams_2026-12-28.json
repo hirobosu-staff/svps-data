@@ -51,8 +51,8 @@
         "new": 0
       },
       "MingiGod": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "Mishadow51": {
         "listed": 0,
@@ -71,24 +71,24 @@
         "new": 0
       },
       "マイト": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "glory": {
         "listed": 30,
         "new": 0
       },
       "Toby": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "Spicies": {
         "listed": 30,
-        "new": 0
+        "new": 1
       },
       "もっちゃま": {
-        "listed": 28,
-        "new": 0
+        "listed": 29,
+        "new": 1
       },
       "あぐのむ": {
         "listed": 30,
@@ -100,15 +100,15 @@
       },
       "ぱらちゃん": {
         "listed": 28,
-        "new": 0
+        "new": 1
       },
       "拓海": {
         "listed": 30,
-        "new": 0
+        "new": 1
       },
       "つきあかめん": {
         "listed": 30,
-        "new": 0
+        "new": 1
       },
       "折り紙": {
         "listed": 30,
@@ -123,12 +123,12 @@
         "new": 0
       },
       "Stylish_deko": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "Era53": {
         "listed": 30,
-        "new": 0
+        "new": 1
       },
       "rikka": {
         "listed": 30,
@@ -143,16 +143,16 @@
         "new": 0
       },
       "智念せいら": {
-        "listed": 28,
+        "listed": 27,
         "new": 0
       }
     },
-    "watch_fetched": 9,
+    "watch_fetched": 19,
     "watch_failed": {
-      "status_ERROR": 2
+      "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6490
+    "total": 6500
   }
 ]

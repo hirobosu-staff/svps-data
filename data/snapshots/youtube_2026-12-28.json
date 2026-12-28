@@ -1,16 +1,16 @@
 [
   {
     "team_tag": "MRG",
-    "player_name": "Toby",
-    "value": 18700,
+    "player_name": "マイト",
+    "value": 36900,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
   },
   {
     "team_tag": "MRG",
-    "player_name": "マイト",
-    "value": 36900,
+    "player_name": "Toby",
+    "value": 18700,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -24,9 +24,9 @@
     "source": "youtube"
   },
   {
-    "team_tag": "DFM",
-    "player_name": "MingiGod",
-    "value": 2540,
+    "team_tag": "MRG",
+    "player_name": "glory",
+    "value": 9410,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -40,9 +40,9 @@
     "source": "youtube"
   },
   {
-    "team_tag": "MRG",
-    "player_name": "glory",
-    "value": 9410,
+    "team_tag": "DFM",
+    "player_name": "MingiGod",
+    "value": 2540,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -50,15 +50,7 @@
   {
     "team_tag": "DFM",
     "player_name": "ミル",
-    "value": 4230,
-    "via": "api",
-    "date": "2026-12-28",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "CR",
-    "player_name": "Atom",
-    "value": 8380,
+    "value": 4220,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -67,6 +59,14 @@
     "team_tag": "VRL",
     "player_name": "monakawan",
     "value": 642,
+    "via": "api",
+    "date": "2026-12-28",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "CR",
+    "player_name": "Atom",
+    "value": 8380,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -90,7 +90,7 @@
   {
     "team_tag": "RC",
     "player_name": "つきあかめん",
-    "value": 9560,
+    "value": 9570,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -121,16 +121,16 @@
   },
   {
     "team_tag": "ZETA",
-    "player_name": "ヘイム",
-    "value": 6550,
+    "player_name": "TBT",
+    "value": 2390,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
   },
   {
     "team_tag": "ZETA",
-    "player_name": "TBT",
-    "value": 2400,
+    "player_name": "ヘイム",
+    "value": 6550,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -144,14 +144,6 @@
     "source": "youtube"
   },
   {
-    "team_tag": "RC",
-    "player_name": "たばた",
-    "value": 5340,
-    "via": "api",
-    "date": "2026-12-28",
-    "source": "youtube"
-  },
-  {
     "team_tag": "ZETA",
     "player_name": "ねぎま",
     "value": 2450,
@@ -160,9 +152,17 @@
     "source": "youtube"
   },
   {
+    "team_tag": "RC",
+    "player_name": "たばた",
+    "value": 5340,
+    "via": "api",
+    "date": "2026-12-28",
+    "source": "youtube"
+  },
+  {
     "team_tag": "DFM",
     "player_name": "かなで",
-    "value": 817,
+    "value": 818,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -192,14 +192,6 @@
     "source": "youtube"
   },
   {
-    "team_tag": "RC",
-    "player_name": "拓海",
-    "value": 6350,
-    "via": "api",
-    "date": "2026-12-28",
-    "source": "youtube"
-  },
-  {
     "team_tag": "ZETA",
     "player_name": "CQCQ",
     "value": 13800,
@@ -210,7 +202,7 @@
   {
     "team_tag": "LVH",
     "player_name": "Era53",
-    "value": 17400,
+    "value": 17500,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -219,6 +211,14 @@
     "team_tag": "RDL",
     "player_name": "ぱんさく",
     "value": 372,
+    "via": "api",
+    "date": "2026-12-28",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "RC",
+    "player_name": "拓海",
+    "value": 6370,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -248,17 +248,9 @@
     "source": "youtube"
   },
   {
-    "team_tag": "CR",
-    "player_name": "空白",
-    "value": 1840,
-    "via": "api",
-    "date": "2026-12-28",
-    "source": "youtube"
-  },
-  {
     "team_tag": "LVH",
     "player_name": "Hirobosu",
-    "value": 2030,
+    "value": 2020,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
@@ -275,6 +267,14 @@
     "team_tag": "DFM",
     "player_name": "ユーリ",
     "value": 12900,
+    "via": "api",
+    "date": "2026-12-28",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "CR",
+    "player_name": "空白",
+    "value": 1840,
     "via": "api",
     "date": "2026-12-28",
     "source": "youtube"
