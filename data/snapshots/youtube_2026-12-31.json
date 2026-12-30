@@ -1,32 +1,16 @@
 [
   {
-    "team_tag": "VRL",
-    "player_name": "monakawan",
-    "value": 641,
+    "team_tag": "MRG",
+    "player_name": "マイト",
+    "value": 36900,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
-    "team_tag": "CR",
-    "player_name": "Atom",
-    "value": 8420,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "DFM",
-    "player_name": "ミル",
-    "value": 4220,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "RC",
-    "player_name": "ぱらちゃん",
-    "value": 45500,
+    "team_tag": "MRG",
+    "player_name": "Toby",
+    "value": 18800,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
@@ -56,81 +40,33 @@
     "source": "youtube"
   },
   {
-    "team_tag": "MRG",
-    "player_name": "Toby",
-    "value": 18700,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "MRG",
-    "player_name": "マイト",
-    "value": 36900,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
     "team_tag": "RC",
-    "player_name": "たばた",
-    "value": 5340,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "RDL",
-    "player_name": "山田レクイエム",
-    "value": 474,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "ZETA",
-    "player_name": "ヘイム",
-    "value": 6550,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "CR",
-    "player_name": "ふぇぐ",
-    "value": 6760,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "ZETA",
-    "player_name": "TBT",
-    "value": 2390,
+    "player_name": "ぱらちゃん",
+    "value": 45500,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
     "team_tag": "VRL",
-    "player_name": "Terarina",
-    "value": 2010,
+    "player_name": "monakawan",
+    "value": 641,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
-    "team_tag": "RC",
-    "player_name": "つきあかめん",
-    "value": 9600,
+    "team_tag": "CR",
+    "player_name": "Atom",
+    "value": 8420,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
-    "team_tag": "RC",
-    "player_name": "あぐのむ",
-    "value": 35600,
+    "team_tag": "DFM",
+    "player_name": "ミル",
+    "value": 4220,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
@@ -152,73 +88,57 @@
     "source": "youtube"
   },
   {
-    "team_tag": "MRG",
-    "player_name": "Spicies",
-    "value": 42600,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "RDL",
-    "player_name": "ぱんさく",
-    "value": 372,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "LVH",
-    "player_name": "Era53",
-    "value": 17500,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "LVH",
-    "player_name": "rikka",
-    "value": 13800,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "LVH",
-    "player_name": "智念せいら",
-    "value": 62700,
+    "team_tag": "RC",
+    "player_name": "つきあかめん",
+    "value": 9600,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
     "team_tag": "VRL",
-    "player_name": "Mishadow51",
-    "value": 42,
+    "player_name": "Terarina",
+    "value": 2010,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "CR",
+    "player_name": "ふぇぐ",
+    "value": 6760,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
     "team_tag": "RDL",
-    "player_name": "折り紙",
-    "value": 14900,
+    "player_name": "山田レクイエム",
+    "value": 474,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
-    "team_tag": "DFM",
-    "player_name": "かなで",
-    "value": 838,
+    "team_tag": "RC",
+    "player_name": "あぐのむ",
+    "value": 35600,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
     "team_tag": "ZETA",
-    "player_name": "CQCQ",
-    "value": 13700,
+    "player_name": "ヘイム",
+    "value": 6550,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "RC",
+    "player_name": "たばた",
+    "value": 5340,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
@@ -232,6 +152,78 @@
     "source": "youtube"
   },
   {
+    "team_tag": "ZETA",
+    "player_name": "TBT",
+    "value": 2390,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "DFM",
+    "player_name": "かなで",
+    "value": 838,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "RDL",
+    "player_name": "折り紙",
+    "value": 14900,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "VRL",
+    "player_name": "Mishadow51",
+    "value": 42,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "LVH",
+    "player_name": "智念せいら",
+    "value": 62700,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "ZETA",
+    "player_name": "CQCQ",
+    "value": 13700,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "LVH",
+    "player_name": "Era53",
+    "value": 17500,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "RDL",
+    "player_name": "ぱんさく",
+    "value": 373,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "LVH",
+    "player_name": "rikka",
+    "value": 13800,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
     "team_tag": "RC",
     "player_name": "拓海",
     "value": 6390,
@@ -240,33 +232,17 @@
     "source": "youtube"
   },
   {
-    "team_tag": "VRL",
-    "player_name": "まっつ",
-    "value": 2060,
+    "team_tag": "MRG",
+    "player_name": "Spicies",
+    "value": 42600,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
   },
   {
-    "team_tag": "DFM",
-    "player_name": "ユーリ",
-    "value": 13000,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "RDL",
-    "player_name": "Stylish_deko",
-    "value": 1270,
-    "via": "api",
-    "date": "2026-12-31",
-    "source": "youtube"
-  },
-  {
-    "team_tag": "LVH",
-    "player_name": "Hirobosu",
-    "value": 2020,
+    "team_tag": "CR",
+    "player_name": "ふえた",
+    "value": 1460,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"
@@ -280,9 +256,33 @@
     "source": "youtube"
   },
   {
-    "team_tag": "CR",
-    "player_name": "ふえた",
-    "value": 1460,
+    "team_tag": "RDL",
+    "player_name": "Stylish_deko",
+    "value": 1270,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "DFM",
+    "player_name": "ユーリ",
+    "value": 13000,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "LVH",
+    "player_name": "Hirobosu",
+    "value": 2020,
+    "via": "api",
+    "date": "2026-12-31",
+    "source": "youtube"
+  },
+  {
+    "team_tag": "VRL",
+    "player_name": "まっつ",
+    "value": 2060,
     "via": "api",
     "date": "2026-12-31",
     "source": "youtube"

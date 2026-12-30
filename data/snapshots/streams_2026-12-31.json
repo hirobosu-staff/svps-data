@@ -16,15 +16,15 @@
       },
       "空白": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ふぇぐ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "CQCQ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "ヘイム": {
         "listed": 30,
@@ -44,11 +44,11 @@
       },
       "ユーリ": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "かなで": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "MingiGod": {
         "listed": 30,
@@ -80,15 +80,15 @@
       },
       "Toby": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "Spicies": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "もっちゃま": {
-        "listed": 29,
-        "new": 1
+        "listed": 28,
+        "new": 0
       },
       "あぐのむ": {
         "listed": 30,
@@ -100,11 +100,11 @@
       },
       "ぱらちゃん": {
         "listed": 29,
-        "new": 1
+        "new": 0
       },
       "拓海": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "つきあかめん": {
         "listed": 30,
@@ -120,15 +120,15 @@
       },
       "ぱんさく": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "Stylish_deko": {
-        "listed": 29,
-        "new": 0
+        "listed": 30,
+        "new": 1
       },
       "Era53": {
         "listed": 30,
-        "new": 1
+        "new": 0
       },
       "rikka": {
         "listed": 30,
@@ -147,12 +147,12 @@
         "new": 0
       }
     },
-    "watch_fetched": 194,
+    "watch_fetched": 11,
     "watch_failed": {
       "status_ERROR": 1
     },
     "via": "api",
     "left_pending": 0,
-    "total": 6531
+    "total": 6532
   }
 ]
