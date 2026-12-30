@@ -145,6 +145,8 @@ function tcDoneSection(schedule) {
 }
 
 function tcFooter(g, H, note) {
+  // 横長（配信用）には出さない（2026-12-31 配信の決まり「頼まれていない表記（時点、説明の文など）を出さない」、利用者「消していい」）
+  if (TC.W === TC_WIDE.W) return;
   // アバター考慮版では、右下のアバターの場所（TC_AVATAR）に線も文字も置かない
   const right = TC.avatar ? TC_AVATAR.x - 20 : TC.W - TC.M;
   g.fillStyle = TC.line; g.fillRect(TC.M, H - 64, right - TC.M, 1);
@@ -487,9 +489,9 @@ function drawStandingsCard(D, wide, avatar) {
   const RH = wide ? 86 : 92, y0 = 220, H = wide ? TC_WIDE.H : y0 + 40 + D.standings.length * RH + 110;
   return tcCanvas(H, g => {
     g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
-    tcText(g, `SVPS 26-27　第${done}節終了時点`, M, 62, tcF(700, 18), TC.sub);
+    tcText(g, wide ? "SVPS 26-27" : `SVPS 26-27　第${done}節終了時点`, M, 62, tcF(700, 18), TC.sub);
     tcText(g, "順位表", M, 130, tcF(900, 54), TC.ink);
-    tcText(g, "並びは ROUND の勝ち数、W/L DIFF、BATTLE POINT の順", M, 172, tcF(400, 15), TC.sub);
+    if (!wide) tcText(g, "並びは ROUND の勝ち数、W/L DIFF、BATTLE POINT の順", M, 172, tcF(400, 15), TC.sub);
     const cRank = M, cLogo = M + 76, cName = M + 140, cRec = M + 520, cDiff = M + 660, cBP = M + 760, cForm = M + 800;
     [["順位", cRank, "left"], ["チーム", cName, "left"], ["ROUND", cRec, "right"], ["DIFF", cDiff, "right"], ["BP", cBP, "right"], ["節ごとの結果", cForm, "left"]]
       .forEach(([t, xx, al]) => tcText(g, t, xx, y0 + 12, tcF(700, 13), TC.sub, al));
@@ -567,7 +569,7 @@ function drawTeamSummaryWide(D, team, avatar) {
     return tcCanvas(H, g => {
       g0 = g;
       g.fillStyle = TC.acc; g.fillRect(0, 0, W, 10);
-      tcText(g, `SVPS 26-27 チーム成績　第${done}節終了時点`, M, 58, tcF(700, 18), TC.sub);
+      tcText(g, "SVPS 26-27 チーム成績", M, 58, tcF(700, 18), TC.sub);
       tcLogo(g, D.assets, team, M, 78, 76);
       tcText(g, tcFit(teamName, tcF(900, 50), 900), M + 96, 136, tcF(900, 50), TC.ink);
       let x = M + 96;

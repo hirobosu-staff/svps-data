@@ -164,7 +164,7 @@ function drawContribTeams(D) {
   const C = D.contrib, teams = C.teams, max = Math.max(1, ...teams.map(t => t.total));
   return tcWide(() => tcCanvas(RC.H, g => {
     const R = rcRight(), M = TC.M;
-    rcHeader(g, "SVPS 26-27 貢献度", "チームの貢献度", `所属選手の合計点の平均にチームの活動を足した点　${C.meta.progress}終了時点`);
+    rcHeader(g, "SVPS 26-27 貢献度", "チームの貢献度");
     const cName = M + 150, cBar = M + 640, cTot = R;
     rcHead(g, [["チーム", cName, "left"], ["人数", cBar - 30, "right"], ["貢献度", cTot, "right", true]], RC.top);
     // 凡例
@@ -194,7 +194,7 @@ function drawContribPlayers(D) {
   const max = Math.max(1, ...rows.map(x => x.total));
   return tcWide(() => tcCanvas(RC.H, g => {
     const R = rcRight(), M = TC.M;
-    rcHeader(g, "SVPS 26-27 貢献度", "選手の貢献度", `上位15人　${C.meta.progress}終了時点`);
+    rcHeader(g, "SVPS 26-27 貢献度", "選手の貢献度", "上位15人");
     const cName = M + 120, cBar = M + 520, cTot = R;
     rcHead(g, [["選手", cName, "left"], ["貢献度", cTot, "right", true]], RC.top);
     let lx = cBar;
