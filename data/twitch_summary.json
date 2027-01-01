@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "channels": {
   "negima_svwb": {
    "days": {
@@ -319,6 +319,16 @@
      "avg_viewers": 23,
      "max_viewers": 92,
      "hours_watched": 1987,
+     "followers": 15,
+     "followers_total": 249,
+     "streamed": true
+    },
+    "2027-01-02": {
+     "rank": 67216,
+     "minutes_streamed": 5013,
+     "avg_viewers": 23,
+     "max_viewers": 92,
+     "hours_watched": 1923,
      "followers": 15,
      "followers_total": 249,
      "streamed": true
@@ -648,6 +658,16 @@
      "followers": 25,
      "followers_total": 15572,
      "streamed": true
+    },
+    "2027-01-02": {
+     "rank": 22337,
+     "minutes_streamed": 2281,
+     "avg_viewers": 147,
+     "max_viewers": 306,
+     "hours_watched": 5606,
+     "followers": 21,
+     "followers_total": 15572,
+     "streamed": true
     }
    },
    "player_name": "glory",
@@ -749,6 +769,9 @@
      "streamed": false
     },
     "2027-01-01": {
+     "streamed": false
+    },
+    "2027-01-02": {
      "streamed": false
     }
    },
@@ -852,6 +875,9 @@
     },
     "2027-01-01": {
      "streamed": false
+    },
+    "2027-01-02": {
+     "streamed": false
     }
    },
    "player_name": "もっちゃま",
@@ -953,6 +979,9 @@
      "streamed": false
     },
     "2027-01-01": {
+     "streamed": false
+    },
+    "2027-01-02": {
      "streamed": false
     }
    },
@@ -1280,6 +1309,16 @@
      "followers": 8,
      "followers_total": 2740,
      "streamed": true
+    },
+    "2027-01-02": {
+     "rank": 48236,
+     "minutes_streamed": 3144,
+     "avg_viewers": 48,
+     "max_viewers": 89,
+     "hours_watched": 2500,
+     "followers": 3,
+     "followers_total": 2738,
+     "streamed": true
     }
    },
    "player_name": "折り紙",
@@ -1606,6 +1645,16 @@
      "followers": 56,
      "followers_total": 3075,
      "streamed": true
+    },
+    "2027-01-02": {
+     "rank": 26493,
+     "minutes_streamed": 4677,
+     "avg_viewers": 74,
+     "max_viewers": 142,
+     "hours_watched": 5794,
+     "followers": 55,
+     "followers_total": 3075,
+     "streamed": true
     }
    },
    "player_name": "Chappy",
@@ -1925,6 +1974,16 @@
     },
     "2027-01-01": {
      "rank": 108872,
+     "minutes_streamed": 3003,
+     "avg_viewers": 19,
+     "max_viewers": 64,
+     "hours_watched": 948,
+     "followers": 8,
+     "followers_total": 688,
+     "streamed": true
+    },
+    "2027-01-02": {
+     "rank": 108972,
      "minutes_streamed": 3003,
      "avg_viewers": 19,
      "max_viewers": 64,
